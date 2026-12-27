@@ -8,9 +8,9 @@ artifacts:
   feature_doc_glob: docs/features/F*-*.md
   backlog_file: BACKLOG.md
 commands:
-  test: null
-  check: null
-  build: null
+  test: npm test
+  check: npm run check
+  build: npm run build
 worktree:
   mode: git-worktree
   command: git worktree
