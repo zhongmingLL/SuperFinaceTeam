@@ -3,7 +3,7 @@ feature_ids: [F001]
 related_features: []
 topics: [skeleton, tooling, governance]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F001: 初始化最小可运行项目骨架
@@ -26,14 +26,14 @@ status: in-progress
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `docs/features/F001-project-skeleton.md` 存在且含 Why / What / AC / AC-E2E / Risks；`BACKLOG.md` 有 F001 行
-- [ ] AC-2: `npm test`（`node --test`）通过，且含对 src 代码的真实断言（≥2 条）
-- [ ] AC-3: `npm run check` 通过（覆盖 src/ test/ scripts/ 下所有 .js）
-- [ ] AC-4: `npm run build` 通过（package.json 解析 + main 入口存在验证）
-- [ ] AC-5: `superagentteam.project.yaml` 的 commands.test/check/build 为真实命令且与 package.json scripts 一致
-- [ ] AC-6: README.md 说明用途、Node 版本要求与三条命令；命令均可真实运行
-- [ ] AC-7: 零运行时依赖（package.json 无 dependencies；不执行 npm install 即可跑通全部命令）
-- [ ] AC-8: 治理文件正文不被修改（AGENTS.md managed block、docs/sop/ 不动；唯一例外是 superagentteam.project.yaml 的 commands 段）
+- [x] AC-1: `docs/features/F001-project-skeleton.md` 存在且含 Why / What / AC / AC-E2E / Risks；`BACKLOG.md` 有 F001 行
+- [x] AC-2: `npm test`（`node --test`）通过，且含对 src 代码的真实断言（≥2 条）
+- [x] AC-3: `npm run check` 通过（覆盖 src/ test/ scripts/ 下所有 .js 与 .mjs）
+- [x] AC-4: `npm run build` 通过（package.json 解析 + main 入口存在验证）
+- [x] AC-5: `superagentteam.project.yaml` 的 commands.test/check/build 为真实命令且与 package.json scripts 一致
+- [x] AC-6: README.md 说明用途、Node 版本要求与三条命令；命令均可真实运行
+- [x] AC-7: 零运行时依赖（package.json 无 dependencies；不执行 npm install 即可跑通全部命令）
+- [x] AC-8: 治理文件正文不被修改（AGENTS.md managed block、docs/sop/ 不动；唯一例外是 superagentteam.project.yaml 的 commands 段）
 
 不在范围内：CI、lint 工具、TypeScript、任何 npm 依赖、monorepo/workspace、业务逻辑、部署、AGENTS.md 正文变更。
 
@@ -41,7 +41,7 @@ status: in-progress
 
 - `package.json`: `name=superfinaceteam`, `version=0.1.0`, `private=true`, `type=module`, `engines.node>=20`, `main=src/index.js`
 - test 脚本 = `node --test`（无参数默认发现）。实测 Node v24.19.0：目录参数 `node --test test/` 与 `node --test test` 报 MODULE_NOT_FOUND 不可用；无参数默认发现 pass exit=0 / fail exit=1；`npm test` exit=0。
-- check 脚本 = 遍历 src/ test/ scripts/ 的 .js 逐个 `node --check`。实测 `node --check` 对 type=module 的 .js ESM 与 .mjs 均 exit=0。
+- check 脚本 = 遍历 src/ test/ scripts/ 的 .js 与 .mjs 逐个 `node --check`（实现覆盖 .js+.mjs，为设计时 ".js" 措辞的超集；`scripts/` 下两个脚本均为 .mjs，仅查 .js 会使该目录空转）。实测 `node --check` 对 type=module 的 .js ESM 与 .mjs 均 exit=0。
 - build 脚本 = 校验 package.json `JSON.parse` 成功 + `main` 指向文件存在；不产出构建物（纯 JS 无编译），README 中明确说明这是完整性验证而非产物构建。
 - `src/index.js` 导出 `sum(a, b)` 纯函数；测试含 ≥2 条断言（含边界输入）。
 
@@ -73,3 +73,4 @@ status: in-progress
 - `node --test` / `node --check` 行为随 Node 版本漂移 → `engines >=20` 锁定下限；本设计已在 v24.19.0 实测通过
 - AGENTS.md managed block 仍写 `unknown`（operator 约束不改治理正文）→ 接受的残留漂移，后续治理变更时对齐
 - 未来引入依赖 / 框架的冲动 → 已列 out of scope；引入依赖必须新开 feature 走完整流程
+- `engines.node >=20` 宽于实测环境（v24.19.0）：`scripts/check.mjs` 用到 `readdirSync` recursive（≥20.1）与 `Dirent.parentPath`（≥20.12，代码内有 `.path` fallback）→ review P3 accept 处置：不收紧代码，在此记录真实可用下限
