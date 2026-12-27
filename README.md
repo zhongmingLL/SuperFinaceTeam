@@ -1,0 +1,42 @@
+# SuperFinaceTeam
+
+SuperFinaceTeam 项目仓库。当前为最小可运行骨架（F001）：零运行时依赖，只用 Node 内置能力提供统一的 test / check / build 验证入口，为后续 feature 建立命令基线。
+
+## 环境要求
+
+- Node.js >= 20（本机实测 v24.19.0）
+- 零 npm 依赖：不需要 `npm install` 即可运行全部命令
+
+## 命令
+
+```bash
+npm test        # node --test —— 运行 node:test 测试（test/ 目录自动发现）
+npm run check   # 全仓 JS 语法门：遍历 src/ test/ scripts/ 逐个 node --check
+npm run build   # 包完整性验证：package.json 可解析 + main 入口文件存在
+```
+
+> `npm run build` 是**完整性验证**而非产物构建：本项目是纯 JS（无编译步骤），不产出构建物。
+
+## 目录结构
+
+```
+.
+├── src/                  # 源码（当前仅 index.js 导出 sum 纯函数，作为测试对象）
+├── test/                 # node:test 测试
+├── scripts/
+│   ├── check.mjs         # 语法门脚本
+│   └── build.mjs         # 包完整性验证脚本
+├── docs/                 # 项目文档（features / plans / lessons / sop）
+├── BACKLOG.md            # 项目 feature 索引
+├── AGENTS.md             # 项目治理与开发约束
+└── superagentteam.project.yaml  # SuperAgentTeam project profile
+```
+
+## 治理
+
+- 项目治理与开发约束见 [AGENTS.md](AGENTS.md)
+- feature 索引见 [BACKLOG.md](BACKLOG.md)，feature 规格见 [docs/features/](docs/features/)
+
+## 范围说明
+
+骨架不代表业务方向：`src/index.js` 的 `sum` 仅为测试对象。CI、lint、TypeScript、npm 依赖、monorepo 与业务逻辑均不在 F001 范围内，引入需新开 feature 走完整流程。
