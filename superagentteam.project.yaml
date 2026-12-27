@@ -1,0 +1,28 @@
+# SuperAgentTeam project profile (generated defaults; edit freely)
+schema: superagentteam/project-profile@v1
+project:
+  name: SuperFinaceTeam
+  kind: general
+artifacts:
+  model: sat-feature-index
+  feature_doc_glob: docs/features/F*-*.md
+  backlog_file: BACKLOG.md
+commands:
+  test: null
+  check: null
+  build: null
+worktree:
+  mode: git-worktree
+  command: git worktree
+vcs:
+  provider: github
+  repository: zhongmingLL/SuperFinaceTeam
+  default_branch: main
+  protected_branches:
+    - main
+review:
+  mode: local-peer
+bootstrap:
+  mode: auto
+memory:
+  scope: project
