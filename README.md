@@ -76,6 +76,59 @@ parseCsvLine('x,"y,z",');       // ["x","y,z",""]（空字段保留）
 - 与常见宽松 CSV 库不同（无 trim、严格引号位置）：设计意图是数据保真，调用方自行 trim
 - 契约向量见 [docs/features/F004-csv-parse.md](docs/features/F004-csv-parse.md)
 
+### `src/ledger.js` — 财务汇总
+
+`summarize(entries)`：把账目条目 `[{ category, amount }]` 聚合为分类小计与总计，返回 `{ byCategory, total }`。
+
+```js
+import { summarize } from './src/ledger.js';
+
+summarize([]);
+// { byCategory: {}, total: 0 }
+summarize([
+  { category: 'b', amount: 1 },
+  { category: 'a', amount: 2 },
+  { category: 'b', amount: 3 },
+]);
+// { byCategory: { a: 2, b: 4 }, total: 6 }
+```
+
+- 校验（按顺序，全部 `TypeError`）：`entries` 必须是数组；每个 entry 必须是非 null 非数组对象；`category` 必须是非空字符串（**不 trim**，键为原始串）；`amount` 必须是有限 number（`-0` 合法）
+- 聚合：内部 `Map` 按输入顺序累加（浮点结果确定，不做十进制取整）；`byCategory` 键按默认 UTF-16 排序；`Object.fromEntries` 生成，`"__proto__"` 等分类名是 own 键、无原型污染
+- 契约向量见 [docs/features/F007-ledger-summary.md](docs/features/F007-ledger-summary.md)
+
+### `scripts/ledger-cli.mjs` — 财务汇总命令行
+
+读 entries JSON 文件 → stdout 打印 pretty JSON 汇总。
+
+```bash
+node scripts/ledger-cli.mjs data.json
+```
+
+示例 `data.json`：
+
+```json
+[
+  { "category": "food", "amount": 10.5 },
+  { "category": "transport", "amount": 2.5 }
+]
+```
+
+输出（stdout，逐字节 `JSON.stringify(summary, null, 2) + "\n"`）：
+
+```json
+{
+  "byCategory": {
+    "food": 10.5,
+    "transport": 2.5
+  },
+  "total": 13
+}
+```
+
+- 退出码：`0` 成功；`1` 文件读取失败 / JSON 非法 / 数据非法（stderr 以 `ledger-cli:` 前缀说明，数据非法消息复用 `summarize` 原文）；`2` 参数缺失或多余（stderr 打印 usage 单行）
+- 契约向量见 [docs/features/F007-ledger-summary.md](docs/features/F007-ledger-summary.md)
+
 ### 使用指南 — 百分比与金额
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
@@ -84,11 +137,12 @@ parseCsvLine('x,"y,z",');       // ["x","y,z",""]（空字段保留）
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；csv.js parseCsvLine）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；csv.js parseCsvLine；ledger.js summarize）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
-│   └── build.mjs         # 包完整性验证脚本
+│   ├── build.mjs         # 包完整性验证脚本
+│   └── ledger-cli.mjs    # 财务汇总 CLI（F007）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束
