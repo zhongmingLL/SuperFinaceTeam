@@ -3,7 +3,7 @@ feature_ids: [F006]
 related_features: [F002, F005]
 topics: [hotfix, utility, formatting, behavior]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F006: fix/hotfix — formatPercent 超大数指数形式 → RangeError
@@ -74,15 +74,15 @@ status: in-progress
 
 ## Acceptance Criteria
 
-- [ ] AC-1: F006 doc 存在（Why / What / 复现实测 / 向量 / Mutation / lane 要求 / AC / Risks）+ `BACKLOG.md` F006 行
-- [ ] AC-2: 范围守卫按钉定契约实现：`Math.abs(value * 100) >= 1e21` → RangeError，消息格式与钉定逐字一致
-- [ ] AC-3: 校验顺序钉定：类型/有限门（TypeError）→ 范围门（RangeError）→ digits 门；`(1e19, 7)` → value 范围消息、`(NaN, 7)` → TypeError
-- [ ] AC-4: 新增拒绝向量 6 条 + 接受向量 2 条逐字断言；既有 13 向量 + F003/F004 回归全绿（`npm test` 全 pass）
-- [ ] AC-5: M1–M5 全部转红后还原复绿（M5 = 删范围门必须转红）
-- [ ] AC-6: F002 doc R2 修订（不再记指数形式为可接受行为，改为 RangeError 契约并注明 F006 hotfix 修订）+ README percent 段 + F005 guide 边界行同步（示例经实测一致）
-- [ ] AC-7: diff 边界恰 = src/percent.js + test/percent.test.js + docs/features/F002-percent-format.md + docs/features/F006-hotfix-percent-range-guard.md + docs/guides/percent-and-money.md + README.md + BACKLOG.md；治理文件 / package.json / scripts / 其他 src 零改动；零新增依赖
-- [ ] AC-8: 三命令 fresh exit=0（npm test / npm run check / npm run build）
-- [ ] AC-9（hotfix lane）: 分支 / commit / PR title 含 `fix/hotfix`；reviewer 非作者 approved（exact HEAD）；merge 由非作者（acceptor）执行；2 周升级 review 待办已登记
+- [x] AC-1: F006 doc 存在（Why / What / 复现实测 / 向量 / Mutation / lane 要求 / AC / Risks）+ `BACKLOG.md` F006 行
+- [x] AC-2: 范围守卫按钉定契约实现：`Math.abs(value * 100) >= 1e21` → RangeError，消息格式与钉定逐字一致
+- [x] AC-3: 校验顺序钉定：类型/有限门（TypeError）→ 范围门（RangeError）→ digits 门；`(1e19, 7)` → value 范围消息、`(NaN, 7)` → TypeError
+- [x] AC-4: 新增拒绝向量 6 条 + 接受向量 2 条逐字断言；既有 13 向量 + F003/F004 回归全绿（`npm test` 全 pass）
+- [x] AC-5: M1–M5 全部转红后还原复绿（M5 = 删范围门必须转红）
+- [x] AC-6: F002 doc R2 修订（不再记指数形式为可接受行为，改为 RangeError 契约并注明 F006 hotfix 修订）+ README percent 段 + F005 guide 边界行同步（示例经实测一致）
+- [x] AC-7: diff 边界恰 = src/percent.js + test/percent.test.js + docs/features/F002-percent-format.md + docs/features/F006-hotfix-percent-range-guard.md + docs/guides/percent-and-money.md + README.md + BACKLOG.md；治理文件 / package.json / scripts / 其他 src 零改动；零新增依赖
+- [x] AC-8: 三命令 fresh exit=0（npm test / npm run check / npm run build）
+- [x] AC-9（hotfix lane）: 分支 / commit / PR title 含 `fix/hotfix`；reviewer 非作者 approved（exact HEAD）；merge 由非作者（acceptor）执行；2 周升级 review 待办已登记
 
 ## AC-E2E
 
