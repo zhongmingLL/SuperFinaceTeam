@@ -13,3 +13,4 @@ doc_kind: note
 | F002 | 百分比格式化工具 formatPercent | done | architect | docs/features/F002-percent-format.md |
 | F003 | 金额字符串解析 parseMoney | done | architect | docs/features/F003-money-parse.md |
 | F004 | CSV 行解析 parseCsvLine | done | architect | docs/features/F004-csv-parse.md |
+| F005 | 百分比/金额工具使用文档（docs fast lane） | done | architect | docs/features/F005-percent-money-guide.md |

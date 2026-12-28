@@ -1,0 +1,101 @@
+# 百分比与金额工具使用指南
+
+> 本文是 `formatPercent`（[F002](../features/F002-percent-format.md)）与 `parseMoney`（[F003](../features/F003-money-parse.md)）的使用入口：输入 → 输出示例、抛错规则与边界注记。契约基准为两份 feature doc 的钉定向量表；本文全部示例均经 `node` 直跑真实函数核验（Node v24.19.0）。
+
+## `formatPercent(value, digits = 2)` — 百分比格式化
+
+`src/percent.js`：把比例数格式化为百分比字符串，实现为 `(value * 100).toFixed(digits) + '%'`。
+
+```js
+import { formatPercent } from '../../src/percent.js';
+
+formatPercent(0.1234);            // "12.34%"   常规（默认 2 位）
+formatPercent(0.1234, 0);         // "12%"      digits = 0
+formatPercent(0.1234, 6);         // "12.340000%"
+formatPercent(0);                 // "0.00%"
+formatPercent(-0.05);             // "-5.00%"   负数保留负号
+formatPercent(1.234);             // "123.40%"  > 100%
+formatPercent(1);                 // "100.00%"  跨 1
+formatPercent(0.12345);           // "12.35%"   舍入边界·向上进位
+formatPercent(0.01005);           // "1.00%"    舍入边界·向下截断
+formatPercent(0.1234, undefined); // "12.34%"   显式 undefined 走默认 2
+```
+
+### 抛错规则
+
+| 条件 | 错误类型 | 说明 |
+|---|---|---|
+| `value` 非 number 或非有限数（`NaN` / `±Infinity` / `"0.5"` / `null` / `undefined`） | `TypeError` | 错误消息含 `value` |
+| `digits` 非 0–6 整数（`2.5` / `-1` / `7` / `"2"` / `null`） | `RangeError` | 错误消息含 `digits` |
+
+- 校验顺序 `value` 先于 `digits`：`formatPercent(NaN, 7)` 抛 `TypeError`（不会落到 `digits` 的 `RangeError`）
+- `digits = -0` 合法，视为 0；`digits` 省略或显式传入 `undefined` 走默认值 2
+
+### 边界注记
+
+- 舍入为 `Number.prototype.toFixed` 的 IEEE-754 双精度原生最近舍入，**不是十进制精确四舍五入**：`formatPercent(0.12345) → "12.35%"`（二进制偏上，进位）与 `formatPercent(0.01005) → "1.00%"`（经典 1.005 陷阱，二进制偏下，截断）并存。边界值以 [F002 钉定向量表](../features/F002-percent-format.md) 为契约；十进制精确舍入不在本工具范围，需要时另立 feature。
+- 原生边界（超出常规展示范围）：`formatPercent(-0) → "0.00%"`（无负号）；负数微小值舍入到零保留负号（`formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`）；`value ≥ 1e21` 时指数形式（`formatPercent(1e21) → "1e+23%"`）。
+
+## `parseMoney(text)` — 金额字符串解析
+
+`src/money.js`：把常见金额文本（千分位 / 币种 / 正负号 / 括号负数）解析为数值（单位元），返回 `number`。
+
+```js
+import { parseMoney } from '../../src/money.js';
+
+parseMoney('1,234.56');      // 1234.56    常规（严格千分位）
+parseMoney('¥1,234.50');     // 1234.5     币种只剥离，不返回币种
+parseMoney('-1,000');        // -1000
+parseMoney('+12.5');         // 12.5
+parseMoney('  ¥1,234.50  '); // 1234.5     首尾空白 trim
+parseMoney('-$5');           // -5         币种与正负号顺序不限
+parseMoney('$-5');           // -5
+parseMoney('(1,234.50)');    // -1234.5    会计括号负数
+parseMoney('¥(5)');          // -5         括号前允许至多一个币种符号
+parseMoney('1.234');         // 1.234      小数位原样保留，不四舍五入
+parseMoney('1,234,567,890'); // 1234567890 多组千分位
+parseMoney('0');             // 0
+```
+
+### 抛错规则
+
+错误二分：**非字符串 → `TypeError`**（消息含 `text`）；**其余一切校验失败（含溢出）→ `RangeError`**。
+
+| 条件 | 错误类型 | 示例输入 |
+|---|---|---|
+| 非字符串 | `TypeError` | `1234.56` / `null` / `undefined` |
+| 空串 / 纯空白 | `RangeError` | `""` / `"   "` |
+| 字母 / 科学计数法 / 内部空白 | `RangeError` | `"abc"` / `"1e5"` / `"12 34"` |
+| 集合外或位置错误的币种符号 | `RangeError` | `"US$5"` / `"5元"` / `"€5"` / `"£5"` |
+| 千分位非法 | `RangeError` | `"1,23"` / `"12,34,567"` / `"1,2,3"` |
+| 小数格式非法 | `RangeError` | `"123."` / `".5"` / `"1.2.3"` |
+| 括号非法 / 与符号互斥 | `RangeError` | `"（123）"` / `"(5"` / `"5)"` / `"(-5)"` / `"-(5)"` |
+| 重复符号 / 符号后空隙 | `RangeError` | `"--5"` / `"¥$5"` / `"¥ 1,234"` |
+| 溢出 | `RangeError` | 309 位 `9`（`"9".repeat(309)`） |
+
+### 语法与边界注记
+
+- 解析顺序：类型门 → trim（首尾空白剥离；内部空白拒绝）→ 括号负数 → 前缀（币种 `{¥, ￥, $}` 至多 1 个 + `+`/`-` 至多 1 个，顺序不限）→ 整数（纯数字或严格千分位 `\d{1,3}(,\d{3})+`）→ 小数（`.` 后至少 1 位）→ `Number()` 转换 → 有限防线（`Number.isFinite`，溢出 throw）
+- 币种符号仅 `{¥, ￥, $}`；`€` / `£` / `US$` / 后缀 `"元"` 均拒绝。返回值只有 `number`，不返回币种
+- 括号负数（Q1）：`(...)` 包裹整体表示负数；括号前允许至多一个币种符号（`"¥(5)" → -5`）；括号内按前缀规则允许币种（`"(¥5)" → -5`）；`+`/`-` 与括号互斥（`"(-5)"` / `"-(5)"` 非法）；括号必须 ASCII `()`
+- 小数位不限、原样保留（Q2）：`"1.234" → 1.234`；本工具不做任何舍入，也不做入账级小数位限制
+- 全角拒绝（D6）：全角数字 / 括号 / 逗号一律非法，不做全角归一化；不接受科学计数法（`"1e5"` 拒绝）
+- `-0`（R4）：`parseMoney('-0')` 返回原生 `-0`（需 `Object.is` 才能区分），`"(0)"` / `"$(0)"` 同样返回 `-0`；`parseMoney('0')` 返回 `0`
+- 溢出防线（D5）：转换结果必须有限，309 位 `9` → `Infinity` → `RangeError`
+
+## 配合使用：展示 / 解析闭环
+
+```js
+import { parseMoney } from '../../src/money.js';
+import { formatPercent } from '../../src/percent.js';
+
+const cost = parseMoney('¥1,234.50');    // 1234.5
+const revenue = parseMoney('$9,876.54'); // 9876.54
+formatPercent(cost / revenue);           // "12.50%"
+```
+
+## 相关文档
+
+- [F002：百分比格式化工具 formatPercent](../features/F002-percent-format.md)
+- [F003：金额字符串解析 parseMoney](../features/F003-money-parse.md)
+- [README](../../README.md)
