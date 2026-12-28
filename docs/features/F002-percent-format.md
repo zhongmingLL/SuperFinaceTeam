@@ -85,6 +85,6 @@ status: done
 ## Risks
 
 - R1 二进制浮点舍入 vs 十进制直觉：`0.01005 → "1.00%"`（向下截）与 `0.12345 → "12.35%"`（向上进）并存，人的"四舍五入"直觉在个别值上不成立 → 本契约钉定向量为准；金融场景若未来需要十进制精确舍入，另立 feature（可能需要 decimal 工具），不在本 feature 偷偷加层
-- R2 原生边界：`value ≥ 1e21` 时缩放后 toFixed 返回指数形式（acceptance 实测 `formatPercent(1e21) → "1e+23%"`，2026-12-28）、`-0 → "0.00%"` 无负号、负数微小值舍入到零保留负号（acceptance 实测 `formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`，符合钉定公式）→ 超常规展示范围，注记不测试
+- R2 原生边界：`-0 → "0.00%"` 无负号、负数微小值舍入到零保留负号（acceptance 实测 `formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`，符合钉定公式）。**原指数形式注记（保留历史轨迹）**：`value ≥ 1e21` 时缩放后 toFixed 返回指数形式（acceptance 实测 `formatPercent(1e21) → "1e+23%"`，2026-12-28）——**F006 hotfix 修订**：现改为范围守卫 `|value| ≥ 1e19`（缩放后 `≥ 1e21`）→ `RangeError`，不再静默返回指数形式，见 [F006](F006-hotfix-percent-range-guard.md)；阈值下（如 `formatPercent(9.99e18) → "999000000000000000000.00%"`）仍为固定小数
 - R3 AGENTS.md / yaml commands 双源无自动校验（F001 遗留 P3）→ 本 feature yaml 不动，不触发；未来治理 feature 处置
 - R4 后续若新增更多 format* 工具，`src/` 命名可能需要聚类（如 src/format/*.js）→ 届时另立 feature 决定，本 feature 按 operator 指定路径 `src/percent.js`

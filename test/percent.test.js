@@ -86,3 +86,61 @@ test('校验顺序：value 先于 digits（双非法 → TypeError）', () => {
 test('digits=-0 合法，视为 0', () => {
   assert.equal(formatPercent(0.1234, -0), '12%');
 });
+
+// ── F006 hotfix 钉定向量（docs/features/F006-hotfix-percent-range-guard.md）──
+
+test('F006 范围守卫：|value| >= 1e19 → RangeError', () => {
+  for (const v of [1e21, 1e20, 1e19, -1e19]) {
+    assert.throws(
+      () => formatPercent(v),
+      (err) =>
+        err instanceof RangeError &&
+        /value/.test(err.message) &&
+        /exceeds supported precision range/.test(err.message),
+      `formatPercent(${String(v)}) 应抛范围 RangeError`,
+    );
+  }
+});
+
+test('F006 范围守卫：显式 digits 仍按 value 优先（1e21, 2）', () => {
+  assert.throws(
+    () => formatPercent(1e21, 2),
+    (err) =>
+      err instanceof RangeError &&
+      /value/.test(err.message) &&
+      /exceeds supported precision range/.test(err.message),
+  );
+});
+
+test('F006 范围守卫：消息逐字钉定', () => {
+  assert.throws(
+    () => formatPercent(1e19),
+    (err) =>
+      err instanceof RangeError &&
+      err.message ===
+        'formatPercent: value exceeds supported precision range (|value| >= 1e19), got 10000000000000000000',
+  );
+});
+
+test('F006 校验顺序：范围门先于 digits 门（(1e19, 7) → value 范围消息）', () => {
+  assert.throws(
+    () => formatPercent(1e19, 7),
+    (err) =>
+      err instanceof RangeError &&
+      /value/.test(err.message) &&
+      /exceeds supported precision range/.test(err.message) &&
+      !/digits/.test(err.message),
+  );
+});
+
+test('F006 校验顺序：类型门最前（(NaN, 7) → TypeError，回归确认）', () => {
+  assert.throws(
+    () => formatPercent(NaN, 7),
+    (err) => err instanceof TypeError && /value/.test(err.message),
+  );
+});
+
+test('F006 阈值下接受向量：仍返回固定小数（行为不变）', () => {
+  assert.equal(formatPercent(9.99e18), '999000000000000000000.00%');
+  assert.equal(formatPercent(1e18), '100000000000000000000.00%');
+});

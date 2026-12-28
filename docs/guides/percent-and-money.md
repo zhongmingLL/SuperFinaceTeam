@@ -26,15 +26,16 @@ formatPercent(0.1234, undefined); // "12.34%"   显式 undefined 走默认 2
 | 条件 | 错误类型 | 说明 |
 |---|---|---|
 | `value` 非 number 或非有限数（`NaN` / `±Infinity` / `"0.5"` / `null` / `undefined`） | `TypeError` | 错误消息含 `value` |
+| `\|value\|` ≥ 1e19（缩放后 ≥ 1e21，如 `1e19` / `1e20` / `1e21` / `-1e19`） | `RangeError` | 范围守卫（F006 hotfix），不再返回指数形式；错误消息含 `value` |
 | `digits` 非 0–6 整数（`2.5` / `-1` / `7` / `"2"` / `null`） | `RangeError` | 错误消息含 `digits` |
 
-- 校验顺序 `value` 先于 `digits`：`formatPercent(NaN, 7)` 抛 `TypeError`（不会落到 `digits` 的 `RangeError`）
+- 校验顺序：`value` 类型/有限（`TypeError`）→ `value` 范围（`RangeError`）→ `digits`（`RangeError`）：`formatPercent(NaN, 7)` 抛 `TypeError`；`formatPercent(1e19, 7)` 抛 value 范围 `RangeError`（不会落到 `digits`）
 - `digits = -0` 合法，视为 0；`digits` 省略或显式传入 `undefined` 走默认值 2
 
 ### 边界注记
 
 - 舍入为 `Number.prototype.toFixed` 的 IEEE-754 双精度原生最近舍入，**不是十进制精确四舍五入**：`formatPercent(0.12345) → "12.35%"`（二进制偏上，进位）与 `formatPercent(0.01005) → "1.00%"`（经典 1.005 陷阱，二进制偏下，截断）并存。边界值以 [F002 钉定向量表](../features/F002-percent-format.md) 为契约；十进制精确舍入不在本工具范围，需要时另立 feature。
-- 原生边界（超出常规展示范围）：`formatPercent(-0) → "0.00%"`（无负号）；负数微小值舍入到零保留负号（`formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`）；`value ≥ 1e21` 时指数形式（`formatPercent(1e21) → "1e+23%"`）。
+- 原生边界（超出常规展示范围）：`formatPercent(-0) → "0.00%"`（无负号）；负数微小值舍入到零保留负号（`formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`）；**范围守卫**（F006 hotfix 修订）：`|value| ≥ 1e19`（缩放后 ≥ 1e21）→ `RangeError`（如 `formatPercent(1e19)` / `formatPercent(1e21, 2)`），不再返回指数形式；阈值下（`formatPercent(9.99e18) → "999000000000000000000.00%"`）仍为固定小数
 
 ## `parseMoney(text)` — 金额字符串解析
 
