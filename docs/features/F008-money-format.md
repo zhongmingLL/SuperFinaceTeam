@@ -157,6 +157,16 @@ M2 的 `got` 值实测：`1e19 → "10000000000000000000"`、`-1e19 → "-100000
 无服务/CLI 面（范围外）；真实入口验证 = `npm test`（node:test 真实执行 ESM import）+
 README 示例 node 直跑实测（≥2 条，逐字比对）。不声称浏览器/服务 E2E 旅程。
 
+## 验收记录（rework）
+
+- **退回（第 1 次）**：operator seq 188 将 F008 首轮 acceptance 退回——退回理由：使用入口
+  `docs/guides/percent-and-money.md` 未同步 `formatMoney`（guide 仅含 `formatPercent` / `parseMoney`，
+  `grep "formatMoney"` 零匹配）；acceptance_gate 重录为 `changes_requested`。
+- **修复（本 PR）**：`docs/guides/percent-and-money.md` 新增 `formatMoney` 小节（用法示例逐条 node
+  直跑核验 + 抛错规则 + 边界注记 + 链接本 doc）+ 本验收记录；零代码改动。
+- **重验**：由 acceptor 在隔离环境独立重验后，以 thread `acceptance_gate` / `completion_gate`
+  重录记录为准（本 doc 不预写重验结论）。
+
 ## Risks
 
 - **R1** toFixed 原生舍入非十进制精确（同 F002 R1）；`1.005 → "¥1.00"` 类为钉定行为非缺陷；
