@@ -3,7 +3,7 @@ feature_ids: [F004]
 related_features: [F001, F002, F003]
 topics: [utility, parsing, csv, behavior]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F004: CSV 行解析 parseCsvLine（review 回路场景——契约向量表为最高基准）
@@ -92,14 +92,14 @@ status: in-progress
 
 ## AC（定稿）
 
-- [ ] AC-1: 本 doc + BACKLOG F004 行存在（status 随真实进度同步）
-- [ ] AC-2: `src/csv.js` 导出 `parseCsvLine`，接受向量 21 条逐字通过
-- [ ] AC-3: 拒绝向量逐项 throw，类型断言符合（非字符串 TypeError / 内容 RangeError）
-- [ ] AC-4: `test/csv.test.js` 经真实入口 `npm test` 全绿（含 F001/F002/F003 回归）
-- [ ] AC-5: README csv 模块说明
-- [ ] AC-6: 零新增依赖；骨架与既有文件零改动
-- [ ] AC-7: 治理文件零改动；yaml 不动
-- [ ] AC-8: 最终树三命令全 exit=0
+- [x] AC-1: 本 doc + BACKLOG F004 行存在（status 随真实进度同步）
+- [x] AC-2: `src/csv.js` 导出 `parseCsvLine`，接受向量 21 条逐字通过
+- [x] AC-3: 拒绝向量逐项 throw，类型断言符合（非字符串 TypeError / 内容 RangeError）
+- [x] AC-4: `test/csv.test.js` 经真实入口 `npm test` 全绿（含 F001/F002/F003 回归）
+- [x] AC-5: README csv 模块说明
+- [x] AC-6: 零新增依赖；骨架与既有文件零改动
+- [x] AC-7: 治理文件零改动；yaml 不动
+- [x] AC-8: 最终树三命令全 exit=0
 
 ## 测试设计（定稿）
 
