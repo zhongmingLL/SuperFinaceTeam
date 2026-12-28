@@ -14,4 +14,4 @@ doc_kind: note
 | F003 | 金额字符串解析 parseMoney | done | architect | docs/features/F003-money-parse.md |
 | F004 | CSV 行解析 parseCsvLine | done | architect | docs/features/F004-csv-parse.md |
 | F005 | 百分比/金额工具使用文档（docs fast lane） | done | architect | docs/features/F005-percent-money-guide.md |
-| F006 | fix/hotfix: formatPercent 超大数 → RangeError 守卫 | in-progress | architect | docs/features/F006-hotfix-percent-range-guard.md |
+| F006 | fix/hotfix: formatPercent 超大数 → RangeError 守卫 | done | architect | docs/features/F006-hotfix-percent-range-guard.md |
