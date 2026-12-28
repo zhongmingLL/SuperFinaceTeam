@@ -11,4 +11,4 @@ doc_kind: note
 |----|------|--------|-------|------|
 | F001 | 项目骨架初始化（README / package.json / test / check / build） | done | architect | docs/features/F001-project-skeleton.md |
 | F002 | 百分比格式化工具 formatPercent | done | architect | docs/features/F002-percent-format.md |
-| F003 | 金额字符串解析 parseMoney | in-progress | architect | docs/features/F003-money-parse.md |
+| F003 | 金额字符串解析 parseMoney | done | architect | docs/features/F003-money-parse.md |
