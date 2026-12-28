@@ -37,11 +37,29 @@ formatPercent(0.01005);       // "1.00%"（经典 1.005 陷阱，向下截断）
 - `digits` 必须是 0–6 的整数（否则 `RangeError`）；显式 `undefined` 走默认 2
 - 舍入为 `Number.prototype.toFixed` 原生语义（IEEE-754 双精度），非十进制精确四舍五入；契约向量见 [docs/features/F002-percent-format.md](docs/features/F002-percent-format.md)
 
+### `src/money.js` — 金额字符串解析
+
+`parseMoney(text)`：把常见金额文本解析为数值（单位元），返回 `number`。
+
+```js
+import { parseMoney } from './src/money.js';
+
+parseMoney('1,234.56');    // 1234.56
+parseMoney('¥1,234.50');   // 1234.5（币种符号只剥离，不返回币种）
+parseMoney('(1,234.50)');  // -1234.5（会计括号负数）
+parseMoney('-$5');         // -5（符号双序均可）
+parseMoney('1.234');       // 1.234（小数位原样保留，不四舍五入）
+```
+
+- 语法：类型门 → trim（内部空白拒绝）→ 括号负数 → 前缀（`¥`/`￥`/`$` ≤1 + `+`/`-` ≤1）→ 整数（纯数字或严格千分位）→ 小数（≥1 位）→ 有限防线
+- 错误二分：非字符串 → `TypeError`；内容非法（含溢出）→ `RangeError`
+- 契约向量见 [docs/features/F003-money-parse.md](docs/features/F003-money-parse.md)
+
 ## 目录结构
 
 ```
 .
-├── src/                  # 源码（index.js 导出 sum 演示函数；percent.js 导出 formatPercent）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
