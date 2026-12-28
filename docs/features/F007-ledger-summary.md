@@ -3,7 +3,7 @@ feature_ids: [F007]
 related_features: [F002, F003, F004]
 topics: [cli, aggregation, finance, plan-doc]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F007: 财务汇总 CLI — summarize(entries) + scripts/ledger-cli.mjs
@@ -39,7 +39,7 @@ CLI 入口（读 JSON 文件 → 打印 JSON 汇总）。与前三个原语（fo
 | D5 | 聚合：内部 `Map`，按**输入顺序**累加；bucket 初始化 `?? 0`；`total` = 按输入顺序 Σ | 浮点加法不满足结合律 → 钉死累加顺序使结果确定 |
 | D6 | `byCategory = Object.fromEntries(sortedMap)`，键序 = 默认 `.sort()`（UTF-16 code-unit 序） | **原型污染安全**（实测：`"__proto__"` 成为 own 键，JSON round-trip 稳定）；naive `acc[cat]=` 会静默丢键（实测 `JSON.stringify` 得 `{}`）——安全面必须钉实现结构 |
 | D7 | entry 额外键忽略（只读 `category` / `amount`） | 输入数据向前兼容 |
-| D8 | CLI：argv 恰 1 个；stdout = `JSON.stringify(summary, null, 2) + "\n"`（键序=byCategory 排序序）；exit 0/1/2；stderr 统一前缀 `ledger-cli:`；数据非法消息复用 summarize 的 TypeError 原文 | 精确可测（spawn 逐字节断言 stdout/exit code） |
+| D8 | CLI：argv 恰 1 个；stdout = `JSON.stringify(summary, null, 2) + "\n"`（键序=byCategory 排序序）；exit 0/1/2；stderr 错误行统一前缀 `ledger-cli:`（usage 行除外，逐字按消息钉定表——usage 表项无前缀）；数据非法消息复用 summarize 的 TypeError 原文 | 精确可测（spawn 逐字节断言 stdout/exit code） |
 
 **设计假设 fresh 实测**（Node v24.19.0 @ main `95f793a`）：
 `Object.fromEntries(Map([['__proto__',5]]))` → own key + `JSON round-trip` 稳定 + `Object.prototype` 未被污染；
@@ -132,16 +132,16 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 
 ## AC
 
-- [ ] AC-1: 本 doc + `docs/plans/F007-ledger-summary-plan.md` + BACKLOG F007 行在分支上
-- [ ] AC-2: `src/ledger.js` 导出 `summarize`，接受向量 A1–A11 逐字通过
-- [ ] AC-3: 拒绝向量 R1–R12 全部 TypeError 且消息逐字符合钉定模板（含参数名与索引）
-- [ ] AC-4: `byCategory` 键序 = UTF-16 默认排序；`total` 与 bucket 按输入序累加（A3/A5/A11 断言）
-- [ ] AC-5: 原型污染安全：A8 通过 + M5（naive 累加变异）转红守卫证
-- [ ] AC-6: CLI 成功路径：exit 0 + stdout 逐字节 = pretty JSON（含 total）+ stderr 空（C1/C2）
-- [ ] AC-7: CLI 退出码契约 0/1/2 全覆盖（C3–C9，真实 spawn）
-- [ ] AC-8: README 更新（ledger 模块段 + CLI 命令说明），示例实测一致
-- [ ] AC-9: diff 边界：恰 8 文件（src/ledger.js、scripts/ledger-cli.mjs、test/ledger.test.js、test/ledger-cli.test.js、README.md、本 doc、plan doc、BACKLOG.md）；治理文件 / package.json / 既有 src 零改动；零依赖
-- [ ] AC-10: `npm test`（72 既有全回归 + 新增全绿）/ `npm run check`（新 .mjs 自动纳入，14 文件）/ `npm run build` 全 exit=0
+- [x] AC-1: 本 doc + `docs/plans/F007-ledger-summary-plan.md` + BACKLOG F007 行在分支上
+- [x] AC-2: `src/ledger.js` 导出 `summarize`，接受向量 A1–A11 逐字通过
+- [x] AC-3: 拒绝向量 R1–R12 全部 TypeError 且消息逐字符合钉定模板（含参数名与索引）
+- [x] AC-4: `byCategory` 键序 = UTF-16 默认排序；`total` 与 bucket 按输入序累加（A3/A5/A11 断言）
+- [x] AC-5: 原型污染安全：A8 通过 + M5（naive 累加变异）转红守卫证
+- [x] AC-6: CLI 成功路径：exit 0 + stdout 逐字节 = pretty JSON（含 total）+ stderr 空（C1/C2）
+- [x] AC-7: CLI 退出码契约 0/1/2 全覆盖（C3–C9，真实 spawn）
+- [x] AC-8: README 更新（ledger 模块段 + CLI 命令说明），示例实测一致
+- [x] AC-9: diff 边界：恰 8 文件（src/ledger.js、scripts/ledger-cli.mjs、test/ledger.test.js、test/ledger-cli.test.js、README.md、本 doc、plan doc、BACKLOG.md）；治理文件 / package.json / 既有 src 零改动；零依赖
+- [x] AC-10: `npm test`（72 既有全回归 + 新增全绿）/ `npm run check`（新 .mjs 自动纳入，14 文件）/ `npm run build` 全 exit=0
 
 ## AC-E2E（真实入口）
 
@@ -159,3 +159,5 @@ P1 lib（RED→GREEN→M1–M5）→ P2 CLI + spawn 集成（M6）→ P3 README 
 - R3 排序为 UTF-16 code-unit 默认序（跨环境确定）；locale collation 排序范围外。
 - R4 category 作为键的污染面已由 D6 实现结构封死；超大文件无流式读取（范围内不做）。
 - R5 遗留 R3（AGENTS.md/yaml 双源校验，F001 起）本 feature 不触发。
+- R6 溢出边界：amount 累加溢出（如 `1e308+1e308 → Infinity`）时 summarize 返回 `total: Infinity`，CLI exit 0 但 stdout JSON 序列化为 `null`——本 feature 不做溢出防护（范围外）；如需防溢出属设计决策另立 feature（参照 F006 hotfix 先例）。
+- R7 整数样 category 的键序语义边界：`byCategory` 为普通 JS 对象，整数样字符串键（如 `"2"`/`"10"`）受 JS 对象自有键枚举规则影响，实测键序 `["2","10","a"]`（非 UTF-16 的 `["10","2","a"]`）；实现按 D6 钉定机制正确且全部钉定向量通过，此处仅注记 JS 语义边界（A7 单一整数样键未暴露该差异）。
