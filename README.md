@@ -75,6 +75,10 @@ parseCsvLine('x,"y,z",');       // ["x","y,z",""]（空字段保留）
 - 与常见宽松 CSV 库不同（无 trim、严格引号位置）：设计意图是数据保真，调用方自行 trim
 - 契约向量见 [docs/features/F004-csv-parse.md](docs/features/F004-csv-parse.md)
 
+### 使用指南 — 百分比与金额
+
+`formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
+
 ## 目录结构
 
 ```
@@ -84,7 +88,7 @@ parseCsvLine('x,"y,z",');       // ["x","y,z",""]（空字段保留）
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
 │   └── build.mjs         # 包完整性验证脚本
-├── docs/                 # 项目文档（features / plans / lessons / sop）
+├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束
 └── superagentteam.project.yaml  # SuperAgentTeam project profile

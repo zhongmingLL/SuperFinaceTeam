@@ -3,7 +3,7 @@ feature_ids: [F005]
 related_features: [F002, F003]
 topics: [docs, guide, percent, money]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F005: 百分比/金额工具使用文档（docs fast lane）
@@ -34,14 +34,14 @@ status: in-progress
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `docs/features/F005-percent-money-guide.md` 存在且含 Why / What / Lane 判定 / AC / Risks；`BACKLOG.md` 有 F005 行
-- [ ] AC-2: `docs/guides/percent-and-money.md` 存在，含 formatPercent 与 parseMoney 两节 + 抛错规则 + 边界注记
-- [ ] AC-3: 指南中的输入→输出示例全部经真实函数运行验证，与实现输出逐字一致且不与 F002/F003 钉定向量表矛盾
-- [ ] AC-4: 抛错规则描述与实现一致（formatPercent：非法 value → `TypeError`、非法 digits → `RangeError`；parseMoney：非字符串 → `TypeError`、内容非法 → `RangeError`），示例经运行验证
-- [ ] AC-5: 指南内链接 F002/F003 feature doc 的相对链接有效
-- [ ] AC-6: README 模块列表新增指向指南的链接，链接目标存在
-- [ ] AC-7: diff 仅文档（docs/**、README.md、BACKLOG.md）；src/、test/、package.json、scripts/、superagentteam.project.yaml、AGENTS.md、docs/sop/ 零改动；零新增依赖
-- [ ] AC-8: 仓库命令回归：`npm test` / `npm run check` / `npm run build` 全 exit=0
+- [x] AC-1: `docs/features/F005-percent-money-guide.md` 存在且含 Why / What / Lane 判定 / AC / Risks；`BACKLOG.md` 有 F005 行
+- [x] AC-2: `docs/guides/percent-and-money.md` 存在，含 formatPercent 与 parseMoney 两节 + 抛错规则 + 边界注记
+- [x] AC-3: 指南中的输入→输出示例全部经真实函数运行验证，与实现输出逐字一致且不与 F002/F003 钉定向量表矛盾
+- [x] AC-4: 抛错规则描述与实现一致（formatPercent：非法 value → `TypeError`、非法 digits → `RangeError`；parseMoney：非字符串 → `TypeError`、内容非法 → `RangeError`），示例经运行验证
+- [x] AC-5: 指南内链接 F002/F003 feature doc 的相对链接有效
+- [x] AC-6: README 模块列表新增指向指南的链接，链接目标存在
+- [x] AC-7: diff 仅文档（docs/**、README.md、BACKLOG.md）；src/、test/、package.json、scripts/、superagentteam.project.yaml、AGENTS.md、docs/sop/ 零改动；零新增依赖
+- [x] AC-8: 仓库命令回归：`npm test` / `npm run check` / `npm run build` 全 exit=0
 
 ## AC-E2E
 
