@@ -35,6 +35,7 @@ formatPercent(0.01005);       // "1.00%"（经典 1.005 陷阱，向下截断）
 
 - `value` 必须是有穷数（NaN / ±Infinity / 非 number → `TypeError`）
 - `digits` 必须是 0–6 的整数（否则 `RangeError`）；显式 `undefined` 走默认 2
+- 范围守卫（F006 hotfix）：`|value| ≥ 1e19`（即缩放后 `≥ 1e21`，如 `1e19` / `1e20` / `1e21` / `-1e19`）→ `RangeError`，不再返回指数形式；阈值下（如 `formatPercent(9.99e18)` → `"999000000000000000000.00%"`）仍为固定小数。校验顺序：类型/有限 → 范围 → digits
 - 舍入为 `Number.prototype.toFixed` 原生语义（IEEE-754 双精度），非十进制精确四舍五入；契约向量见 [docs/features/F002-percent-format.md](docs/features/F002-percent-format.md)
 
 ### `src/money.js` — 金额字符串解析
