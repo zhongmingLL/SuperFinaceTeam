@@ -1,5 +1,5 @@
 // F004: CSV 行解析 parseCsvLine（RFC 4180 严格子集 · 单行）
-// 契约基准：docs/features/F004-csv-parse.md 钉定向量表（接受 21 + 拒绝 13）
+// 契约基准：docs/features/F004-csv-parse.md 钉定向量表（接受 21 + 拒绝 14）
 export function parseCsvLine(line) {
   if (typeof line !== 'string') {
     throw new TypeError(`parseCsvLine: line must be a string, received ${String(line)}`);
