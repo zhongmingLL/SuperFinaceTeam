@@ -3,7 +3,7 @@ feature_ids: [F009]
 related_features: [F001]
 topics: [mechanical, package-json, scripts, fast-lane]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F009: 机械改写 — package.json scripts 键序规范化（mechanical fast lane）
@@ -39,11 +39,11 @@ operator seq 201 指定：`package.json` 的 `scripts` 键当前为插入序 `te
 
 ## Acceptance Criteria
 
-- [ ] AC-1: 本 doc + BACKLOG F009 行存在（in-progress 随分支；done + 勾选随合并收尾同步）
-- [ ] AC-2: `Object.keys(scripts)` == `['build','check','test']`，三个值逐字不变
-- [ ] AC-3: MC1 deep-equal PASS（JSON 语义零变化）
-- [ ] AC-4: MC3 三命令 exit=0 ×3（改写后 fresh）
-- [ ] AC-5: MC4 diff 边界成立：除 package.json scripts 块 + kickoff 工件外零改动；治理文件、src/、test/、scripts/ 零触碰；零新增依赖
+- [x] AC-1: 本 doc + BACKLOG F009 行存在（in-progress 随分支；done + 勾选随合并收尾同步）
+- [x] AC-2: `Object.keys(scripts)` == `['build','check','test']`，三个值逐字不变
+- [x] AC-3: MC1 deep-equal PASS（JSON 语义零变化）
+- [x] AC-4: MC3 三命令 exit=0 ×3（改写后 fresh）
+- [x] AC-5: MC4 diff 边界成立：除 package.json scripts 块 + kickoff 工件外零改动；治理文件、src/、test/、scripts/ 零触碰；零新增依赖
 
 ## AC-E2E
 
@@ -57,3 +57,13 @@ operator seq 201 指定：`package.json` 的 `scripts` 键当前为插入序 `te
 ## 开放问题
 
 无（operator seq 201 全量指定；MC1–MC4 为 operator 给定三项检查的字节级补充钉定）。
+
+## 执行记录（mechanical fast lane）
+
+- 执行 revision：`1b4507a`（branch `mechanical/f009-scripts-keyorder`，base main @ `5eab6f1`；kickoff `bc944d2`），单机械 commit：仅 `package.json` scripts 块（+2/-2，键序 `build`/`check`/`test`，值逐字不变）
+- 执行方式：scripts 键排序后整体重序列化 `JSON.stringify(parsed, null, 2) + "\n"` 写回（基线为规范格式，最小 diff）
+- **MC1**：`git show origin/main:package.json` 与改写后各自 `JSON.parse` → `assert.deepStrictEqual` → PASS，exit 0
+- **MC2**：`Object.keys(parsed.scripts)` == `['build','check','test']`，三值逐字与改写前一致 → PASS
+- **MC3**（改写后 fresh）：`npm test` exit=0（145 pass / 0 fail）、`npm run check` exit=0（16 文件）、`npm run build` exit=0（package integrity verified）
+- **MC4**：`git diff -- package.json` 仅 scripts 块内 3 行顺序变化（-test/+build、check 不变、-build/+test），`git diff --check` exit=0；其余文件零改动
+- 收尾：同一 PR 内同步本 doc `status: done` + AC×5 勾选 + BACKLOG F009 行 `done`（行保留）
