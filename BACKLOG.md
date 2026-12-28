@@ -10,3 +10,4 @@ doc_kind: note
 | ID | Name | Status | Owner | Link |
 |----|------|--------|-------|------|
 | F001 | 项目骨架初始化（README / package.json / test / check / build） | done | architect | docs/features/F001-project-skeleton.md |
+| F002 | 百分比格式化工具 formatPercent | spec | architect | docs/features/F002-percent-format.md |
