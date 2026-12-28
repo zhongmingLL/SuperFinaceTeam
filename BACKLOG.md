@@ -16,4 +16,4 @@ doc_kind: note
 | F005 | 百分比/金额工具使用文档（docs fast lane） | done | architect | docs/features/F005-percent-money-guide.md |
 | F006 | fix/hotfix: formatPercent 超大数 → RangeError 守卫 | done | architect | docs/features/F006-hotfix-percent-range-guard.md |
 | F007 | 财务汇总 CLI（summarize + ledger-cli 脚本，plan doc 场景） | done | architect | docs/features/F007-ledger-summary.md |
-| F008 | 金额格式化 formatMoney（acceptance rework 场景） | in-progress | architect | docs/features/F008-money-format.md |
+| F008 | 金额格式化 formatMoney（acceptance rework 场景） | done | architect | docs/features/F008-money-format.md |
