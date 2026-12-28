@@ -17,3 +17,4 @@ doc_kind: note
 | F006 | fix/hotfix: formatPercent 超大数 → RangeError 守卫 | done | architect | docs/features/F006-hotfix-percent-range-guard.md |
 | F007 | 财务汇总 CLI（summarize + ledger-cli 脚本，plan doc 场景） | done | architect | docs/features/F007-ledger-summary.md |
 | F008 | 金额格式化 formatMoney（acceptance rework 场景） | done | architect | docs/features/F008-money-format.md |
+| F009 | package.json scripts 键序规范化（mechanical fast lane） | in-progress | architect | docs/features/F009-scripts-keyorder.md |
