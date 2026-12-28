@@ -56,6 +56,27 @@ parseMoney('1.234');       // 1.234（小数位原样保留，不四舍五入）
 - 错误二分：非字符串 → `TypeError`；内容非法（含溢出）→ `RangeError`
 - 契约向量见 [docs/features/F003-money-parse.md](docs/features/F003-money-parse.md)
 
+### `src/money-format.js` — 金额格式化
+
+`formatMoney(amount, options = {})`：把数值格式化为人类可读金额字符串（¥ 前缀 + 千分位 + 固定小数）。
+
+```js
+import { formatMoney } from './src/money-format.js';
+
+formatMoney(1234.5);                    // "¥1,234.50"
+formatMoney(-1234.5);                   // "-¥1,234.50"（负号在币符外）
+formatMoney(1234.5, { symbol: false }); // "1,234.50"
+formatMoney(1234.5, { digits: 0 });     // "¥1,235"
+formatMoney(-0.001);                    // "-¥0.00"（真负数舍入到零仍带负号；-0 → "¥0.00"）
+```
+
+- `amount` 必须是有穷数（否则 `TypeError`）；`|amount| ≥ 1e19` → `RangeError`（沿用 F006 精度范围）
+- `options` 必须是非 null 对象（数组也合法；否则 `TypeError`）；仅 `options.symbol === false` 关闭 ¥ 前缀（`{ symbol: 0 }` 仍保留 ¥）
+- `options.digits` 必须是 0–6 的整数，默认 2（显式 `{ digits: undefined }` 走默认；`-0` 合法视为 0；否则 `RangeError`）
+- 校验顺序：amount → 范围 → options → digits
+- 舍入为 `Number.prototype.toFixed` 原生语义（`1.005 → "¥1.00"`），非十进制精确；幅值直接 `toFixed`（无 ×10^digits 缩放），千分位只作用于整数部分
+- 契约向量见 [docs/features/F008-money-format.md](docs/features/F008-money-format.md)
+
 ### `src/csv.js` — CSV 行解析
 
 `parseCsvLine(line)`：把单行 CSV 文本解析为字段数组（RFC 4180 严格子集），返回 `string[]`。
@@ -137,7 +158,7 @@ node scripts/ledger-cli.mjs data.json
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；csv.js parseCsvLine；ledger.js summarize）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
