@@ -37,6 +37,9 @@ const REJECT_RANGE = [
   '"a\nb"',
   'a\nb',
   ' "a"',
+  // review P2 补钉定：D4 \r 守卫（与 \n 对称），拒绝表 #10/#11
+  '"a\rb"',
+  'a\rb',
 ];
 
 describe('parseCsvLine — 接受向量 21 条逐字', () => {

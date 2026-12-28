@@ -19,7 +19,7 @@ status: in-progress
 ## What
 
 - `src/csv.js`：导出 `parseCsvLine(line)` → string[]
-- `test/csv.test.js`：node:test，向量驱动（接受 21 条逐字断言 + 拒绝 13 条含错误类型）
+- `test/csv.test.js`：node:test，向量驱动（接受 21 条逐字断言 + 拒绝 14 条含错误类型）
 - `README.md`：csv 模块段
 - 骨架零改动（check.mjs 自动覆盖新文件）；yaml 不动
 
@@ -78,6 +78,8 @@ status: in-progress
 | 7 | `"a\nb"` | RangeError | 引号内换行（D4 单行） |
 | 8 | `a\nb` | RangeError | 未引号字段含换行（D4 单行） |
 | 9 | ` "a"` | RangeError | 引号只能出现在字段起始（字段首字符是空格 → 未引号字段含引号） |
+| 10 | `"a\rb"` | RangeError | 引号内 `\r`（D4 单行，与 7 的 `\n` 对称守卫） |
+| 11 | `a\rb` | RangeError | 未引号字段含 `\r`（D4 单行，与 8 的 `\n` 对称守卫） |
 
 ## 相邻设计细节（architect 钉定，RFC 4180 严格子集内自决）
 
@@ -111,7 +113,9 @@ status: in-progress
   - M5 去掉闭合后非法字符检查 → 拒绝向量 3/4 红
 - **失败判据**：干净树任一命令 exit != 0 即 fail。
 - **数据与环境**：无持久化无服务；Node >= 20（实测 v24.19.0）。
-- **review 回路要求（operator seq 86）**：reviewer 逐向量核对（接受 21 + 拒绝 13 + 回归），**任何向量不符或边界漏洞 → changes_requested**；coder 修复后开新 request 复审（新 HEAD 不继承旧 approval）。
+- **review 回路要求（operator seq 86）**：reviewer 逐向量核对（接受 21 + 拒绝 14 + 回归），**任何向量不符或边界漏洞 → changes_requested**；coder 修复后开新 request 复审（新 HEAD 不继承旧 approval）。
+
+> **复审修订（R1）**：拒绝向量按 reviewer P2 由 13 补钉定为 **14**（新增 #10 `"a\rb"` / #11 `a\rb`，与 `\n` 向量 7/8 对称，给 D4 `\r` 守卫提供回归防护）；doc 声明 / 拒绝表 / test 断言三处计数一致。
 
 ## Risks
 
