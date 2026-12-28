@@ -1,6 +1,6 @@
 /**
  * summarize(entries) —— 把账目条目 [{category, amount}] 聚合为分类小计与总计。
- * 契约（docs/features/F007-ledger-summary.md 钉定向量表 A1–A10 / R1–R9）：
+ * 契约（docs/features/F007-ledger-summary.md 钉定向量表 A1–A11 / R1–R12）：
  *   数组门 → entry 形状门 → category 非空 string 门（不 trim）→ amount 有限 number 门；
  *   内部 Map 按输入顺序累加（浮点加法不满足结合律 → 累加顺序确定）；
  *   byCategory = Object.fromEntries(sortedMap)，键序 = 默认 UTF-16 排序，

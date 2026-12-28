@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { summarize } from '../src/ledger.js';
 
-// 钉定契约向量表（docs/features/F007-ledger-summary.md A1–A10 / R1–R9）逐字断言。
+// 钉定契约向量表（docs/features/F007-ledger-summary.md A1–A11 / R1–R12）逐字断言。
 // 消息模板逐字（含参数名与索引）；键序断言用 Object.keys 显式核对。
 
 test('A1: 空数组 → 空 byCategory + total 0', () => {
@@ -106,6 +106,17 @@ test('A10: category 不 trim（" a " 与 "a" 是两个桶）', () => {
   assert.equal(r.total, 2);
 });
 
+test('A11: total 与 bucket 按输入序累加（判别性向量：排序 bucket 求和会得 1）', () => {
+  const r = summarize([
+    { category: 'a', amount: 1e16 },
+    { category: 'b', amount: 1 },
+    { category: 'a', amount: -1e16 },
+  ]);
+  assert.deepEqual(Object.keys(r.byCategory), ['a', 'b']);
+  assert.deepEqual(r.byCategory, { a: 0, b: 1 });
+  assert.equal(r.total, 0);
+});
+
 test('R1: entries 非数组 → TypeError（消息含 entries）', () => {
   const cases = [
     [null, 'object'],
@@ -191,6 +202,44 @@ test('R9: 首个非法 entry 优先（引用 index 0）', () => {
     {
       name: 'TypeError',
       message: 'summarize: entries[0].category must be a non-empty string',
+    },
+  );
+});
+
+test('R10: index>0 amount 非法 → 消息引用 index 1（<i> 非 0 守卫）', () => {
+  assert.throws(
+    () =>
+      summarize([
+        { category: 'a', amount: 1 },
+        { category: 'b', amount: NaN },
+      ]),
+    {
+      name: 'TypeError',
+      message: 'summarize: entries[1].amount must be a finite number',
+    },
+  );
+});
+
+test('R11: index>0 entry 形状非法 → 消息引用 index 1（形状门 <i> 非 0 守卫）', () => {
+  assert.throws(
+    () => summarize([{ category: 'a', amount: 1 }, null]),
+    {
+      name: 'TypeError',
+      message: 'summarize: entries[1] must be a non-null object (not array), got object',
+    },
+  );
+});
+
+test('R12: index>0 category 非法 → 消息引用 index 1（category 门 <i> 非 0 守卫）', () => {
+  assert.throws(
+    () =>
+      summarize([
+        { category: 'a', amount: 1 },
+        { category: '', amount: 1 },
+      ]),
+    {
+      name: 'TypeError',
+      message: 'summarize: entries[1].category must be a non-empty string',
     },
   );
 });

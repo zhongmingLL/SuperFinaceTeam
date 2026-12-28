@@ -61,7 +61,7 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 
 ## 钉定向量表（coder / reviewer / acceptor 三方唯一对表基准）
 
-**单元接受向量（10 条）**：
+**单元接受向量（11 条）**：
 
 | # | 输入 | 期望 |
 |---|---|---|
@@ -75,8 +75,9 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 | A8 | categories `["__proto__","constructor","hasOwnProperty"]` amount 各 1 | 三者均为 own 键；`JSON.parse(JSON.stringify(byCategory))` 键与值 round-trip 稳定；`Object.prototype` 未被污染 |
 | A9 | `[{category:"a",amount:1,note:"x"}]` | `{a:1}`（额外键忽略） |
 | A10 | categories `[" a ","a"]` amount 各 1 | 两个桶；键序 `[" a ","a"]`（无 trim） |
+| A11 | `[{category:"a",amount:1e16},{category:"b",amount:1},{category:"a",amount:-1e16}]` | **输入序累加判别性向量**：`byCategory {a:0,b:1}`；`total:0`（按输入序 `(1e16+1)+(-1e16)=0`；若按排序 bucket 求和会得 `1`） |
 
-**单元拒绝向量（9 组，全部 TypeError 且消息逐字符合上表模板）**：
+**单元拒绝向量（12 组，全部 TypeError 且消息逐字符合上表模板）**：
 
 | # | 输入 | 断言 |
 |---|---|---|
@@ -89,6 +90,9 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 | R7 | `[{category:"a",amount:NaN}]` / `Infinity` / `-Infinity` | TypeError（非有限） |
 | R8 | `[{category:"a",amount:"1"}]` / `null` / `undefined` | TypeError（非数值） |
 | R9 | `[{category:1,amount:1},{category:"a",amount:NaN}]` | 消息引用 index 0（首个非法 entry 优先） |
+| R10 | `[{category:"a",amount:1},{category:"b",amount:NaN}]` | 消息引用 index 1：`summarize: entries[1].amount must be a finite number`（`<i>` 非 0 守卫） |
+| R11 | `[{category:"a",amount:1},null]` | 消息引用 index 1：`summarize: entries[1] must be a non-null object (not array), got object`（形状门 `<i>` 非 0 守卫） |
+| R12 | `[{category:"a",amount:1},{category:"",amount:1}]` | 消息引用 index 1：`summarize: entries[1].category must be a non-empty string`（category 门 `<i>` 非 0 守卫） |
 
 **CLI 集成向量（spawn 真实运行，9 条）**：
 
@@ -98,9 +102,9 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 | C2 | `[]` 文件 | exit 0；stdout = `{"byCategory":{},"total":0}` 的 pretty 形式 |
 | C3 | 无参数 | exit 2；stderr = usage 单行 |
 | C4 | 2 个参数 | exit 2；stderr = usage 单行 |
-| C5 | 不存在的文件路径 | exit 1；stderr 含 `ledger-cli: cannot read file:` |
-| C6 | 传入目录 | exit 1；cannot read（EISDIR 归此类） |
-| C7 | 非法 JSON 文件 | exit 1；stderr 含 `ledger-cli: invalid JSON:` |
+| C5 | 不存在的文件路径 | exit 1；stderr 匹配 `/^ledger-cli: cannot read file: .+\n$/`（含非空 `<err.message>` 细节） |
+| C6 | 传入目录 | exit 1；cannot read（EISDIR 归此类）；stderr 匹配 `/^ledger-cli: cannot read file: .+\n$/`（含真实错误细节） |
+| C7 | 非法 JSON 文件 | exit 1；stderr 匹配 `/^ledger-cli: invalid JSON: .+\n$/`（含非空 `<err.message>` 细节） |
 | C8 | 合法 JSON 但数据非法（如 entry 缺 amount） | exit 1；stderr 含 `ledger-cli: invalid data:` 且含 summarize 消息 |
 | C9 | JSON 合法但非数组（`{}` / `42` / `null`） | exit 1；invalid data（summarize 的 entries 数组门） |
 
@@ -108,7 +112,7 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
 
 | 层级 | 真实入口 | 覆盖 | 环境 |
 |---|---|---|---|
-| Unit | `npm test`（node:test）→ `test/ledger.test.js` 直接 import `src/ledger.js` | A1–A10 / R1–R9 逐字断言 + M1–M5 mutation | Node v24.19.0，零依赖 |
+| Unit | `npm test`（node:test）→ `test/ledger.test.js` 直接 import `src/ledger.js` | A1–A11 / R1–R12 逐字断言 + M1–M5 mutation + 复审守卫（A11 输入序判别 / R10–R12 索引） | Node v24.19.0，零依赖 |
 | 集成（= 本 feature 的真实入口 E2E，无浏览器/服务面，CLI 即用户入口） | `spawnSync(process.execPath, [cliPath, file])`，`cliPath` 用 `import.meta.url` 锚定（不依赖 cwd，承接 F001 P3#4 教训） | C1–C9；临时 JSON 文件 `fs.mkdtempSync(os.tmpdir())`，测试后清理 | 同上 |
 
 - **失败判据**：任何向量不符 / exit code 不符 / stdout 非逐字节一致 / mutation 不转红 → quality_gate 不通过；
@@ -120,15 +124,18 @@ usage: node scripts/ledger-cli.mjs <file.json>   （exit 2，argv ≠ 1）
   - M4 破坏 `sum`（F001 回归探针）→ 3 fail
   - M5 **污染变异**：`Map+Object.fromEntries` 改 naive `acc[cat]=...` → A8 红（已实测 naive 丢 `"__proto__"` 键）
   - M6 CLI 退出码/流变异（usage exit 2→1，或 stderr→stdout）→ C3/C4 红
+  - M7 索引硬编码（`${i}` → `0`）→ R10–R12 红（复审补丁守卫证）
+  - M8 `total` 改按排序 bucket 求和（去 `total += amount`）→ A11 红（复审补丁守卫证）
+  - M13 删 CLI 两处 `${error.message}` → C5–C7 红（复审补丁守卫证）
 - **AC 覆盖映射**：AC-2/3/4/5 → unit 向量 + M1–M3/M5；AC-5 额外 → M5 守卫证；AC-6/7 → C1–C9 + M6；
   AC-8 → README 内容 + 示例实跑；AC-9 → git diff 边界；AC-10 → 三命令。
 
 ## AC
 
 - [ ] AC-1: 本 doc + `docs/plans/F007-ledger-summary-plan.md` + BACKLOG F007 行在分支上
-- [ ] AC-2: `src/ledger.js` 导出 `summarize`，接受向量 A1–A10 逐字通过
-- [ ] AC-3: 拒绝向量 R1–R9 全部 TypeError 且消息逐字符合钉定模板（含参数名与索引）
-- [ ] AC-4: `byCategory` 键序 = UTF-16 默认排序；`total` 与 bucket 按输入序累加（A3/A5 断言）
+- [ ] AC-2: `src/ledger.js` 导出 `summarize`，接受向量 A1–A11 逐字通过
+- [ ] AC-3: 拒绝向量 R1–R12 全部 TypeError 且消息逐字符合钉定模板（含参数名与索引）
+- [ ] AC-4: `byCategory` 键序 = UTF-16 默认排序；`total` 与 bucket 按输入序累加（A3/A5/A11 断言）
 - [ ] AC-5: 原型污染安全：A8 通过 + M5（naive 累加变异）转红守卫证
 - [ ] AC-6: CLI 成功路径：exit 0 + stdout 逐字节 = pretty JSON（含 total）+ stderr 空（C1/C2）
 - [ ] AC-7: CLI 退出码契约 0/1/2 全覆盖（C3–C9，真实 spawn）

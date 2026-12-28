@@ -19,7 +19,7 @@ status: active
 
 | 契约 | 真相源 | 消费方 |
 |---|---|---|
-| summarize 向量 A1–A10 / R1–R9 + 消息模板 | feature doc 钉定表 | P2 CLI 的 `invalid data` 消息复用（D8）；P1 测试 |
+| summarize 向量 A1–A11 / R1–R12 + 消息模板 | feature doc 钉定表 | P2 CLI 的 `invalid data` 消息复用（D8）；P1 测试 |
 | CLI 退出码 0/1/2 + stdout 逐字节格式 | feature doc C1–C9 | P2 集成测试；README 文档 |
 | check 门覆盖新 .mjs | F001 建立（scripts 递归扫描） | P2 交付即被 check 覆盖，无需改 scripts |
 
@@ -27,7 +27,7 @@ status: active
 
 ## Phase 1 — lib：`src/ledger.js` + `test/ledger.test.js`
 
-- **工作单元**：TDD。先写 A1–A10/R1–R9 测试 → **RED**（`ERR_MODULE_NOT_FOUND`，72 既有测试仍绿）→ 最小实现
+- **工作单元**：TDD。先写 A1–A11/R1–R12 测试 → **RED**（`ERR_MODULE_NOT_FOUND`，72 既有测试仍绿）→ 最小实现
   （D1–D7：Array.isArray 门 → entry 形状门 → category 门 → amount 门 → Map 按输入序累加 → `Object.fromEntries` + 默认 sort）→ **GREEN**。
 - **验证**：`npm test` 全绿（72 既有 + 新增）；mutation M1–M5 逐个独立转红后还原复绿（M5 = naive 累加变异，A8 抓红）。
 - **完成判据**：AC-2/3/4/5 证据齐；`npm run check` 含新 src/test 文件。

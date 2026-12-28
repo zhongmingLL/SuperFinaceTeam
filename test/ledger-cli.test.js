@@ -66,26 +66,26 @@ test('C4: 2 个参数 → exit 2 + usage 单行（stderr）', () => {
   assert.equal(result.stdout, '');
 });
 
-test('C5: 不存在的文件路径 → exit 1 + cannot read file', () => {
+test('C5: 不存在的文件路径 → exit 1 + cannot read file（含真实 err.message 细节）', () => {
   const result = runCli(join(tmpDir, 'does-not-exist.json'));
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /^ledger-cli: cannot read file: /);
+  assert.match(result.stderr, /^ledger-cli: cannot read file: .+\n$/);
 });
 
-test('C6: 传入目录 → exit 1 + cannot read file（EISDIR）', () => {
+test('C6: 传入目录 → exit 1 + cannot read file（EISDIR，含真实 err.message 细节）', () => {
   const result = runCli(tmpDir);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /^ledger-cli: cannot read file: /);
+  assert.match(result.stderr, /^ledger-cli: cannot read file: .+\n$/);
 });
 
-test('C7: 非法 JSON 文件 → exit 1 + invalid JSON', () => {
+test('C7: 非法 JSON 文件 → exit 1 + invalid JSON（含真实 err.message 细节）', () => {
   const file = writeFixture('{not valid json');
   const result = runCli(file);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /^ledger-cli: invalid JSON: /);
+  assert.match(result.stderr, /^ledger-cli: invalid JSON: .+\n$/);
 });
 
 test('C8: 合法 JSON 但数据非法 → exit 1 + invalid data + summarize 原文', () => {
