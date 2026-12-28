@@ -66,8 +66,7 @@ test('非法 value → TypeError（消息含参数名）', () => {
 });
 
 test('非法 digits → RangeError（消息含参数名）', () => {
-  // 注：显式 undefined 在实参层面触发默认 digits=2（钉定向量表），不在此列；
-  // doc 非法输入段的 undefined 与此矛盾，以向量表为准。
+  // 注：显式 undefined 在实参层面触发默认 digits=2（钉定向量表），不在此列。
   for (const bad of [2.5, -1, 7, '2', null]) {
     assert.throws(
       () => formatPercent(0.5, bad),

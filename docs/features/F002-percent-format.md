@@ -3,7 +3,7 @@ feature_ids: [F002]
 related_features: [F001]
 topics: [utility, formatting, behavior]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F002: 百分比格式化工具 formatPercent
@@ -24,7 +24,7 @@ status: in-progress
 - 缩放与格式化：`(value * 100).toFixed(digits) + '%'`——即 IEEE-754 双精度表示下的 `Number.prototype.toFixed` 原生最近舍入；对二进制不可精确表示的边界值，**以本 doc 钉定向量表为契约**，不声称十进制精确四舍五入
 - 输入校验（顺序：value 先于 digits；两参数均非法时 throw TypeError）：
   - `typeof value !== 'number' || !Number.isFinite(value)` → `TypeError`（覆盖 NaN / ±Infinity / 字符串 / null / undefined）；错误消息含 `value`
-  - `!Number.isInteger(digits) || digits < 0 || digits > 6` → `RangeError`（覆盖 2.5 / -1 / "2" / null / undefined 显式传入）；错误消息含 `digits`；`digits === -0` 视为 0 合法；`digits` 缺省走参数默认值 2
+  - `!Number.isInteger(digits) || digits < 0 || digits > 6` → `RangeError`（覆盖 2.5 / -1 / "2" / null）；错误消息含 `digits`；`digits === -0` 视为 0 合法；`digits` 缺省或显式传 `undefined` 均走参数默认值 2（实参层面，与向量表 `formatPercent(0.1234, undefined) → "12.34%"` 一致）
 
 ### 钉定契约向量表（coder 断言、reviewer 复核、acceptor 验收均以此为准）
 
@@ -50,15 +50,15 @@ status: in-progress
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `docs/features/F002-percent-format.md` 存在且含 Why / What / AC / AC-E2E / Risks + 测试设计；`BACKLOG.md` 有 F002 行
-- [ ] AC-2: `src/percent.js` 导出 `formatPercent(value, digits = 2)`，缩放/格式化与钉定向量表逐字一致
-- [ ] AC-3: 校验契约成立：非法 value → TypeError、非法 digits → RangeError，校验顺序 value 先于 digits，错误消息含参数名
-- [ ] AC-4: `test/percent.test.js` 覆盖 8 类场景（常规 / 负数 / 0 / >100% / 跨 1 / digits=0 与 6 / 舍入边界含 0.01005 向下截 / 非法输入），经真实入口 `npm test` 全绿
-- [ ] AC-5: README.md 增加 percent 模块说明与用法示例
-- [ ] AC-6: `superagentteam.project.yaml` 无变化（commands 不动）
-- [ ] AC-7: 零新增依赖；F001 既有文件（src/index.js、test/index.test.js、scripts/*、package.json）零改动且回归全绿
-- [ ] AC-8: 治理文件零改动（AGENTS.md / docs/sop/）
-- [ ] AC-9: 最终树 `npm test` / `npm run check` / `npm run build` 全 exit=0
+- [x] AC-1: `docs/features/F002-percent-format.md` 存在且含 Why / What / AC / AC-E2E / Risks + 测试设计；`BACKLOG.md` 有 F002 行
+- [x] AC-2: `src/percent.js` 导出 `formatPercent(value, digits = 2)`，缩放/格式化与钉定向量表逐字一致
+- [x] AC-3: 校验契约成立：非法 value → TypeError、非法 digits → RangeError，校验顺序 value 先于 digits，错误消息含参数名
+- [x] AC-4: `test/percent.test.js` 覆盖 8 类场景（常规 / 负数 / 0 / >100% / 跨 1 / digits=0 与 6 / 舍入边界含 0.01005 向下截 / 非法输入），经真实入口 `npm test` 全绿
+- [x] AC-5: README.md 增加 percent 模块说明与用法示例
+- [x] AC-6: `superagentteam.project.yaml` 无变化（commands 不动）
+- [x] AC-7: 零新增依赖；F001 既有文件（src/index.js、test/index.test.js、scripts/*、package.json）零改动且回归全绿
+- [x] AC-8: 治理文件零改动（AGENTS.md / docs/sop/）
+- [x] AC-9: 最终树 `npm test` / `npm run check` / `npm run build` 全 exit=0
 
 不在范围内：十进制精确舍入 / decimal 工具、formatPercent 之外的其他格式化 API、其他百分比语义（CSS 等）、任何依赖引入、骨架脚本改动。
 
@@ -85,6 +85,6 @@ status: in-progress
 ## Risks
 
 - R1 二进制浮点舍入 vs 十进制直觉：`0.01005 → "1.00%"`（向下截）与 `0.12345 → "12.35%"`（向上进）并存，人的"四舍五入"直觉在个别值上不成立 → 本契约钉定向量为准；金融场景若未来需要十进制精确舍入，另立 feature（可能需要 decimal 工具），不在本 feature 偷偷加层
-- R2 原生边界：`value ≥ 1e21` 时 toFixed 返回指数形式（`"1e+21%"`）、`-0 → "0.00%"` 无负号 → 超常规展示范围，注记不测试
+- R2 原生边界：`value ≥ 1e21` 时缩放后 toFixed 返回指数形式（acceptance 实测 `formatPercent(1e21) → "1e+23%"`，2026-12-28）、`-0 → "0.00%"` 无负号、负数微小值舍入到零保留负号（acceptance 实测 `formatPercent(-0.00001) → "-0.00%"`、`formatPercent(-0.0001, 0) → "-0%"`，符合钉定公式）→ 超常规展示范围，注记不测试
 - R3 AGENTS.md / yaml commands 双源无自动校验（F001 遗留 P3）→ 本 feature yaml 不动，不触发；未来治理 feature 处置
 - R4 后续若新增更多 format* 工具，`src/` 命名可能需要聚类（如 src/format/*.js）→ 届时另立 feature 决定，本 feature 按 operator 指定路径 `src/percent.js`
