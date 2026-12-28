@@ -15,4 +15,4 @@ doc_kind: note
 | F004 | CSV 行解析 parseCsvLine | done | architect | docs/features/F004-csv-parse.md |
 | F005 | 百分比/金额工具使用文档（docs fast lane） | done | architect | docs/features/F005-percent-money-guide.md |
 | F006 | fix/hotfix: formatPercent 超大数 → RangeError 守卫 | done | architect | docs/features/F006-hotfix-percent-range-guard.md |
-| F007 | 财务汇总 CLI（summarize + ledger-cli 脚本，plan doc 场景） | in-progress | architect | docs/features/F007-ledger-summary.md |
+| F007 | 财务汇总 CLI（summarize + ledger-cli 脚本，plan doc 场景） | done | architect | docs/features/F007-ledger-summary.md |
