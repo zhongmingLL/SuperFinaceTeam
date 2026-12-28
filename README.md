@@ -55,11 +55,31 @@ parseMoney('1.234');       // 1.234（小数位原样保留，不四舍五入）
 - 错误二分：非字符串 → `TypeError`；内容非法（含溢出）→ `RangeError`
 - 契约向量见 [docs/features/F003-money-parse.md](docs/features/F003-money-parse.md)
 
+### `src/csv.js` — CSV 行解析
+
+`parseCsvLine(line)`：把单行 CSV 文本解析为字段数组（RFC 4180 严格子集），返回 `string[]`。
+
+```js
+import { parseCsvLine } from './src/csv.js';
+
+parseCsvLine('a,b,c');          // ["a","b","c"]
+parseCsvLine('"a,b",c');        // ["a,b","c"]（引号内逗号保留）
+parseCsvLine('"a""b",c');       // ["a\"b","c"]（"" 转义为字面引号）
+parseCsvLine(' a , b ');        // [" a "," b "]（无 trim，空格是数据）
+parseCsvLine('x,"y,z",');       // ["x","y,z",""]（空字段保留）
+```
+
+- 语法：引号字段（`""` 转义、闭合后仅允许 `,` 或行尾）/ 未引号字段（原样保留，含 `"` 一律拒绝）；空串 `""` → `[""]`
+- 单行契约：`\n` / `\r` 任何位置 → `RangeError`（调用方负责剥离行终止符）
+- 错误二分：非字符串 → `TypeError`；解析失败（未闭合 / 闭合后非法字符等）→ `RangeError`
+- 与常见宽松 CSV 库不同（无 trim、严格引号位置）：设计意图是数据保真，调用方自行 trim
+- 契约向量见 [docs/features/F004-csv-parse.md](docs/features/F004-csv-parse.md)
+
 ## 目录结构
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；csv.js parseCsvLine）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
