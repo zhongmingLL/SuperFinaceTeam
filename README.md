@@ -17,11 +17,31 @@ npm run build   # 包完整性验证：package.json 可解析 + main 入口文�
 
 > `npm run build` 是**完整性验证**而非产物构建：本项目是纯 JS（无编译步骤），不产出构建物。
 
+## 模块
+
+### `src/percent.js` — 百分比格式化
+
+`formatPercent(value, digits = 2)`：把比例数格式化为百分比字符串，返回 `(value * 100).toFixed(digits) + '%'`。
+
+```js
+import { formatPercent } from './src/percent.js';
+
+formatPercent(0.1234);        // "12.34%"
+formatPercent(0.1234, 0);     // "12%"
+formatPercent(-0.05);         // "-5.00%"
+formatPercent(0.12345);       // "12.35%"（IEEE-754 二进制边界，向上进位）
+formatPercent(0.01005);       // "1.00%"（经典 1.005 陷阱，向下截断）
+```
+
+- `value` 必须是有穷数（NaN / ±Infinity / 非 number → `TypeError`）
+- `digits` 必须是 0–6 的整数（否则 `RangeError`）；显式 `undefined` 走默认 2
+- 舍入为 `Number.prototype.toFixed` 原生语义（IEEE-754 双精度），非十进制精确四舍五入；契约向量见 [docs/features/F002-percent-format.md](docs/features/F002-percent-format.md)
+
 ## 目录结构
 
 ```
 .
-├── src/                  # 源码（当前仅 index.js 导出 sum 纯函数，作为测试对象）
+├── src/                  # 源码（index.js 导出 sum 演示函数；percent.js 导出 formatPercent）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
