@@ -3,9 +3,9 @@ feature_ids: [F008]
 related_features: [F002, F003, F006, F007]
 topics: [money, formatting, finance, validation]
 doc_kind: spec
-status: in-progress
+status: done
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 owner: architect-agent
 ---
 
@@ -131,7 +131,7 @@ M2 的 `got` 值实测：`1e19 → "10000000000000000000"`、`-1e19 → "-100000
 | M5 | symbol 关闭改 truthy（`!options.symbol`） | A11（`{symbol: 0}` 变为无符号） |
 | M6 | 去 digits 门 | D1–D5 |
 | M7 | 去负号（恒 `""`） | A2/A6/A16/A17 |
-| M8 | 去 options 默认（`undefined` 不走 `{}`） | A18 + 所有无 options 调用（≥10 fail） |
+| M8 | 去 options 默认（`undefined` 不走 `{}`） | A18 + 8 个无 options 接受向量（实测 **9 fail**；T/R/X 拒绝向量由更早的 amount/范围门捕获，不因 options 默认缺失失败） |
 | M9 | digits 默认 2→0 | A1/A3/A4/A11/A14/A15/A17/A19 等（≥8 fail） |
 
 - **review 回路条款**（operator 既有约定）：reviewer 逐向量核对，任何向量不符或边界漏洞 →
@@ -141,16 +141,16 @@ M2 的 `got` 值实测：`1e19 → "10000000000000000000"`、`-1e19 → "-100000
 
 ## AC×10
 
-1. AC-1 F008 doc + BACKLOG 行存在，并与实现同步（completion 时 `status: done` + AC 勾选 + BACKLOG done 行保留）
-2. AC-2 `formatMoney` 接受向量 A1–A19 逐字通过（test 逐字断言）
-3. AC-3 校验契约：T/O/D 拒绝向量类型与消息逐字 + X1–X4 校验顺序
-4. AC-4 组装契约：D1–D8 落实（负号位置 / `-0` 无负号 / symbol 仅 `=== false` 关闭 / 分组只整数千分位 / 负数幅值镜像）
-5. AC-5 `npm test` 全绿含 F001–F007 回归（100 既有全绿 + 新增）
-6. AC-6 README money-format 模块段 + ≥2 示例 node 直跑逐字一致
-7. AC-7 零依赖；package.json / scripts / 既有 src/test 零改动
-8. AC-8 治理零改动（AGENTS.md / docs/sop / superagentteam.project.yaml）
-9. AC-9 diff 边界恰 5 文件：本 doc / BACKLOG / README / `src/money-format.js` / `test/money-format.test.js`
-10. AC-10 三命令 fresh 全绿（test / check / build）
+- [x] AC-1: F008 doc + BACKLOG 行存在，并与实现同步（completion `status: done` + AC 勾选 + BACKLOG done 行保留）
+- [x] AC-2: `formatMoney` 接受向量 A1–A19 逐字通过（test 逐字断言 + acceptor 独立脚本）
+- [x] AC-3: 校验契约：T/O/D 拒绝向量类型与消息逐字 + X1–X4 校验顺序
+- [x] AC-4: 组装契约：D1–D8 落实（负号位置 / `-0` 无负号 / symbol 仅 `=== false` 关闭 / 分组只整数千分位 / 负数幅值镜像）
+- [x] AC-5: `npm test` 全绿含 F001–F007 回归（104 既有全绿 + 41 新增）
+- [x] AC-6: README money-format 模块段 + 5 示例 node 直跑逐字一致
+- [x] AC-7: 零依赖；package.json / scripts / 既有 src/test 零改动
+- [x] AC-8: 治理零改动（AGENTS.md / docs/sop / superagentteam.project.yaml）
+- [x] AC-9: diff 边界恰 5 文件：本 doc / BACKLOG / README / `src/money-format.js` / `test/money-format.test.js`
+- [x] AC-10: 三命令 fresh 全绿（test / check / build）
 
 ## AC-E2E
 
