@@ -18,3 +18,4 @@ doc_kind: note
 | F007 | 财务汇总 CLI（summarize + ledger-cli 脚本，plan doc 场景） | done | architect | docs/features/F007-ledger-summary.md |
 | F008 | 金额格式化 formatMoney（acceptance rework 场景） | done | architect | docs/features/F008-money-format.md |
 | F009 | package.json scripts 键序规范化（mechanical fast lane） | done | architect | docs/features/F009-scripts-keyorder.md |
+| F010 | 财务账目 CSV 导入 parseLedgerCsv + summarizeLedgerCsv（F130 回传验证场景） | in-progress | architect | docs/features/F010-ledger-csv-import.md |
