@@ -19,4 +19,4 @@ doc_kind: note
 | F008 | 金额格式化 formatMoney（acceptance rework 场景） | done | architect | docs/features/F008-money-format.md |
 | F009 | package.json scripts 键序规范化（mechanical fast lane） | done | architect | docs/features/F009-scripts-keyorder.md |
 | F010 | 财务账目 CSV 导入 parseLedgerCsv + summarizeLedgerCsv（F130 回传验证场景） | done | architect | docs/features/F010-ledger-csv-import.md |
-| F011 | 百分比解析 parsePercent（与 F002 formatPercent 互逆；严格 review 回路场景） | in-progress | architect | docs/features/F011-percent-parse.md |
+| F011 | 百分比解析 parsePercent（与 F002 formatPercent 互逆；严格 review 回路场景） | done | architect | docs/features/F011-percent-parse.md |
