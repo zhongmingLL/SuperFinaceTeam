@@ -1,7 +1,7 @@
 # 百分比与金额工具使用指南
 
-> 本文是 `formatPercent`（[F002](../features/F002-percent-format.md)）与 `parseMoney`（[F003](../features/F003-money-parse.md)）的使用入口：输入 → 输出示例、抛错规则与边界注记。契约基准为两份 feature doc 的钉定向量表；本文全部示例均经 `node` 直跑真实函数核验（Node v24.19.0）。
-> 金额展示 `formatMoney`（[F008](../features/F008-money-format.md)）见下文 `formatMoney` 小节；账目过滤 `filterLedger`（[F015](../features/F015-ledger-filter.md)）见下文 `filterLedger` 小节。
+> 本文是 SuperFinaceTeam 金融工具原语的使用入口：输入 → 输出示例、抛错规则与边界注记。契约基准为各 feature doc 的钉定向量表；本文全部示例均经 `node` 直跑真实函数核验（Node v24.19.0）。
+> 覆盖原语：`formatPercent`（[F002](../features/F002-percent-format.md)）、`parseMoney`（[F003](../features/F003-money-parse.md)）、`formatMoney`（[F008](../features/F008-money-format.md)）、`parseLedgerCsv` / `summarizeLedgerCsv`（[F010](../features/F010-ledger-csv-import.md)）、`parsePercent`（[F011](../features/F011-percent-parse.md)）、`renderLedgerReport` + `ledger-report` CLI（[F012](../features/F012-ledger-report.md)）、`convertCurrency`（[F014](../features/F014-currency-convert.md)）与 `filterLedger`（[F015](../features/F015-ledger-filter.md)）——后四组新原语（`parsePercent` / `convertCurrency` / `parseLedgerCsv` + `summarizeLedgerCsv` / `renderLedgerReport` + CLI）见下文 `formatMoney` 与 `filterLedger` 之间的对应小节。
 
 ## `formatPercent(value, digits = 2)` — 百分比格式化
 
@@ -133,6 +133,239 @@ formatMoney(1e18);                          // "¥1,000,000,000,000,000,000.00" 
 - `symbol` 开关仅 `options.symbol === false` 关闭 ¥；`undefined` / `null` / `0` / `""` / `true` 均保留（`formatMoney(1234.5, { symbol: 0 }) → "¥1,234.50"`）
 - 币种固定为 `¥`；多币种符号 / Intl locale / 括号会计格式 / CLI 均不在本工具范围，需要时另立 feature
 
+## `parsePercent(text)` — 百分比解析
+
+`src/percent-parse.js`：把百分比文本解析为比例数（`formatPercent` 的逆操作），返回 `number`。钉定契约见 [F011 百分比解析 parsePercent](../features/F011-percent-parse.md)。
+
+```js
+import { parsePercent } from '../../src/percent-parse.js';
+import { formatPercent } from '../../src/percent.js';
+
+parsePercent('12.34%');   // 0.1234         常规
+parsePercent('12%');      // 0.12           整数
+parsePercent('0%');       // 0
+parsePercent('100%');     // 1
+parsePercent('-12.34%');  // -0.1234        负号
+parsePercent('+12.34%');  // 0.1234         正号
+parsePercent('(3.5%)');   // -0.035         括号负数（与 +/- 互斥）
+parsePercent(' 12.34% '); // 0.1234         首尾 trim（内部空白拒绝）
+parsePercent('007%');     // 0.07           前导零允许
+parsePercent('-0%');      // -0             负零原生保留（Object.is 才可区分）
+parsePercent('12.345%');  // 0.12345        IEEE-754 原生，无舍入
+formatPercent(parsePercent('12.34%'));  // "12.34%"  互逆闭环（百分数字符串小数位 ≤2）
+formatPercent(parsePercent('12.345%')); // "12.35%"  互逆不对称：format 原生舍入上偏（钉定真相）
+```
+
+### 抛错规则
+
+错误二分：**非字符串 → `TypeError`**（消息含 `text`）；**其余一切校验失败（含溢出）→ `RangeError`**。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
+|---|---|---|
+| 非字符串（MT1） | `TypeError` | `parsePercent: text must be a string, got ${String(text)}`（`123` → `got 123` / `null` → `got null` / `undefined` → `got undefined`） |
+| trim 后为空（MT2） | `RangeError` | `parsePercent: text is empty or whitespace-only`（`""` / `"   "`） |
+| trim 后含内部空白（MT3） | `RangeError` | `parsePercent: internal whitespace is not allowed`（`"12.34 %"` / `"1 2%"` / `"12\t34%"`） |
+| 含括号但非整体合法包裹（MT4） | `RangeError` | `parsePercent: unbalanced parentheses in ${JSON.stringify(text)}`（`"(3.5%"` / `"-(3.5%)"` / 孤立 `"12.34)%"` / `" (3.5% "` 含原始首尾空格） |
+| `(...)` 内带 `+` / `-`（MT5） | `RangeError` | `parsePercent: sign and parentheses are mutually exclusive in ${JSON.stringify(text)}`（`"(-3.5%)"` / `"(+3.5%)"` / `"(12+3%)"`） |
+| 剥离括号 / 符号后不以 `%` 结尾（MT6） | `RangeError` | `parsePercent: text must end with '%'`（`"12.34"` / `"12%3"`） |
+| 数字部分不匹配 `/^\d+(\.\d+)?$/`（MT7） | `RangeError` | `parsePercent: invalid percent number format in ${JSON.stringify(text)}`（`"%"` / `"12.3.4%"` / `"1,234.5%"` / `"1e3%"` / `"１２%"` / `"¥12%"` / `".5%"` / `"5.%"`） |
+| 计算结果非有限（MT8） | `RangeError` | `parsePercent: number overflow in ${JSON.stringify(text)}`（`"9".repeat(309) + "%"`） |
+
+- 校验顺序（D2）：**type → trim → 空串 → 内部空白 → 括号形态 → 括号×符号互斥 → `%` 后缀 → 数字形态 → 计算 → 有限门 → 取负**
+  - `parsePercent("(3.5 %)")` → `parsePercent: internal whitespace is not allowed`（内部空白先于括号检查）
+  - `parsePercent("(-3.5%")` → `parsePercent: unbalanced parentheses in "(-3.5%"`（括号形态先于括号×符号互斥）
+
+### 边界注记
+
+- trim 为原生 `text.trim()`：首尾空格 / tab / newline 均可（`parsePercent("\t12.34%\n") → 0.1234`）；内部空白独立拒绝（MT3）
+- 括号负数 `(...)` 必须整体合法包裹且与 `+` / `-` 互斥；`%` 必须在结尾；数字部分 `/^\d+(\.\d+)?$/`（≥1 位整数 + 可选 ≥1 位小数）：前导零允许（`"007%"` → `0.07`），不接受千分位逗号、指数 `e`、全角数字、币种符号、`.5%` / `5.%`
+- `-0` 原生保留：`parsePercent("-0%")` / `parsePercent("(0%)")` → `-0`（`Object.is` 可区分）；`parsePercent("0%")` / `parsePercent("+0%")` → `+0`
+- 与 `formatPercent` 互逆仅在「百分数字符串小数位 ≤2 且 `|value| < 1e19`」内保证：`"12.345%"` → `0.12345` → `formatPercent` → `"12.35%"`（原生舍入上偏，钉定真相非缺陷）
+- 解析层不做展示层 `≥1e19` 范围守卫（F006）：可返回 `|value| ≥ 1e19` 的有限值（如 `"1" + "0".repeat(21) + "%"` → `1e19`），此时再交 `formatPercent` 会抛 `RangeError`
+- 溢出防线只针对计算结果非有限：309 位数字 + `%` → `Infinity` → MT8；308 位（`1e306` 有限）不触发
+- 自产消息中的 `${JSON.stringify(text)}` 使用**原始入参**（未 trim）：`parsePercent(" (3.5% ")` 的消息为 `parsePercent: unbalanced parentheses in " (3.5% "`
+
+## `convertCurrency(amount, options)` — 多币种换算
+
+`src/currency.js`：按嵌套汇率表 `rates[from][to]` 做单跳直连换算，返回 `number`（原始 IEEE-754 乘积，无舍入）。钉定契约见 [F014 多币种换算 convertCurrency](../features/F014-currency-convert.md)。
+
+```js
+import { convertCurrency } from '../../src/currency.js';
+
+const rates = { USD: { EUR: 0.9, JPY: 149.5 } };
+
+convertCurrency(100, { from: 'USD', to: 'EUR', rates });            // 90                 基础直连（100 × 0.9）
+convertCurrency(-50, { from: 'USD', to: 'EUR', rates });            // -45                负金额
+convertCurrency(123.45, { from: 'USD', to: 'USD', rates: {} });     // 123.45             恒等短路：不查表，空表合法
+convertCurrency(0.1, { from: 'USD', to: 'JPY', rates: { USD: { JPY: 3 } } }); // 0.30000000000000004  原始 IEEE 乘积，无舍入
+convertCurrency(1, { from: 'USD', to: 'JPY', rates });              // 149.5              现实汇率
+convertCurrency(7, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.5 } } }); // 3.5
+convertCurrency(-0, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 2 } } });  // -0                 IEEE -0 × 正 → -0（Object.is）
+convertCurrency(-0, { from: 'USD', to: 'EUR', rates: { USD: { EUR: -2 } } }); // 0                  IEEE -0 × 负 → +0（Object.is）
+convertCurrency(9007199254740991, { from: 'USD', to: 'USD', rates: {} }); // 9007199254740991  恰 MAX_SAFE_INTEGER 接受
+convertCurrency(-9007199254740991, { from: 'USD', to: 'JPY', rates: { USD: { JPY: 3 } } }); // -27021597764222972  负侧乘积按拍板字面语义返回
+```
+
+### 抛错规则
+
+错误二分：**类型 / 形状错 → `TypeError`**（MT1 / MT3 / MT4 / MT6 / MT8 / MT10）；**范围 / 缺失 / 内容非法 → `RangeError`**（MT2 / MT5 / MT7 / MT9）。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
+|---|---|---|
+| amount 非 number 或非有限（MT1） | `TypeError` | `convertCurrency: amount must be a finite number`（`"100"` / `NaN` / `±Infinity`） |
+| `\|amount\| > Number.MAX_SAFE_INTEGER`（MT2） | `RangeError` | `convertCurrency: amount exceeds safe integer range (\|amount\| > 9007199254740991), got ${String(amount)}`（`1e16` → `got 10000000000000000` / `-1e16` → `got -10000000000000000`） |
+| `options` 非对象（MT3） | `TypeError` | `convertCurrency: options must be an object`（`null` / `42` / `"x"` / `true` / `undefined`；数组按 object 合法） |
+| `from` / `to` 非 string（MT4） | `TypeError` | `convertCurrency: ${code} must be a string (got ${String(value)})`（`${code}` ∈ `from` / `to`；`from: 1` → `convertCurrency: from must be a string (got 1)` / `to: undefined` → `convertCurrency: to must be a string (got undefined)`） |
+| `from` / `to` 为空串（MT5） | `RangeError` | `convertCurrency: ${code} must be a non-empty string`（`from: ""` → `convertCurrency: from must be a non-empty string`） |
+| `rates` 非对象（MT6） | `TypeError` | `convertCurrency: rates must be an object`（`rates: null` / `rates: "x"`；数组按 object 合法） |
+| 缺失汇率（MT7） | `RangeError` | `convertCurrency: missing exchange rate ${JSON.stringify(from)} -> ${JSON.stringify(to)}`（缺 from 行 / 缺 to 列 / 大小写不匹配 / 继承键 / 无自动倒数；如 `convertCurrency: missing exchange rate "USD" -> "EUR"`） |
+| rate 非 number 或非有限（MT8） | `TypeError` | `convertCurrency: rate ${JSON.stringify(from)} -> ${JSON.stringify(to)} must be a finite number (got ${String(rate)})`（`"0.9"` → `got 0.9` / `NaN` → `got NaN` / `±Infinity`） |
+| 乘积 `result > Number.MAX_SAFE_INTEGER`（MT9） | `RangeError` | `convertCurrency: converted amount exceeds safe integer range (result > 9007199254740991), got ${String(result)}`（含 `Infinity`；如 `got 9007199254740992` / `got 27021597764222972` / `got Infinity`） |
+| `rates[from]` 为 own 但非 object / `null`（MT10） | `TypeError` | `convertCurrency: rates[${JSON.stringify(from)}] must be an object`（如 `convertCurrency: rates["USD"] must be an object`） |
+
+- 校验顺序（D2）：**amount 类型/有限（MT1）→ amount 范围（MT2）→ options 对象门（MT3）→ from/to 类型门（MT4）→ from/to 空串门（MT5）→ 恒等短路 `from === to`（直接返回 amount，不读 rates）→ rates 对象门（MT6）→ `Object.hasOwn(rates, from)` 失败（MT7）→ row 形状门（MT10）→ `Object.hasOwn(row, to)` 失败（MT7）→ rate 值门（MT8）→ 乘法 → 乘积门 `result > MAX_SAFE_INTEGER`（MT9，含 Infinity）→ 返回 result**
+  - `convertCurrency("abc", null)` → MT1 `amount must be a finite number`（amount 门先于 options 门）
+  - `convertCurrency(1e16, null)` → MT2（范围门先于 options 门）
+  - `convertCurrency(100, { from: "", to: 1, rates })` → MT4（类型门先于空串门）
+  - `convertCurrency(100, [])` → MT4 `from must be a string (got undefined)`（数组按 object 合法 → 缺 from）
+  - `convertCurrency(100, { from: "", to: "", rates: {} })` → MT5 `from must be a non-empty string`（空串门先于恒等短路）
+
+### 边界注记
+
+- **严格直连（Q2）**：只查 `rates[from][to]` 单跳；缺失 → MT7；**不做自动倒数**（`USD→EUR` 存在不代表 `EUR→USD` 可换）也不做中转
+- **own-key 查找（Q1）**：两级均 `Object.hasOwn`，原型链继承键视为缺失（`Object.create({ USD: ... })` 或内层继承 → MT7）
+- **大小写敏感 + 不 trim（Q4）**：`'usd'` ≠ `'USD'`（查找与恒等判定均不做归一化 → `'usd'→'USD'` 走缺失 MT7）；币种串不 trim（`' '` 为非空合法串，查找走 MT7；恒等 `' '→' '` 直接返回 amount）
+- **恒等短路**：`from === to` 直接返回 amount，不读、不校验 `rates`（`rates: null` 也返回 amount，钉定 A15）；空表合法；但**不豁免** amount 的类型 / 范围门（同币种 `NaN` → MT1、`1e16` → MT2）
+- **精度门双防线（Q3）**：输入 `|amount| > MAX_SAFE_INTEGER` → MT2；乘积 `result > MAX_SAFE_INTEGER`（正侧 + `Infinity`，`MAX × 1e308 = Infinity` 也被捕获）→ MT9；恰 `MAX` / 乘积恰 `== MAX` 仍接受。**负侧乘积不在乘积门内**：`-MAX × 3 → -27021597764222972` 按拍板字面语义返回（Risks R2，非缺陷）
+- **无 digits / 无舍入（Q5）**：无任何输出选项，原始 IEEE 乘积直接返回：`0.1 × 3 → 0.30000000000000004`；展示舍入交 `formatMoney`
+- **`-0` 按 IEEE 传播（Q3）**：`-0 × 正 → -0`、`-0 × 负 → +0`、`0 × 正 → +0`、恒等短路透传 `-0`；断言需 `Object.is`
+- **rate 合法值**：有限 number（含 `0` 与负数：`rate: 0 → +0`，`-2` 合法）；非 number / 非有限 → MT8
+- 数组 `options` / 数组 `rates` 按 object 合法（`[]` options → 缺 from 落 MT4；`rates: []` → 查表缺失落 MT7）
+
+## `parseLedgerCsv(text)` / `summarizeLedgerCsv(text)` — 财务账目 CSV 导入
+
+`src/ledger-csv.js`：把多行 CSV 文本（每行 `category,amount` 两列）解析为条目数组 `[{ category, amount }]`；`summarizeLedgerCsv(text)` 返回其 `summarize` 聚合 `{ byCategory, total }`。复用 `parseCsvLine`（F004）/ `parseMoney`（F003）/ `summarize`（F007）三个原语。钉定契约见 [F010 财务账目 CSV 导入](../features/F010-ledger-csv-import.md)。
+
+```js
+import { parseLedgerCsv, summarizeLedgerCsv } from '../../src/ledger-csv.js';
+
+parseLedgerCsv('a,1');              // [{ category: 'a', amount: 1 }]
+parseLedgerCsv('a,1\nb,2');         // [{ category: 'a', amount: 1 }, { category: 'b', amount: 2 }]
+parseLedgerCsv('a,1\n');            // [{ category: 'a', amount: 1 }]（尾随换行 / 空行跳过）
+parseLedgerCsv('a,1\n\nb,2');       // [{ category: 'a', amount: 1 }, { category: 'b', amount: 2 }]（中间空行跳过）
+parseLedgerCsv('"a,b",1');         // [{ category: 'a,b', amount: 1 }]（引号字段）
+parseLedgerCsv('文具,"¥1,234.50"'); // [{ category: '文具', amount: 1234.5 }]（含千分位逗号的金额字段需 CSV 引号包裹）
+parseLedgerCsv('退款,"-1,000"');    // [{ category: '退款', amount: -1000 }]
+parseLedgerCsv('x,(2)');            // [{ category: 'x', amount: -2 }]（括号负数）
+parseLedgerCsv('x, 5 ');            // [{ category: 'x', amount: 5 }]（金额字段 trim 由 parseMoney 处理）
+parseLedgerCsv(' a ,1');            // [{ category: ' a ', amount: 1 }]（类目保真不 trim）
+parseLedgerCsv('');                 // []（空文本）
+parseLedgerCsv('\n\n');             // []（仅空行）
+summarizeLedgerCsv('a,1\nb,2\na,3'); // { byCategory: { a: 4, b: 2 }, total: 6 }
+summarizeLedgerCsv('');              // { byCategory: {}, total: 0 }
+summarizeLedgerCsv('a,0.1\na,0.2');  // { byCategory: { a: 0.30000000000000004 }, total: 0.30000000000000004 }（浮点确定性，F007）
+```
+
+### 抛错规则
+
+错误二分：**text 非 string → `TypeError`**（自产 MT1）；**自产内容错误 → `RangeError`**（MT2 / MT3，带 1-based 原文行号）；**委托错误（`parseCsvLine` / `parseMoney`）原样传播、不包装行号**。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
+|---|---|---|
+| text 非 string（MT1） | `TypeError` | `parseLedgerCsv: text must be a string, got ${String(text)}`（`123` → `got 123` / `null` → `got null` / `undefined` → `got undefined`） |
+| 列数 ≠ 2（MT2） | `RangeError` | `parseLedgerCsv: line ${n} expects exactly 2 columns (category,amount), got ${fields.length}`（`n` = 原文 1-based 行号，空行亦占行；`"a,1\nb"` → `line 2 …, got 1`；`"a,1\n\nb"` → `line 3 …, got 1`；`"a,1,b"` → `line 1 …, got 3`；纯空白行 `" "` → `line 1 …, got 1`） |
+| 类目为空串（MT3） | `RangeError` | `parseLedgerCsv: line ${n} category must be a non-empty string`（仅拒绝 `""`；`"",1` → `line 1`；`"a,1\n,2"` → `line 2`；引号空类目 `"\"\",1"` 同命中） |
+| 委托错误（逐字传播、不包装行号） | `RangeError` | `"a,"` → `parseMoney: text is empty or whitespace-only`；`"a,abc"` → `parseMoney: invalid numeric format in "abc"`；`"a,--5"` → `parseMoney: multiple sign symbols in "--5"`；`"a,\"x"` → `parseCsvLine: unclosed quoted field`；`"a,1\r\nb,2"` → `parseCsvLine: line must be a single line (no \n or \r)`；`"a,10000000000000000000"` → `parseMoney: amount exceeds safe integer range in "10000000000000000000"`（F013 HM1 逐字传播） |
+
+- `summarizeLedgerCsv` 的抛错 = `parseLedgerCsv` 逐字传播（自身不新增错误形态）
+
+### 边界注记
+
+- **行切分**：`text.split("\n")`；空段（`=== ""`）跳过——中间空行与尾随换行产生的尾空段都不产生条目；纯空白段 `" "` 不是空行 → 按 1 列拒绝（MT2）
+- **原文行号**：1-based，空行亦占行（`text.split("\n")` 的段索引 `i + 1`）；首个非法行即抛（不收集继续）；行号只出现在自产错误（MT2 / MT3）
+- **委托错误无行号**（Risks R2）：`parseCsvLine` / `parseMoney` 的错误原样传播、不包装——行定位便利让位于「复用语义逐字」
+- **类目不 trim**：`" a "` 保真；纯空白类目 `" "` 合法（仅空串拒绝），与 F007 summarize 不 trim 一致
+- **金额经 `parseMoney`**：支持币种 / 负号 / 括号负数 / 千分位；**含逗号的金额字段需 CSV 引号包裹**（`文具,"¥1,234.50"`；未引号会被 `parseCsvLine` 切成 3 列 → MT2）；小数原样保留（`"x,1.234"` → `1.234`）；超安全整数范围（F013）等委托消息逐字传播
+- **无 CRLF 支持**：`\r` 由 `parseCsvLine` 拒绝；BOM 不剥离、无表头行语义（均范围外）
+- **`summarizeLedgerCsv`** = `summarize(parseLedgerCsv(text))` 直通：空输入 / 仅空行 → `{ byCategory: {}, total: 0 }`；键序、输入序浮点累加、原型污染安全（`__proto__` 为 own 键）逐字继承 F007
+
+## `renderLedgerReport(entries, options = {})` + `scripts/ledger-report.mjs` CLI — 账目报表渲染
+
+`src/ledger-report.js`：把账目条目 `[{ category, amount }]` 渲染为多行文本报表；`scripts/ledger-report.mjs` 提供 CSV 文件 / stdin → 报表的真实 CLI 入口。聚合复用 `summarize`、金额复用 `formatMoney`、占比复用 `formatPercent`。钉定契约见 [F012 账目报表渲染 renderLedgerReport + ledger-report CLI](../features/F012-ledger-report.md)。
+
+```js
+import { renderLedgerReport } from '../../src/ledger-report.js';
+
+renderLedgerReport([{ category: 'b', amount: 2 }, { category: 'a', amount: 1 }]); // "Ledger Report\n  a: ¥1.00\n  b: ¥2.00\n  Total: ¥3.00\n"（分类行按 F007 键序）
+renderLedgerReport([]); // "Ledger Report\n  Total: ¥0.00\n"（空 entries → 最小报表）
+renderLedgerReport([{ category: 'a', amount: 1 }, { category: 'a', amount: 2 }]); // "Ledger Report\n  a: ¥3.00\n  Total: ¥3.00\n"（同类目聚合复用 summarize）
+renderLedgerReport([{ category: 'a', amount: 1 }, { category: 'b', amount: 3 }], { shares: true }); // "Ledger Report\n  a: ¥1.00 (25.00%)\n  b: ¥3.00 (75.00%)\n  Total: ¥4.00\n"（占比只加分类行）
+renderLedgerReport([{ category: 'a', amount: 1.5 }], { digits: 0 }); // "Ledger Report\n  a: ¥2\n  Total: ¥2\n"（digits 透传 formatMoney）
+renderLedgerReport([{ category: 'a', amount: 1 }], { symbol: false }); // "Ledger Report\n  a: 1.00\n  Total: 1.00\n"（symbol 仅 === false 关闭 ¥）
+renderLedgerReport([{ category: 'a', amount: 1 }, { category: 'b', amount: 3 }], { shares: true, symbol: false, digits: 0 }); // "Ledger Report\n  a: 1 (25.00%)\n  b: 3 (75.00%)\n  Total: 4\n"（占比固定 2 位，不受 digits 影响）
+renderLedgerReport([{ category: 'a', amount: 0 }], { shares: true }); // "Ledger Report\n  a: ¥0.00 (0.00%)\n  Total: ¥0.00\n"（total === 0 → 占比 0.00%）
+renderLedgerReport([{ category: 'a', amount: -1 }, { category: 'b', amount: 3 }], { shares: true }); // "Ledger Report\n  a: -¥1.00 (-50.00%)\n  b: ¥3.00 (150.00%)\n  Total: ¥2.00\n"
+renderLedgerReport([{ category: '10', amount: 100 }, { category: '2', amount: 20 }, { category: 'a', amount: 1 }]); // "Ledger Report\n  2: ¥20.00\n  10: ¥100.00\n  a: ¥1.00\n  Total: ¥121.00\n"（整数样键按 JS 枚举规则前置，行序 = Object.keys(byCategory)）
+```
+
+CLI 真实运行（file / stdin 两形态 + exit 0 / 1 / 2）：
+
+```bash
+# ① file 输入（exit 0）：data.csv 内容 = "b,2\na,1\n"
+node scripts/ledger-report.mjs data.csv
+# stdout（逐字节）：
+# Ledger Report
+#   a: ¥1.00
+#   b: ¥2.00
+#   Total: ¥3.00
+
+# ② stdin 输入（exit 0）：省略参数时同步读 stdin（管道 / 重定向为准）
+printf 'b,2\na,1\n' | node scripts/ledger-report.mjs
+# stdout 同 ①（逐字节一致）；stderr 空
+
+# ③ 解析失败（exit 1）：stderr 逐字内嵌委托消息（MT4）
+node scripts/ledger-report.mjs bad.csv
+# bad.csv 内容 = "a\n" → stderr: ledger-report: parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 1
+
+# ④ 读失败（exit 1）：stderr MT3
+node scripts/ledger-report.mjs missing.csv
+# stderr 形如: ledger-report: cannot read input: ENOENT: no such file or directory, open 'missing.csv'（随 error.message）
+
+# ⑤ 参数过多（exit 2）：stderr 单行 usage（MT2，无前缀）
+node scripts/ledger-report.mjs a.csv b.csv
+# stderr: usage: node scripts/ledger-report.mjs [file.csv]
+```
+
+### 抛错规则
+
+错误二分：**entries 非法 → 委托 `summarize` 的 `TypeError` 逐字继承**；**options 显式提供且非对象 → 自产 `TypeError`（MT1）**；**渲染期 `formatMoney` / `formatPercent` 错误逐字传播**。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
+|---|---|---|
+| entries 非数组（委托 summarize） | `TypeError` | `summarize: entries must be an array, got ${typeof entries}`（`renderLedgerReport("x")` → `got string`） |
+| entries[i] 非 object / `null` / 数组（委托 summarize） | `TypeError` | `summarize: entries[${i}] must be a non-null object (not array), got ${typeof entry}`（1-based 索引；`[null]` → `entries[0] …, got object`） |
+| entries[i].category 空串 / 非 string（委托 summarize） | `TypeError` | `summarize: entries[${i}].category must be a non-empty string` |
+| entries[i].amount 非有限 number（委托 summarize） | `TypeError` | `summarize: entries[${i}].amount must be a finite number` |
+| `options` 显式提供且为 `null` 或非对象（MT1） | `TypeError` | `renderLedgerReport: options must be an object (if provided), got ${options === null ? "null" : typeof options}`（`got null` / `got number` / `got string` / `got function` / `got boolean`；数组按 object 合法；`options` 省略或实参 `undefined` 走默认 `{}`） |
+| 渲染期 digits 非法（委托 formatMoney） | `RangeError` | `formatMoney: digits must be an integer between 0 and 6`（无 got 后缀；`{ digits: 9 }` / `{ digits: 2.5 }` / `{ digits: null }`；空 entries 仍由末行 `formatMoney(0, moneyOptions)` 触发） |
+| 渲染期金额超精度范围（委托 formatMoney） | `RangeError` | `formatMoney: amount exceeds supported precision range (\|amount\| >= 1e19), got ${String(amount)}`（`[{ category: "a", amount: 1e19 }]` → `got 10000000000000000000`；total 求和 ≥ 1e19 如 `[{a:6e18},{b:6e18}]` → `got 12000000000000000000`） |
+| 渲染期占比错误（委托 formatPercent） | `TypeError` / `RangeError` | F002 / F006 契约逐字（如 `formatPercent: value must be a finite number, got NaN`）；`total === 0` 时 share 传 `0` 不触发 |
+
+- CLI 错误（stderr，exit code）：**MT2** `usage: node scripts/ledger-report.mjs [file.csv]`（>1 参 → exit 2，单行无前缀）；**MT3** `ledger-report: cannot read input: ${error.message}`（读失败 → exit 1）；**MT4** `ledger-report: ${error.message}`（parseLedgerCsv / renderLedgerReport 抛错 → exit 1，委托消息逐字内嵌）
+- 校验顺序（D6）：**entries（summarize 先）→ options 对象门 → 渲染期委托（formatMoney / formatPercent）**
+  - `renderLedgerReport("x", null)` → `summarize: entries must be an array, got string`（entries 先于 options 门，非 MT1）
+  - `renderLedgerReport([{ category: "a", amount: 1e19 }], null)` → MT1 `… got null`（options 门先于渲染期 formatMoney 范围门）
+
+### 边界注记
+
+- **输出形态（D1）**：首行 `Ledger Report`；分类行 `  {category}: {money}`（两空格缩进）；末行 `  Total: {money}`；**每行以 `\n` 结尾（含末行）**；空 entries → 恰两行（首行 + 末行）
+- **聚合复用 summarize（D2）**：entries 校验 / 键序 / 输入序浮点累加 / 原型污染安全（`__proto__` 为 own 键）逐字继承 F007；同类目先合并再逐类目渲染（`{a:1},{a:2}` → 单行 `a: ¥3.00`）
+- **分类行序（D3）= `Object.keys(byCategory)`**：非整数样键 UTF-16 升序（`B`、`_x`、`a`、`中`）；整数样键按 JS 对象枚举规则前置（`"2"` 在 `"10"` 前 → `["2","10","a"]`）；实现不自行 re-sort（Risks R1）
+- **shares（D4）**：仅 `options.shares === true` 启用；`share = 分类小计 / total`（`total === 0` 含 ±0 → 传 `0` → `"0.00%"`）；后缀 `" ({share})"` 只加分类行、**末行 Total 永不带占比**；占比固定 `formatPercent(share, 2)`，不受 `digits` 影响
+- **options 透传（D5）**：`symbol` 仅 `=== false` 关闭 ¥；`digits` 仅 `!== undefined` 透传（`{ digits: null }` 不静默默认 2，交 `formatMoney` 抛 `RangeError`；0–6 默认 2）；其余键忽略；数组 options 合法；`options` 显式 `undefined` 走默认 `{}`
+- **大数与范围**：函数级条目金额为有限 number 且 `|amount| < 1e19` 时正常定点（如 `9.99e18` → `¥9,990,000,000,000,000,000.00`）；`|amount| ≥ 1e19` 或 total 求和 ≥ 1e19（如 `[{a:6e18},{b:6e18}]`）→ `formatMoney` `RangeError` 逐字传播；经 CLI 时金额先过 `parseMoney` 安全整数门（F013，≤ MAX_SAFE_INTEGER），超界在 parse 期即经 MT4 内嵌 exit 1（如 `a,10000000000000000000` → `ledger-report: parseMoney: amount exceeds safe integer range in "10000000000000000000"`）
+- **CLI（D7）**：`node scripts/ledger-report.mjs [file.csv]`；无参读 stdin（`readFileSync(0)`，管道 / 重定向为准，TTY 交互非目标）；空输入（空文件 / 空 stdin）→ 最小报表 `Ledger Report\n  Total: ¥0.00\n` + exit 0；成功 stdout 报表逐字节 + stderr 空
+
 ## `filterLedger(entries, options = {})` — 账目过滤
 
 `src/ledger-filter.js`：按分类与金额区间过滤账目条目 `[{ category, amount }]`，返回**保序的新数组**（浅拷贝：命中的 entry 为同一对象引用，不修改输入）。钉定契约见 [F015 账目过滤 filterLedger](../features/F015-ledger-filter.md)。
@@ -209,10 +442,26 @@ const revenue = parseMoney('$9,876.54'); // 9876.54
 formatPercent(cost / revenue);           // "12.50%"
 ```
 
+组合管线：CSV 导入 → 过滤 → 报表渲染（`parseLedgerCsv` → `filterLedger` → `renderLedgerReport`）：
+
+```js
+import { parseLedgerCsv } from '../../src/ledger-csv.js';
+import { filterLedger } from '../../src/ledger-filter.js';
+import { renderLedgerReport } from '../../src/ledger-report.js';
+
+const entries = parseLedgerCsv('food,10\nfood,30\ntravel,20\n');
+filterLedger(entries, { category: 'food' }); // [{ category: 'food', amount: 10 }, { category: 'food', amount: 30 }]（保序浅拷贝）
+renderLedgerReport(filterLedger(entries, { category: 'food' }), { shares: true }); // "Ledger Report\n  food: ¥40.00 (100.00%)\n  Total: ¥40.00\n"
+```
+
 ## 相关文档
 
 - [F002：百分比格式化工具 formatPercent](../features/F002-percent-format.md)
 - [F003：金额字符串解析 parseMoney](../features/F003-money-parse.md)
 - [F008：金额格式化 formatMoney](../features/F008-money-format.md)
+- [F010：财务账目 CSV 导入 parseLedgerCsv + summarizeLedgerCsv](../features/F010-ledger-csv-import.md)
+- [F011：百分比解析 parsePercent](../features/F011-percent-parse.md)
+- [F012：账目报表渲染 renderLedgerReport + ledger-report CLI](../features/F012-ledger-report.md)
+- [F014：多币种换算 convertCurrency](../features/F014-currency-convert.md)
 - [F015：账目过滤 filterLedger](../features/F015-ledger-filter.md)
 - [README](../../README.md)
