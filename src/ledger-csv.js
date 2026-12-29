@@ -1,7 +1,7 @@
 /**
  * F010: 财务账目 CSV 导入 —— parseLedgerCsv / summarizeLedgerCsv。
  * 契约基准（docs/features/F010-ledger-csv-import.md）：D1–D9 + 消息钉定表 MT1–MT3
- * + 接受 A1–A13 / summarize S1–S3 / 拒绝 T1–T3 + R1–R13（共 32 向量）。
+ * + 接受 A1–A13 / summarize S1–S3 / 拒绝 T1–T3 + R1–R14（共 33 向量）。
  *
  * 复用三原语（不重写解析逻辑）：
  *   - F004 parseCsvLine：逐行 CSV 字段解析（引号 / "" 转义 / 闭合后检查 / \r 拒绝）

@@ -24,7 +24,7 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 
 - **D1 行切分**：`text.split("\n")`；段 `=== ""` 跳过（空行——含中间空行与尾随换行产生的尾空段）；其余段逐行 `parseCsvLine`。对 `\r` 无特殊处理：含 `\r` 的段由 parseCsvLine 按 F004 D4 拒绝（无 CRLF 支持）。
 - **D2 类型门**：`text` 非 string → `TypeError`（MT1），先于一切切分。
-- **D3 列数门**：`fields.length !== 2` → `RangeError`（MT2）。行号 **1-based**（首行 = 1）；首个非法行即抛（不收集继续）。
+- **D3 列数门**：`fields.length !== 2` → `RangeError`（MT2）。行号 = **原文行号**（1-based，首行 = 1；**空行亦占行**，即 `text.split("\n")` 的段索引 `i + 1`，而非「非空行计数」）；首个非法行即抛（不收集继续）。
 - **D4 类目门**：`category === ""` → `RangeError`（MT3）。仅拒绝空串；**不 trim**（`" "` 合法，与 F007 summarize 不 trim 一致）。引号空类目 `"\"\",1"` 同样命中。
 - **D5 金额**：`amount = parseMoney(fields[1])`；parseMoney 的一切错误（TypeError/RangeError）**原样传播，不包装行号**（复用语义逐字；CSV 字段恒为 string，parseMoney TypeError 在此路径不可达，仅为传播完备性保留）。
 - **D6 委托传播**：parseCsvLine 的一切错误（未闭合引号/闭合后非法字符/`\r` 等）**原样传播，不包装行号**（理由见 Risks R2）。
@@ -67,7 +67,7 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | S2 | `""` | `{byCategory:{}, total:0}` |
 | S3 | `"a,0.1\na,0.2"` | `{byCategory:{a:0.30000000000000004}, total:0.30000000000000004}`（浮点确定性，F007 A5 语义） |
 
-## 拒绝向量（T1–T3 + R1–R13，逐项断言类型 + 消息）
+## 拒绝向量（T1–T3 + R1–R14，逐项断言类型 + 消息）
 
 | # | 输入 | 期望 |
 |---|---|---|
@@ -87,22 +87,25 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | R11 | `"a,\"x"` | RangeError：`parseCsvLine: unclosed quoted field`（委托逐字） |
 | R12 | `"a,1\r\nb,2"` | RangeError：`parseCsvLine: line must be a single line (no \\n or \\r)`（line 1 含 `\r`；无 CRLF 支持） |
 | R13 | `" "` | RangeError = MT2（line 1, got 1；空行仅指 `=== ""`，纯空白行按 1 列拒绝） |
+| R14 | `"a,1\n\nb"` | RangeError = MT2（**line 3**, got 1）——原文行号守卫（中间空行亦占行） |
 
 > **Errata（architect 裁决；coder seq 215 对表发现）**：R7 原钉输入 `"x,\"\""` 为设计期误读——fresh 实测 `parseCsvLine('x,""')` → `["x",""]`，category 非空、amount 为空串走 parseMoney 委托路径（同 R8）；真正的引号空类目输入是 `"\"\",1"`（`parseCsvLine('"",1')` → `["","1"]` → category `""` → MT3 line 1）。期望与计数均不变；M6 红名单仍 R5/R6/R7（`"\"\",1"` 去类目门后 category `""` 被接受 → 转红）。design_gate 记录中的同一误读为不可变历史，以本注记 + 对应 thread 消息为准。
 
-> **Errata 2（coder 对表发现 msg:thread:5b31fd4bd77066ece8aa6da3ad6f7692:1798548346264:ff8d87fe）**：A6/A7 原钉输入在 D1–D9 下不可达——fresh 实测 `parseCsvLine('文具,¥1,234.50') → ["文具","¥1","234.50"]`（len=3 → MT2），`parseCsvLine('退款,-1,000') → ["退款","-1","000"]`（len=3 → MT2）；含千分位逗号的 amount 字段按 CSV 语法必须引号包裹：`文具,"¥1,234.50"` → `["文具","¥1,234.50"]` → `parseMoney → 1234.5`；`退款,"-1,000"` → `["退款","-1,000"]` → `parseMoney → -1000`。修订后期望与计数均不变（13/3/16），M7（parseMoney→Number()）仍转红（`Number('¥1,234.50')=NaN` / `Number('-1,000')=NaN`）。
+> **Errata 2（coder 对表发现 msg:thread:5b31fd4bd77066ece8aa6da3ad6f7692:1798548346264:ff8d87fe）**：A6/A7 原钉输入在 D1–D9 下不可达——fresh 实测 `parseCsvLine('文具,¥1,234.50') → ["文具","¥1","234.50"]`（len=3 → MT2），`parseCsvLine('退款,-1,000') → ["退款","-1","000"]`（len=3 → MT2）；含千分位逗号的 amount 字段按 CSV 语法必须引号包裹：`文具,"¥1,234.50"` → `["文具","¥1,234.50"]` → `parseMoney → 1234.5`；`退款,"-1,000"` → `["退款","-1,000"]` → `parseMoney → -1000`。修订后期望与计数均不变（当时 13/3/16；P2 修复新增 R14 后现为 13/3/17），M7（parseMoney→Number()）仍转红（`Number('¥1,234.50')=NaN` / `Number('-1,000')=NaN`）。
 
-计数：接受 **13**（A1–A13）+ summarize **3**（S1–S3）+ 拒绝 **16**（T×3 + R×13）= **32** 向量。doc 声明 / doc 表 / test 断言数 / gate 记录**四处一致**（F004 P2#1 教训）。
+> **P2 修复（reviewer changes_requested @ 80a24f8）**：明确 D3 行号 = 原文行号（空行亦占行），新增 R14 拒绝向量（`"a,1\n\nb"` → line 3）；计数更新为 13/3/17 = 33；判别守卫变异 M9（行号按非空行计数 `lineNumber = entries.length + 1`）→ R14 转红。
+
+计数：接受 **13**（A1–A13）+ summarize **3**（S1–S3）+ 拒绝 **17**（T×3 + R×14）= **33** 向量。doc 声明 / doc 表 / test 断言数 / gate 记录**四处一致**（F004 P2#1 教训）。
 
 ## 测试设计
 
 - **层级**：单元（`node:test` 向量逐字，`test/ledger-csv.test.js`）；复用集成为函数级行为向量（A5/A6/A7/A8 正向 + R8–R11 委托错误 + S1–S3 聚合直通），不另起进程。
 - **真实入口**：`npm test`；README 示例 node 直跑逐字核对（F005 先例）。无 CLI / 无前端 → 无进程级 E2E 面。
 - **数据与环境**：零依赖、纯函数无 IO、Node ≥20（现有 engines）。
-- **失败判据**：任何向量输出 / 错误类型 / 消息逐字不符，或任一 mutation M1–M8 不转红 → review **changes_requested**（回路条款）。
-- **AC 覆盖映射**：AC-2←A1–A13；AC-3←T/R + MT1–MT3；AC-4←R3/R4/R6 + M5；AC-5←S1–S3；AC-6←npm test；AC-7←README 示例；AC-8←diff 边界；AC-9←三命令。
+- **失败判据**：任何向量输出 / 错误类型 / 消息逐字不符，或任一 mutation M1–M9 不转红 → review **changes_requested**（回路条款）。
+- **AC 覆盖映射**：AC-2←A1–A13；AC-3←T/R + MT1–MT3；AC-4←R3/R4/R6/R14 + M5/M9；AC-5←S1–S3；AC-6←npm test；AC-7←README 示例；AC-8←diff 边界；AC-9←三命令。
 
-## Mutation 计划（M1–M8，全部必须转红留证，逐个独立还原）
+## Mutation 计划（M1–M9，全部必须转红留证，逐个独立还原）
 
 | M | 变异 | 预期转红向量（以实测为准） |
 |---|---|---|
@@ -114,13 +117,14 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | M6 | 去类目空串门 | R5 / R6 / R7 |
 | M7 | `parseMoney` 替换为 `Number()` | A6 / A7 / A8（`Number('¥1,234.50')` = NaN 不抛——判别复用守卫，fresh 实测） |
 | M8 | summarizeLedgerCsv 恒返回 `{byCategory:{},total:0}`（不调用 parse） | S1 / S3 |
+| M9 | 行号按非空行计数（`lineNumber = entries.length + 1`） | R14（独立非等价变异，reviewer @ 80a24f8 发现） |
 
 ## Acceptance Criteria
 
 - [ ] AC-1: 本 doc + BACKLOG F010 行 @ 分支（kickoff 提交）
 - [ ] AC-2: `parseLedgerCsv` 接受向量 A1–A13 逐字断言通过
-- [ ] AC-3: 拒绝向量 T1–T3 + R1–R13 逐项断言（类型 + 消息逐字：自产 MT1–MT3 / 委托逐字传播）
-- [ ] AC-4: 行号守卫成立：R3/R4/R6 覆盖 line ≥2 + M5 变异转红留证
+- [ ] AC-3: 拒绝向量 T1–T3 + R1–R14 逐项断言（类型 + 消息逐字：自产 MT1–MT3 / 委托逐字传播）
+- [ ] AC-4: 行号守卫成立：R3/R4/R6 覆盖 line ≥2 + R14 覆盖空行占行（原文行号）+ M5/M9 变异转红留证
 - [ ] AC-5: `summarizeLedgerCsv` S1–S3 逐字断言（含空输入）
 - [ ] AC-6: `npm test` 全绿含 F001–F009 全回归
 - [ ] AC-7: README 新增 ledger-csv 模块段（示例 node 直跑逐字一致）

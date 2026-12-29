@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseLedgerCsv, summarizeLedgerCsv } from '../src/ledger-csv.js';
 
 // 钉定契约向量表（docs/features/F010-ledger-csv-import.md @ 32f0698）——唯一对表基准。
-// 接受 A1–A13（13）+ summarize S1–S3（3）+ 拒绝 T1–T3 / R1–R13（16）= 32 向量，逐字断言。
+// 接受 A1–A13（13）+ summarize S1–S3（3）+ 拒绝 T1–T3 / R1–R14（17）= 33 向量，逐字断言。
 // 自产错误消息 = MT1–MT3 逐字；委托错误（parseCsvLine / parseMoney）逐字传播。
 
 // ===== 接受向量 A1–A13 =====
@@ -87,7 +87,7 @@ describe('parseLedgerCsv — 拒绝向量 T1–T3（非字符串 → TypeError�
   }
 });
 
-// ===== 拒绝向量：内容错误 R1–R13（RangeError，消息逐字） =====
+// ===== 拒绝向量：内容错误 R1–R14（RangeError，消息逐字） =====
 const REJECT_RANGE = [
   ['R1', 'a', 'parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 1'],
   ['R2', 'a,1,b', 'parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 3'],
@@ -103,9 +103,11 @@ const REJECT_RANGE = [
   ['R11', 'a,"x', 'parseCsvLine: unclosed quoted field'],
   ['R12', 'a,1\r\nb,2', 'parseCsvLine: line must be a single line (no \\n or \\r)'],
   ['R13', ' ', 'parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 1'],
+  // R14 原文行号守卫：中间空行亦占行 → line 3（D3；P2 修复 @ reviewer 80a24f8）
+  ['R14', 'a,1\n\nb', 'parseLedgerCsv: line 3 expects exactly 2 columns (category,amount), got 1'],
 ];
 
-describe('parseLedgerCsv — 拒绝向量 R1–R13（RangeError，消息逐字）', () => {
+describe('parseLedgerCsv — 拒绝向量 R1–R14（RangeError，消息逐字）', () => {
   for (const [id, input, message] of REJECT_RANGE) {
     it(`${id}: ${JSON.stringify(input)} → RangeError`, () => {
       assert.throws(
@@ -128,13 +130,13 @@ describe('parseLedgerCsv — 拒绝向量 R1–R13（RangeError，消息逐字�
   });
 });
 
-// ===== 计数锁：13 + 3 + 16 = 32 =====
+// ===== 计数锁：13 + 3 + 17 = 33 =====
 describe('钉定向量计数四处一致（F004 P2#1 教训）', () => {
-  it('接受 13 / summarize 3 / 拒绝 16 = 32', () => {
+  it('接受 13 / summarize 3 / 拒绝 17 = 33', () => {
     assert.equal(ACCEPT.length, 13);
-    assert.equal(REJECT_TYPE.length + REJECT_RANGE.length, 16);
+    assert.equal(REJECT_TYPE.length + REJECT_RANGE.length, 17);
     assert.equal(REJECT_TYPE.length, 3);
-    assert.equal(REJECT_RANGE.length, 13);
-    assert.equal(ACCEPT.length + 3 + REJECT_TYPE.length + REJECT_RANGE.length, 32);
+    assert.equal(REJECT_RANGE.length, 14);
+    assert.equal(ACCEPT.length + 3 + REJECT_TYPE.length + REJECT_RANGE.length, 33);
   });
 });
