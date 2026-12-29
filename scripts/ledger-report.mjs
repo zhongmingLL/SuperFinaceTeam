@@ -1,5 +1,5 @@
 // F012: 账目报表 CLI —— node scripts/ledger-report.mjs [file.csv]
-// 契约（docs/features/F012-ledger-report.md D7 + C1–C9）：
+// 契约（docs/features/F012-ledger-report.md D7 + C1–C10）：
 //   >1 参 → usage 单行 stderr（无前缀 MT2）+ exit 2；
 //   无参 → stdin 全量同步读（readFileSync(0)）；1 参 → 读文件；
 //   读失败 → stderr MT3 "ledger-report: cannot read input: <err.message>" + exit 1；

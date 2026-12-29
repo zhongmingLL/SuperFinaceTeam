@@ -107,6 +107,36 @@ parseMoney: amount exceeds safe integer range in ${JSON.stringify(text)}
 
 doc 计划以实测为准；红灯数与目标向量不符时如实记录（F008 M8 先例）。
 
+> **实测红灯（impl fresh 复跑，含 C8/C10 knock-on 同步后 final tree；doc 计划以实测为准）**：
+> M1 → fail 9（HR1–HR8 + C10——C10 经 CLI 期望 HM1，删门后落渲染期 formatMoney MT4）；
+> M2 → fail 7（HA1–HA6 + C8——HA6 解析值恰等于 MAX，`>=` 同样拒绝；C8 夹具每行恰 MAX，`>=` 在 parse 期即命中 HM1）；
+> M3 → fail 2（HR5 / HR6）；M4 → fail 3（F001 既有）；M5 → fail 1（F013 顺序守卫测试：309 位 Infinity 消息变 HM1）；
+> F012 守卫复跑 M12 → fail 1（仅 C8：render 移出 try 变未捕获栈；C10 位于 parse 期 try 内不受影响，M12 红名单仍 C8）。
+
+### 修订注记（F012 knock-on 对表裁决，方案 A）
+
+- **对表发现（coder）**：本 hotfix 守卫落地后，F012 `test/ledger-report.test.js` 的 C8 夹具
+  `a,10000000000000000000\n` 经 `ledger-report` CLI 在 **parse 期**即被 F013 守卫拒绝
+  （`parseMoney: amount exceeds safe integer range in "10000000000000000000"`），不再是渲染期
+  `formatMoney` MT4（`got 10000000000000000000`）——C8 期望与 F013 AC-4（全回归）/ AC-8（diff 边界）
+  冲突，需裁决。
+- **architect 裁决（方案 A）**：C8 既钉「渲染期 MT4 经真实 CLI 入口」契约，F013 后 CLI 路径下
+  单 amount > MAX 在 parse 期即拒，渲染期 `formatMoney` MT4 唯一可达形态 = **total 溢出**
+  （每行 ≤ `MAX_SAFE_INTEGER`、合计 ≥ 1e19）；替换 C8 输入保留同一契约 + 新增 C10 守卫 HM1 经
+  CLI 的 parse 期传播；M12 红名单仍 C8（render 移出 try → 未捕获栈 ≠ MT4 转红；C10 在 parse 期
+  try 内不受 M12 影响）；授权 coder 落地同步（F012 doc / test / `src/ledger-report.js` 与
+  `scripts/ledger-report.mjs` 头注释 C1–C9→C1–C10 零逻辑）。
+- **architect 侧 fresh 复验值**（Node v24.19.0；coder 落地时同值复验一致）：1111 行
+  `c0..c1110,9007199254740991` 原生浮点累加 `String(total) = "10006998372017240000"`；新 C8 经 CLI
+  → exit 1 / stdout 0 字节 / stderr
+  `ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10006998372017240000`；
+  C10（`a,10000000000000000000\n`）经 CLI → exit 1 / stdout 0 字节 / stderr
+  `ledger-report: parseMoney: amount exceeds safe integer range in "10000000000000000000"`；同 C10 输入
+  @ main `5e2d287`（pre-F013）为渲染期 MT4 `formatMoney: ... got 10000000000000000000`——证实 stderr
+  变化纯由 F013 守卫引入，属 design_gate 已声明的守卫意图内行为变化。
+- **落地**：F012 向量计数 42 → **43**（18/11/4/10）；F013 diff 边界 7 → **11 文件**
+  （+4 = C8/C10 knock-on 同步，见 AC-8）；M12 红名单仍 C8。
+
 ## AC
 
 - [ ] AC-1: 本 doc + BACKLOG F013 行随 hotfix 分支（status/勾选 done 留 completion 同步）
@@ -115,15 +145,19 @@ doc 计划以实测为准；红灯数与目标向量不符时如实记录（F008
        HA/HR 向量并入 + 计数 15→21 / 32→40 + 修订注记（保留历史轨迹）；**计数四处一致**
        （doc 声明 / doc 表 / test 断言 / gate 记录）
 - [ ] AC-4: `test/money.test.js` 追加 HA1–HA6 / HR1–HR8 + M5 顺序守卫断言；`npm test`
-       全绿含 F001–F012 全回归（188 pass 基线不回退）
+       全绿含 F001–F012 全回归（**238 pass 基线**（F012 合入后 main 基线；最终通过数以 quality_gate
+       实测为准）不回退；F001–F012 全回归含 C8/C10 同步（architect 对表裁决，方案 A，见修订注记））
 - [ ] AC-5: README money 段语法/错误注记同步（含安全整数界与示例）
 - [ ] AC-6: guide `docs/guides/percent-and-money.md` parseMoney 抛错规则表 + 边界注记同步，
        新增示例 node 直跑逐字核验（使用入口一致性，F008 rework 教训）
 - [ ] AC-7: hotfix lane 四项：分支/commit/PR title 含 `fix/hotfix`；非作者 review
        （reviewer-agent）；**非作者 merge（coder 不得 self-merge，approved 后交 acceptor 执行）**；
        2 周升级 review 任务已建（keep/tune/rollback，due = merge + 14d）
-- [ ] AC-8: diff 边界恰 7 文件（src/money.js、test/money.test.js、F003 doc、本 doc、README、
-       guide、BACKLOG）；治理面 / package.json / scripts 零改动；零依赖
+- [ ] AC-8: diff 边界恰 **11 文件**（src/money.js、test/money.test.js、F003 doc、本 doc、README、
+       guide、BACKLOG + `docs/features/F012-ledger-report.md`、`test/ledger-report.test.js`、
+       `src/ledger-report.js`（注释）、`scripts/ledger-report.mjs`（注释）；+4 = C8/C10 knock-on 同步
+       （architect 对表裁决，方案 A，见修订注记））；治理面 / package.json / 其余 scripts 零改动；
+       `src/ledger-report.js` / `scripts/ledger-report.mjs` 仅头注释 C1–C9→C1–C10（零逻辑）；零依赖
 - [ ] AC-9: 三命令 exit=0 ×3 + M1–M5 全部转红留证后还原复绿
 
 ## 测试设计
