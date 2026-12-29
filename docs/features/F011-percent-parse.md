@@ -3,7 +3,7 @@ feature_ids: [F011]
 related_features: [F002, F003, F006]
 topics: [percent, parsing, inverse, format]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F011: 百分比解析 parsePercent
@@ -49,7 +49,7 @@ F002 `formatPercent` 把比例数格式化为百分比字符串；金融工具�
 
 设计假设 fresh 实测（Node v24 @ main `800e96f`，2026-12-30）：`12.34/100 === 0.1234`、`-(3.5/100) === -0.035`、`Object.is(-(0/100), -0)`、309 位 → `Infinity`（308 位有限）、regex 拒绝全角 / e / 空白 / 逗号 / `.5` / `5.`、`formatPercent(12.345/100) === "12.35%"`。
 
-**复审修订（review round @ `dced550` changes_requested，4×P2 契约守卫缺口；实现行为全部正确、零逻辑改动）**：新增 A14–A17、R22–R28；计数 40 → **51**（17/3/31）；新增守卫变异 M12–M18。全部新向量期望值 fresh 实测。
+**复审修订（review round @ `dced550` changes_requested，4×P2 契约守卫缺口；实现行为全部正确、零逻辑改动）**：新增 A14–A17、R22–R28；计数 40 → **51**（17/3/31）；新增守卫变异 M12–M18（M19 为复审追加的 P3 加固变异：D8 原始入参守卫，实测恰 R26 抓红）。全部新向量期望值 fresh 实测。
 
 ### 接受向量 A1–A17（17 条）
 
@@ -117,7 +117,7 @@ F002 `formatPercent` 把比例数格式化为百分比字符串；金融工具�
 | R27 | `"(3.5 %)"` | RangeError | MT3（顺序：内部空白先于括号检查） |
 | R28 | `"(-3.5%"` | RangeError | MT4（顺序：括号形态先于括号×符号互斥） |
 
-## Mutation 计划 M1–M18（全部必须转红留证，逐个独立还原，最终树复绿）
+## Mutation 计划 M1–M19（全部必须转红留证，逐个独立还原，最终树复绿）
 
 | M | 变异 | 预期转红 |
 |---|---|---|
@@ -139,28 +139,29 @@ F002 `formatPercent` 把比例数格式化为百分比字符串；金融工具�
 | M16 | 内部空白门 `/\s/` → `/ /` | R25（MT3 → MT7） |
 | M17 | 有限门改 `numText.length >= 309`（或 `>= 308`） | A15 / A16（有限大值误判 MT8） |
 | M18 | 追加 `Math.abs(value) >= 1e19` 守卫 | A17（R2 边界误判 MT8） |
+| M19 | 消息 `${JSON.stringify(text)}` → `${JSON.stringify(trimmed)}`（丢 D8 原始入参；复审追加 P3 加固） | R26（消息含首尾空格判别） |
 
 ## AC×10
 
-1. **AC-1** F011 doc（本文件）+ BACKLOG F011 行存在。
-2. **AC-2** 接受向量 A1–A17 逐字断言（含 `Object.is` 负零、有限大值 A15–A17）。
-3. **AC-3** 互逆向量 RT1–RT3 逐字断言。
-4. **AC-4** 拒绝向量 31 条逐项类型 + 消息逐字（MT1–MT8）。
-5. **AC-5** `npm test` 全绿含 F001–F010 回归（baseline 183 pass；新增测试 = 向量覆盖 + 计数锁 `17+3+31=51`）。
-6. **AC-6** README percent-parse 模块段 + ≥4 示例，node 直跑逐字一致。
-7. **AC-7** 零依赖；既有 src/test 文件零改动。
-8. **AC-8** 治理零改动（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts）。
-9. **AC-9** diff 边界恰 5 文件：BACKLOG / README / F011 doc / `src/percent-parse.js` / `test/percent-parse.test.js`。
-10. **AC-10** 三命令全绿（test / check / build）+ M1–M18 全转红留证。
+- [x] **AC-1** F011 doc（本文件）+ BACKLOG F011 行存在。
+- [x] **AC-2** 接受向量 A1–A17 逐字断言（含 `Object.is` 负零、有限大值 A15–A17）。
+- [x] **AC-3** 互逆向量 RT1–RT3 逐字断言。
+- [x] **AC-4** 拒绝向量 31 条逐项类型 + 消息逐字（MT1–MT8）。
+- [x] **AC-5** `npm test` 全绿含 F001–F010 回归（baseline 183 pass；新增测试 = 向量覆盖 + 计数锁 `17+3+31=51`）。
+- [x] **AC-6** README percent-parse 模块段 + ≥4 示例，node 直跑逐字一致。
+- [x] **AC-7** 零依赖；既有 src/test 文件零改动。
+- [x] **AC-8** 治理零改动（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts）。
+- [x] **AC-9** diff 边界恰 5 文件：BACKLOG / README / F011 doc / `src/percent-parse.js` / `test/percent-parse.test.js`。
+- [x] **AC-10** 三命令全绿（test / check / build）+ M1–M19 全转红留证。
 
 ## 测试设计
 
 - **层级**：unit 向量逐字（node:test，零依赖）+ 互逆组合 RT（函数级集成，跨模块真实复用 F002 formatPercent）+ README 示例 node 直跑（真实入口）。
 - **环境**：Node v24；无新增依赖；真实入口 `npm test`；向量全部字面量，无文件 / 网络 / 随机。
-- **失败判据**：任何向量输入 / 期望 / 类型 / 消息不符，或计数锁（17+3+31=51）不符，或 M1–M18 任一不转红 → review **changes_requested**。
+- **失败判据**：任何向量输入 / 期望 / 类型 / 消息不符，或计数锁（17+3+31=51）不符，或 M1–M19 任一不转红 → review **changes_requested**。
 - **review 回路条款**：reviewer 逐向量核对，任何向量不符或边界漏洞 → changes_requested；修复后以新 HEAD 开新 request 复审（旧 verdict 不可变，新 HEAD 不继承旧 approval）。
 - **E2E / 集成说明**：纯函数模块，无 CLI / 前端 / 服务面；集成面 = RT 组合向量（与 F002 真实互逆）+ F001 sum 回归探针（M4）。判定与 F002/F003/F008 纯函数先例一致。
-- **AC 覆盖映射**：AC-2←A 组；AC-3←RT 组；AC-4←T/R 组 + M1/M11；AC-5←全量 + 计数锁；AC-6←README 直跑；AC-9/AC-10←diff 边界 + 三命令；mutation 守卫面←M1–M18 映射表。
+- **AC 覆盖映射**：AC-2←A 组；AC-3←RT 组；AC-4←T/R 组 + M1/M11；AC-5←全量 + 计数锁；AC-6←README 直跑；AC-9/AC-10←diff 边界 + 三命令；mutation 守卫面←M1–M19 映射表。
 
 ## Risks
 
