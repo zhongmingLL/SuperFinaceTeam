@@ -22,3 +22,4 @@ doc_kind: note
 | F011 | 百分比解析 parsePercent（与 F002 formatPercent 互逆；严格 review 回路场景） | done | architect | docs/features/F011-percent-parse.md |
 | F012 | 账目报表渲染 renderLedgerReport + ledger-report CLI（F129 长 turn 场景） | done | architect | docs/features/F012-ledger-report.md |
 | F013 | fix/hotfix: parseMoney 超过 MAX_SAFE_INTEGER 静默丢精度 → RangeError 安全整数门 | done | architect | docs/features/F013-hotfix-parse-money-safe-int.md |
+| F014 | 多币种换算 convertCurrency（design_gate 开放问题 → operator 拍板场景） | in-progress | architect | docs/features/F014-currency-convert.md |
