@@ -3,7 +3,7 @@ feature_ids: [F010]
 related_features: [F003, F004, F007]
 topics: [csv, import, ledger, parsing, reuse]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F010: 财务账目 CSV 导入 parseLedgerCsv + summarizeLedgerCsv
@@ -121,15 +121,15 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 
 ## Acceptance Criteria
 
-- [ ] AC-1: 本 doc + BACKLOG F010 行 @ 分支（kickoff 提交）
-- [ ] AC-2: `parseLedgerCsv` 接受向量 A1–A13 逐字断言通过
-- [ ] AC-3: 拒绝向量 T1–T3 + R1–R14 逐项断言（类型 + 消息逐字：自产 MT1–MT3 / 委托逐字传播）
-- [ ] AC-4: 行号守卫成立：R3/R4/R6 覆盖 line ≥2 + R14 覆盖空行占行（原文行号）+ M5/M9 变异转红留证
-- [ ] AC-5: `summarizeLedgerCsv` S1–S3 逐字断言（含空输入）
-- [ ] AC-6: `npm test` 全绿含 F001–F009 全回归
-- [ ] AC-7: README 新增 ledger-csv 模块段（示例 node 直跑逐字一致）
-- [ ] AC-8: diff 边界恰 5 文件（BACKLOG / README / F010 doc / src/ledger-csv.js / test/ledger-csv.test.js）；零依赖；治理文件（AGENTS.md / docs/sop / superagentteam.project.yaml）零触碰
-- [ ] AC-9: 三命令 fresh 全绿（npm test / npm run check / npm run build）
+- [x] AC-1: 本 doc + BACKLOG F010 行 @ 分支（kickoff 提交）
+- [x] AC-2: `parseLedgerCsv` 接受向量 A1–A13 逐字断言通过
+- [x] AC-3: 拒绝向量 T1–T3 + R1–R14 逐项断言（类型 + 消息逐字：自产 MT1–MT3 / 委托逐字传播）
+- [x] AC-4: 行号守卫成立：R3/R4/R6 覆盖 line ≥2 + R14 覆盖空行占行（原文行号）+ M5/M9 变异转红留证
+- [x] AC-5: `summarizeLedgerCsv` S1–S3 逐字断言（含空输入）
+- [x] AC-6: `npm test` 全绿含 F001–F009 全回归
+- [x] AC-7: README 新增 ledger-csv 模块段（示例 node 直跑逐字一致）
+- [x] AC-8: diff 边界恰 5 文件（BACKLOG / README / F010 doc / src/ledger-csv.js / test/ledger-csv.test.js）；零依赖；治理文件（AGENTS.md / docs/sop / superagentteam.project.yaml）零触碰
+- [x] AC-9: 三命令 fresh 全绿（npm test / npm run check / npm run build）
 
 ## AC-E2E
 
