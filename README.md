@@ -219,6 +219,36 @@ renderLedgerReport([{ category: 'a', amount: 0 }], { shares: true });
 - 错误：entries 非法 → `summarize` 的 `TypeError` 逐字传播；`options` 必须是非 null 对象（数组按 object 处理；否则 `TypeError`：`renderLedgerReport: options must be an object (if provided), got …`）；渲染期 `formatMoney` / `formatPercent` 错误逐字传播（`digits` 非法 → `RangeError`、`|amount| ≥ 1e19` → `RangeError`）；校验顺序 entries → options → 渲染期委托
 - 契约向量见 [docs/features/F012-ledger-report.md](docs/features/F012-ledger-report.md)
 
+### `src/ledger-filter.js` — 账目过滤
+
+`filterLedger(entries, options = {})`：按分类与金额区间过滤账目条目 `[{ category, amount }]`，返回**保序的新数组**（浅拷贝：命中的 entry 为同一对象引用，不修改输入）。
+
+```js
+import { filterLedger } from './src/ledger-filter.js';
+
+const entries = [
+  { category: 'b', amount: 1 },
+  { category: 'a', amount: 2 },
+  { category: 'b', amount: 3 },
+];
+
+filterLedger(entries, { category: 'b' }); // [{ category: 'b', amount: 1 }, { category: 'b', amount: 3 }]（保序，不 re-sort）
+filterLedger(entries, { min: 2 }); // [{ category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（min 含边界）
+filterLedger(entries, { max: 2 }); // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }]（max 含边界）
+filterLedger(entries, { min: 2, max: 2 }); // [{ category: 'a', amount: 2 }]（单值区间，双端含边界）
+filterLedger(entries, { category: 'b', min: 2, max: 5 }); // [{ category: 'b', amount: 3 }]（三条件 AND）
+filterLedger(entries, { category: '' }); // []（空串查询合法 = 空查询）
+filterLedger(entries, {}); // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（全量浅拷贝，新数组）
+```
+
+- `options` 可省略 / `{}` / `undefined` / `[]`（数组按 object 合法）→ 全量浅拷贝：
+  - `category`（string，不 trim、精确 `===` 匹配；空串 `""` 合法 = 空查询恒 `[]`）
+  - `min`（有限 number，`amount >= min`，含边界）；`max`（有限 number，`amount <= max`，含边界）；`min === max` 合法；多条件 AND
+- 校验顺序：entries（委托 `summarize` 逐字继承，`summarize:` 前缀不包装）→ options 对象门 → 未知键门 → `category` 值门 → `min` 值门 → `max` 值门 → `min > max` 门
+- 错误：entries 非法 → `summarize` 的 `TypeError` 逐字传播；options 为 null / 非对象 → `TypeError`（`got null` / `got <typeof>`）；未知键（仅允许 `category` / `min` / `max`）→ `RangeError`（按 `Object.keys` 序列出全部未知键）；`category` 非 string → `TypeError`；`min` / `max` 非有限 number（含 NaN / ±Infinity）→ `TypeError`；`min > max` → `RangeError`
+- 输出与输入同序（不排序）、命中的 entry 为同一对象引用（浅拷贝）、不修改输入；`-0` 边界按 IEEE（`0 >= -0`、`-0 >= -0` 均 true）
+- 契约向量见 [docs/features/F015-ledger-filter.md](docs/features/F015-ledger-filter.md)
+
 ### `scripts/ledger-cli.mjs` — 财务汇总命令行
 
 读 entries JSON 文件 → stdout 打印 pretty JSON 汇总。
@@ -287,7 +317,7 @@ Ledger Report
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
