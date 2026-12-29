@@ -25,7 +25,7 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 - **D1 行切分**：`text.split("\n")`；段 `=== ""` 跳过（空行——含中间空行与尾随换行产生的尾空段）；其余段逐行 `parseCsvLine`。对 `\r` 无特殊处理：含 `\r` 的段由 parseCsvLine 按 F004 D4 拒绝（无 CRLF 支持）。
 - **D2 类型门**：`text` 非 string → `TypeError`（MT1），先于一切切分。
 - **D3 列数门**：`fields.length !== 2` → `RangeError`（MT2）。行号 **1-based**（首行 = 1）；首个非法行即抛（不收集继续）。
-- **D4 类目门**：`category === ""` → `RangeError`（MT3）。仅拒绝空串；**不 trim**（`" "` 合法，与 F007 summarize 不 trim 一致）。引号空类目 `"x,\"\""` 同样命中。
+- **D4 类目门**：`category === ""` → `RangeError`（MT3）。仅拒绝空串；**不 trim**（`" "` 合法，与 F007 summarize 不 trim 一致）。引号空类目 `"\"\",1"` 同样命中。
 - **D5 金额**：`amount = parseMoney(fields[1])`；parseMoney 的一切错误（TypeError/RangeError）**原样传播，不包装行号**（复用语义逐字；CSV 字段恒为 string，parseMoney TypeError 在此路径不可达，仅为传播完备性保留）。
 - **D6 委托传播**：parseCsvLine 的一切错误（未闭合引号/闭合后非法字符/`\r` 等）**原样传播，不包装行号**（理由见 Risks R2）。
 - **D7 返回 shape**：每行精确 `{ category: fields[0], amount }`，无额外键；整体为 Array。
@@ -80,13 +80,15 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | R4 | `"a,1\nb,2,3\nc,4"` | RangeError = MT2（**line 2**, got 3）——行号守卫 + 首错即抛 |
 | R5 | `",1"` | RangeError = MT3（line 1） |
 | R6 | `"a,1\n,2"` | RangeError = MT3（**line 2**）——行号守卫 |
-| R7 | `"x,\"\""` | RangeError = MT3（line 1；引号空类目） |
+| R7 | `"\"\",1"` | RangeError = MT3（line 1；引号空类目） |
 | R8 | `"a,"` | RangeError：`parseMoney: text is empty or whitespace-only`（委托逐字传播） |
 | R9 | `"a,abc"` | RangeError：`parseMoney: invalid numeric format in "abc"`（委托逐字） |
 | R10 | `"a,--5"` | RangeError：`parseMoney: multiple sign symbols in "--5"`（委托逐字） |
 | R11 | `"a,\"x"` | RangeError：`parseCsvLine: unclosed quoted field`（委托逐字） |
 | R12 | `"a,1\r\nb,2"` | RangeError：`parseCsvLine: line must be a single line (no \\n or \\r)`（line 1 含 `\r`；无 CRLF 支持） |
 | R13 | `" "` | RangeError = MT2（line 1, got 1；空行仅指 `=== ""`，纯空白行按 1 列拒绝） |
+
+> **Errata（architect 裁决；coder seq 215 对表发现）**：R7 原钉输入 `"x,\"\""` 为设计期误读——fresh 实测 `parseCsvLine('x,""')` → `["x",""]`，category 非空、amount 为空串走 parseMoney 委托路径（同 R8）；真正的引号空类目输入是 `"\"\",1"`（`parseCsvLine('"",1')` → `["","1"]` → category `""` → MT3 line 1）。期望与计数均不变；M6 红名单仍 R5/R6/R7（`"\"\",1"` 去类目门后 category `""` 被接受 → 转红）。design_gate 记录中的同一误读为不可变历史，以本注记 + 对应 thread 消息为准。
 
 计数：接受 **13**（A1–A13）+ summarize **3**（S1–S3）+ 拒绝 **16**（T×3 + R×13）= **32** 向量。doc 声明 / doc 表 / test 断言数 / gate 记录**四处一致**（F004 P2#1 教训）。
 
