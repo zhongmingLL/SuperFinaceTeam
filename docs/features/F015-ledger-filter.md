@@ -3,7 +3,7 @@ feature_ids: [F015]
 related_features: [F007, F008, F012]
 topics: [utility, ledger, filter, options-validation]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F015: 账目过滤 filterLedger（acceptance rework 复测场景）
@@ -192,18 +192,20 @@ status: in-progress
 |---|------|----------------------------------|
 | M1 | category 比较 filter 侧 `.trim()` 化（`e.category === options.category.trim()`） | A5（a 断言）/ A15（实测；A5b 幂等不红，如实注记） |
 | M2 | min `>=` → `>` | A6 / A8 / A14（min 断言；实测；A9/A13 区间内仍真不红，如实注记） |
-| M3 | max `<=` → `<` | A7 / A8 / A14（max 断言；实测；A9/A13 不红，如实注记） |
+| M3 | max `<=` → `<` | A7 / A8 / A14 / A22（max 断言；**实测 fail 4**，三方一致；A9/A13 区间内仍真不红，如实注记） |
 | M4 | AND → OR | A8 / A9（实测；A4/A10 单条件 OR≡AND 不红，如实注记） |
-| M5 | 返回原数组引用（`return entries`） | A1 / A2 / A3（`result !== entries` 断言） |
-| M6 | 输出 re-sort（`slice().sort()`） | A1 / A2 / A18（全量浅拷贝序 `b,a,b` ≠ sort 后 `a,b,b`；实测；A4 过滤结果 b,b 双同键 stable sort 不变序，由 A1 判别——如实注记） |
+| M5 | 返回原数组引用（`return entries`） | A1 / A2 / A3 等引用断言向量（**实测 fail 19**——npm test 组级，coder / reviewer / acceptor 三方独立一致） |
+| M6 | 输出 re-sort（`slice().sort()`） | A1 / A2 / A18（判别形态 = 带比较器 re-sort，**实测 fail 8** 三方一致；A4 过滤结果 b,b 双同键 stable sort 不变序，由 A1 判别；**裸 `.sort()`（无比较器）在对象上 String 全等 → stable no-op，实测 fail 0 不转红**（M6b 注记），补充守卫不计数） |
 | M7 | 删未知键门 | R1 / R2 / R3 / R6 / R7 |
 | M8 | 删 min>max 门 | R4 / R5 |
-| M9 | 删 entries 委托（去 summarize 调用，无校验直过滤） | T1–T7 全红 |
+| M9 | 删 entries 委托（去 summarize 调用，无校验直过滤） | T1–T7 + T19 / T22–T26 + 委托逐字一致测试全红（**实测 fail 14**，三方一致） |
 | M10 | options 默认参数删除（`options = {}` → `options`） | A1 / A3（undefined 直接崩，非 MT 逐字） |
 | M11 | 删 options 对象门 | T8–T12（实测：null 走 Object.keys 崩非 MT1；number/function/boolean Object.keys 返回空 → 静默全量拷贝非 MT1；string 键集非空 → 未知键 RangeError 非 MT1） |
-| M12 | 条件门 `!== undefined` → truthy（`if (options.min)`） | A12 / A14（实测：`category:""` 与 `max:0` 为 falsy → 条件被跳过 → 全量泄漏；`min:-0` 跳过与 IEEE 结果恰同不判别，由 max:0 断言判别——如实注记） |
+| M12 | 条件门 `!== undefined` → truthy（`if (options.min)`） | A12 / A14 / A16（filter 侧口径**实测 fail 3**，三方一致：`category:""` 与 `max:0` 为 falsy → 条件被跳过 → 全量泄漏；`min:-0` 跳过与 IEEE 结果恰同不判别，由 max:0 断言判别；acceptance 全门 truthy 口径 8 fail 亦全红——变异形式差异如实注记） |
 | M13 | 交换门序（未知键门移到 category 门之后） | R6（实测恰 R6 抓红：MT3 抢先非 MT2；R7 无值门交互不红，如实注记） |
 | M14 | 破坏 F001 sum（`src/index.js` `a+b→a-b` 历史形态，回归探针） | F001 既有（3 fail） |
+
+> **实测注记（completion truth sync；F008 M8 / F013 M1–M2 先例）**：「预期转红」列为设计时点准绳，实测以本注记为准——M1 2 / M2 4 / M3 4（含 A22）/ M4 4 / M5 19 / M6 8（M6b 裸 sort fail 0 no-op）/ M7 6 / M8 3 / M9 14 / M10 2 / M11 6 / M12 3（filter 侧）/ M13 恰 R6 / M14 3，coder quality_gate / reviewer verdict / acceptor acceptance 三方独立一致；M15–M26 实测（M15 3 / M16 1 / M17 2 / M18 3 / M19 3 / M20–M21 各 1 / M22 1 / M23 1 / M24 1 / M25·M25a·M25b 各 4 / M26 1）见 gate 记录。acceptance 独立复现 26/26 全红（M4/M12/M22/M24 采用更宽形态：14/8/5/3，均全红，变异形式差异如实记录，F012 M6 9-vs-8 先例）；差异均不占 65 向量计数。
 | M15 | ① entries 门（`summarize(entries)`）移到 ④ category 门之后 | T24 / T25 / T26（实测：各落 ②/③/④ 门消息非 summarize） |
 | M16 | ⑥↔⑦ 交换（min>max 门移到 max 门之前） | T28（实测恰 T28：MT6 非 MT5） |
 | M17 | ⑤↔⑦ 交换（min>max 门移到 min 门之前） | T27 / T28（实测：T27 必红；T28 因 min>max 先触发亦红） |
@@ -237,24 +239,24 @@ Risks R2）；各接受向量内嵌输入不变断言。
 
 ## 验收标准（AC×10）
 
-- [ ] **AC-1** `docs/features/F015-ledger-filter.md` + BACKLOG F015 行随分支（status /
+- [x] **AC-1** `docs/features/F015-ledger-filter.md` + BACKLOG F015 行随分支（status /
       勾选 / BACKLOG done 留 completion 真相同步）。
-- [ ] **AC-2** 接受向量 A1–A22 逐字断言（含拷贝语义 / 保序 / 引用 / 输入不变 / -0 /
+- [x] **AC-2** 接受向量 A1–A22 逐字断言（含拷贝语义 / 保序 / 引用 / 输入不变 / -0 /
       空串查询 / 数组 options / 显式 undefined 值键）。
-- [ ] **AC-3** 拒绝向量 T1–T36 + R1–R7 逐项类型 + 消息逐字（entries 委托 = `summarize:`
+- [x] **AC-3** 拒绝向量 T1–T36 + R1–R7 逐项类型 + 消息逐字（entries 委托 = `summarize:`
       前缀逐字；自产 = `filterLedger:` 前缀逐字）。
-- [ ] **AC-4** D7 七步校验顺序钉定 + 顺序守卫向量（T19 / T20 / T21 / T24 / T25 / T26 /
+- [x] **AC-4** D7 七步校验顺序钉定 + 顺序守卫向量（T19 / T20 / T21 / T24 / T25 / T26 /
       T27 / T28 / R6 / R7）+ M13 / M15 / M16 / M17 转红。
-- [ ] **AC-5** entries 委托逐字继承含 index>0（T3 / T4 / T6）——F007 M7 教训前置钉定，
+- [x] **AC-5** entries 委托逐字继承含 index>0（T3 / T4 / T6）——F007 M7 教训前置钉定，
       M9 转红。
-- [ ] **AC-6** 拷贝语义：新数组 + 同引用 + 保序 + 输入不变（A1 / A2 / A3 / A4 / A17 /
+- [x] **AC-6** 拷贝语义：新数组 + 同引用 + 保序 + 输入不变（A1 / A2 / A3 / A4 / A17 /
       A18 + M5 / M6 转红）。
-- [ ] **AC-7** AND 组合 + 双端含边界 + 负数 / -0 区间（A6–A14 + M2 / M3 / M4 / M12 转红）。
-- [ ] **AC-8** options 门族：对象门 / 未知键 / category / min / max / min>max
+- [x] **AC-7** AND 组合 + 双端含边界 + 负数 / -0 区间（A6–A14 + M2 / M3 / M4 / M12 转红）。
+- [x] **AC-8** options 门族：对象门 / 未知键 / category / min / max / min>max
       （T8–T18 / T29–T36 / R1–R5 + A19–A22 + M7 / M8 / M10 / M11 / M18–M25 转红）。
-- [ ] **AC-9** `npm test` exit=0 全绿含 F001–F014 全回归 + count-lock 65=22/36/7 四处一致；
+- [x] **AC-9** `npm test` exit=0 全绿含 F001–F014 全回归 + count-lock 65=22/36/7 四处一致；
       `npm run check` / `npm run build` exit=0。
-- [ ] **AC-10** README `src/ledger-filter.js` 模块段 + 示例（≥4）node 直跑逐字一致；
+- [x] **AC-10** README `src/ledger-filter.js` 模块段 + 示例（≥4）node 直跑逐字一致；
       `origin/main...HEAD` 恰 5 文件（BACKLOG / README / 本 doc / src/ledger-filter.js /
       test/ledger-filter.test.js）；零依赖；治理面零改动；`git diff --check` 干净。
 
