@@ -3,7 +3,7 @@ feature_ids: [F014]
 related_features: [F003, F008, F013]
 topics: [utility, currency, conversion, money]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F014: 多币种换算 convertCurrency（定稿——operator seq 330 拍板 1A–5A）
@@ -60,7 +60,10 @@ status: in-progress
   7. rates 门（`rates === null || typeof rates !== 'object'`）→ TypeError MT6
   8. row 形状门：`rates[from]` 为 own 但 null/非 object → TypeError MT10
   9. own-key 查找（Q1）：`Object.hasOwn(rates, from)` 失败 → MT7；
-     `Object.hasOwn(row, to)` 失败 → MT7（继承键视为缺失）
+     `Object.hasOwn(row, to)` 失败 → MT7（继承键视为缺失）。
+     注（completion 同步，reviewer 复审 P3#1）：实现必要顺序为 `Object.hasOwn(rates, from)`
+     → row 形状门 → `Object.hasOwn(row, to)`（R7 继承键先落 MT7、T12/T15 才 MT10）；
+     上述文字编号 8/9 为契约描述顺序，行为与全向量一致，非契约变更。
   10. rate 值门（`typeof rate !== 'number' || !Number.isFinite(rate)`，formatMoney
       amount 门同构）→ TypeError MT8
   11. 乘法 `result = amount * rate`
@@ -83,7 +86,9 @@ status: in-progress
     …973 为奇数不可表达，IEEE 就近静默变 …972，仍 `> MAX` 被拒）。
     **负侧乘积不在本门内**（见 Risks R2，A14 按拍板字面语义钉定返回值）。
 - **D7 币种代码（Q4）**：大小写敏感精确匹配（`'usd' ≠ 'USD'` → 走 D5 缺失路径 MT7）；
-  `from === to` 字符串恒等短路（D2 第 6 步）。
+  `from === to` 字符串恒等短路（D2 第 6 步）。币种串不 trim：空白串为非空合法串
+  按精确匹配（如 `' '` → MT7 `" "` 逐字；恒等 `' '`→`' '` 返回 amount）——completion
+  注记（reviewer P3#3，F010 category 先例）。
 - **D8 无舍入（Q5）**：无 digits、无任何输出选项；原始 IEEE 乘积 number 直接返回
   （`0.1×3 → 0.30000000000000004` A7 判别 + M11 守卫变异）。
 - **D9 `-0` 传播（Q3，按 IEEE 记入文档）**：IEEE 乘法符号规则——`(-0)×正 = -0`（A9）、
@@ -106,7 +111,9 @@ status: in-progress
 | MT10 | `convertCurrency: rates[${JSON.stringify(from)}] must be an object` | TypeError |
 
 消息风格与 parseMoney/formatMoney 一致（类型门 formatMoney 同构无 got；范围门带
-got 值；缺失/原始入参用 `JSON.stringify` 消歧）。
+got 值；缺失/原始入参用 `JSON.stringify` 消歧）。消息实参渲染原始入参
+（`String(value)` / `JSON.stringify(code)`，不做归一化；特殊类细节无单独判别向量，
+同 F011 D8 / F013 HM1 先例 accept——completion 注记）。
 
 ### 向量表（61 = 接受 16 / TypeError 24 / RangeError 21；fresh 实测钉定 @ main 811ebed5，三方唯一对表基准；A15–A16 / T14–T24 / R19–R21 为复审修订补入——见向量表后「复审修订注记」）
 
@@ -254,21 +261,21 @@ quality_gate 记录一致（F010 计数教训；复审修订后计数）。
 
 ## AC
 
-- [ ] AC-1: 本 doc + BACKLOG F014 行随 feature 分支（status/勾选 done 留 completion 同步）
-- [ ] AC-2: `src/currency.js` 落地 D1 API + D2 校验顺序 + MT1–MT10 消息逐字；零依赖；
+- [x] AC-1: 本 doc + BACKLOG F014 行随 feature 分支（status/勾选 done 留 completion 同步）
+- [x] AC-2: `src/currency.js` 落地 D1 API + D2 校验顺序 + MT1–MT10 消息逐字；零依赖；
        既有 src/test/scripts/package.json 零改动
-- [ ] AC-3: rates 嵌套 map own-key 语义：继承键视为缺失（R7/R8 + M6 守卫证）
-- [ ] AC-4: 严格直连：缺失 → MT7；无自动倒数（R11）/无中转（M8 守卫证）
-- [ ] AC-5: 精度门双防线：输入 `\|amount\| > MAX`（R1/R2/R15/R16/R18 + M1/M2/M13）+
+- [x] AC-3: rates 嵌套 map own-key 语义：继承键视为缺失（R7/R8 + M6 守卫证）
+- [x] AC-4: 严格直连：缺失 → MT7；无自动倒数（R11）/无中转（M8 守卫证）
+- [x] AC-5: 精度门双防线：输入 `\|amount\| > MAX`（R1/R2/R15/R16/R18 + M1/M2/M13）+
        乘积 `result > MAX` 含 Infinity（R12/R13/R14 + M3）；恰 MAX / 恰乘积 `== MAX` 接受（A6/A8 + M2）
-- [ ] AC-6: 大小写敏感精确匹配（R9/R10 + M7）+ `from === to` 恒等短路不查表
+- [x] AC-6: 大小写敏感精确匹配（R9/R10 + M7）+ `from === to` 恒等短路不查表
        （A4/A5 + M4/M5；R17/R18 短路不豁免 amount 门）
-- [ ] AC-7: 无 digits / 无输出选项：原始 IEEE 乘积直接返回 number（A7 + M11 判别守卫）
-- [ ] AC-8: `-0` 传播按 IEEE 记入文档并以 `Object.is` 断言（A3/A5/A9/A10）
-- [ ] AC-9: diff 边界恰 **5 文件**（src/currency.js / test/currency.test.js / README.md /
+- [x] AC-7: 无 digits / 无输出选项：原始 IEEE 乘积直接返回 number（A7 + M11 判别守卫）
+- [x] AC-8: `-0` 传播按 IEEE 记入文档并以 `Object.is` 断言（A3/A5/A9/A10）
+- [x] AC-9: diff 边界恰 **5 文件**（src/currency.js / test/currency.test.js / README.md /
        docs/features/F014-currency-convert.md / BACKLOG.md）；治理面 / package.json /
        既有 src/test 零改动；零依赖；`git diff --check` 干净
-- [ ] AC-10: 三命令 fresh 全绿含 F001–F013 全回归（**254 pass 基线**不回退，最终通过数以
+- [x] AC-10: 三命令 fresh 全绿含 F001–F013 全回归（**254 pass 基线**不回退，最终通过数以
        quality_gate 实测为准）+ M1–M28 全部转红留证 + 计数 **61 = 16/24/21** 四处一致
 
 ## Risks
