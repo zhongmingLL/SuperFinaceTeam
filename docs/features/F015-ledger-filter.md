@@ -56,22 +56,26 @@ status: in-progress
   静默忽略**（JS 语义；行为 = 同无该键，Risks R2 + 补充守卫钉定）。整数样键按 JS
   对象枚举规则升序前置（`{"2":1, foo:1}` → `["2","foo"]`，fresh 实测；R7 钉定）。
 - **D5 category 值门与匹配语义**：`options.category !== undefined` 时必须
-  `typeof === 'string'` → 否则 TypeError MT3。**不 trim**、与 entry.category **精确
-  `===` 匹配**。**空串 `""` 合法 = 空查询**（无 entry 可匹配，恒返回 `[]`，A12 钉定）
+  `typeof === 'string'` → 否则 TypeError MT3（非 string 含数值 / null / boolean，
+  T13/T14/T32）。**不 trim**、与 entry.category **精确 `===` 匹配**。**空串 `""` 合法 = 空查询**（无 entry 可匹配，恒返回 `[]`，A12 钉定）
   ——查询谓词非数据创建，与 entry 侧「category 非空」规则不同面（防 review 误判声明：
   不得以「边界漏洞」退回本钉定项；如需收紧属契约变更另立微 feature）。纯空白类目
   （如 `"  "`）在 summarize 合法（fresh 实测），因此可被精确匹配命中（A15 钉定）。
 - **D6 min/max 值门**：`options.min !== undefined`（max 同）时必须为**有限 number**
   （`typeof === 'number' && Number.isFinite`）→ 否则 TypeError MT4 / MT5
-  （非 number 类型、NaN、±Infinity 同消息拒绝）。比较含边界：`amount >= min`、
+  （非 number 类型含 `null` / boolean、NaN、±Infinity 同消息拒绝；T15–T18 / T29–T36）。
+  比较含边界：`amount >= min`、
   `amount <= max`（原生 IEEE 比较；NaN amount 不可能——summarize 门在前）。
 - **D7 校验顺序（7 步，钉定）**：
   ① `summarize(entries)`（entries 门，委托逐字）→ ② options 对象门 → ③ 未知键门 →
   ④ category 门 → ⑤ min 门 → ⑥ max 门 → ⑦ min > max 门。
-  顺序守卫向量：T19（entries 先于 options）、T20（category 先于 min/max）、
-  T21（min 先于 max）、R6（未知键先于 category 值门）、R7（整数样键枚举序）。
+  顺序守卫向量：T19（entries 先于 options ⑤）、T20（category 先于 min/max）、
+  T21（min 先于 max）、**T24 / T25 / T26**（① entries 先于 ②③④ 各门）、**T27**（⑤ min
+  先于 ⑦）、**T28**（⑥ max 先于 ⑦）、R6（未知键先于 category 值门）、R7（整数样键枚举序）。
 - **D8 过滤语义**：三条件 AND；条件缺省（`undefined`）即跳过该条件 →
-  无 options / `{}` / `undefined` / `[]` → 全量浅拷贝。`min === max` 合法
+  无 options / `{}` / `undefined` / `[]` / 显式 undefined 值键（`{category:undefined}`、
+  `{min:undefined}`、`{max:undefined}`，A19–A22；混合如 `{min:undefined,max:2}` → A22）
+  → 全量浅拷贝。`min === max` 合法
   （单值区间，A8）；`-0` 边界按 IEEE（`0 >= -0` / `-0 >= -0` 均 true，A14 钉定）。
 - **D9 min > max 门**：④⑤⑥ 后判 `options.min > options.max` → RangeError MT6
   （`got` 为 `String()` 形态：小数 / 负数逐字，fresh 实测 `String(-0.5) === "-0.5"`）。
@@ -97,12 +101,12 @@ status: in-progress
 | MT-D3 | entries[i].category 空串 / 非 string | `summarize: entries[${i}].category must be a non-empty string` |
 | MT-D4 | entries[i].amount 非有限 number | `summarize: entries[${i}].amount must be a finite number` |
 
-## 向量表（46 = 接受 A1–A18 / TypeError T1–T21 / RangeError R1–R7；四处一致要求）
+## 向量表（65 = 接受 A1–A22 / TypeError T1–T36 / RangeError R1–R7；四处一致要求）
 
 > 夹具记号：`E1 = [{category:"b",amount:1},{category:"a",amount:2},{category:"b",amount:3}]`
 > （**非排序序**，判别 re-sort 变异）；其余夹具在各向量内注明。
 
-### 接受向量 A1–A18
+### 接受向量 A1–A22
 
 | ID | 输入 | 期望 |
 |----|------|------|
@@ -124,8 +128,12 @@ status: in-progress
 | A16 | `[{category:"x",amount:-4,extra:true},{category:"y",amount:9}]`；`{min:-5,max:0}` | `[X[0]]`（entry 额外键被谓词忽略） |
 | A17 | `filterLedger(E1, {category:"b",min:2})` 调用后 | E1 deep 快照不变、length 3（输入不被修改专项） |
 | A18 | `filterLedger(E1, [])` | deepEqual E1（**数组 options 合法**，键集空 → 全量，F008 先例） |
+| A19 | `filterLedger(E1, {category:undefined})` | deepEqual E1 且 `result !== entries`（**显式 undefined 值键 = 缺省**，D5/D8 gate+filter 两侧） |
+| A20 | `filterLedger(E1, {min:undefined})` | deepEqual E1 且 `result !== entries`（D6/D8 两侧） |
+| A21 | `filterLedger(E1, {max:undefined})` | deepEqual E1 且 `result !== entries`（D6/D8 两侧） |
+| A22 | amounts `[1,2,3]`（AMOUNTS）；`{min:undefined, max:2}` | `[c1, c2]`（混合：undefined 条件跳过，max:2 生效） |
 
-### TypeError 向量 T1–T21（entries = summarize 委托逐字；options = 自产 MT 逐字）
+### TypeError 向量 T1–T36（entries = summarize 委托逐字；options = 自产 MT 逐字）
 
 | ID | 输入 | 期望（类型 + 消息逐字） |
 |----|------|--------------------------|
@@ -150,6 +158,21 @@ status: in-progress
 | T19 | `filterLedger(42, {min:"x"})` | TypeError **summarize** 消息（D7 ①：entries 先于 options） |
 | T20 | `{category:5, min:"x", max:NaN}` | TypeError **MT3**（D7 ④：category 先于 min/max） |
 | T21 | `{min:"x", max:NaN}` | TypeError **MT4**（D7 ⑤：min 先于 max） |
+| T22 | `filterLedger()`（无参，got undefined） | TypeError `summarize: entries must be an array, got undefined`（D2 输入类守卫） |
+| T23 | `filterLedger("x")`（got string） | TypeError `summarize: entries must be an array, got string`（D2 输入类守卫） |
+| T24 | `filterLedger(42, null)` | TypeError **summarize** `got number`（D7 ①：entries 先于 ② options 门） |
+| T25 | `filterLedger(42, {foo:1})` | TypeError **summarize** `got number`（D7 ①：entries 先于 ③ 未知键门） |
+| T26 | `filterLedger(42, {category:5})` | TypeError **summarize** `got number`（D7 ①：entries 先于 ④ category 门） |
+| T27 | `{min:Infinity, max:1}` | TypeError **MT4**（D7 ⑤：min 门先于 ⑦ min>max 门） |
+| T28 | `{min:5, max:-Infinity}` | TypeError **MT5**（D7 ⑥：max 门先于 ⑦；兼 max −Infinity 有限门） |
+| T29 | `{min:-Infinity}` | TypeError MT4（min 有限门：−Infinity） |
+| T30 | `{max:Infinity}` | TypeError MT5（max 有限门：+Infinity） |
+| T31 | `{max:-Infinity}` | TypeError MT5（max 有限门：−Infinity） |
+| T32 | `{category:true}` | TypeError MT3（category 类型门：boolean） |
+| T33 | `{min:null}` | TypeError MT4（min 类型门：null 不静默跳过） |
+| T34 | `{min:true}` | TypeError MT4（min 类型门：boolean） |
+| T35 | `{max:null}` | TypeError MT5（max 类型门：null 不静默跳过） |
+| T36 | `{max:true}` | TypeError MT5（max 类型门：boolean） |
 
 ### RangeError 向量 R1–R7
 
@@ -163,7 +186,7 @@ status: in-progress
 | R6 | `{foo:1, category:5}` | RangeError **MT2**（D7 ③：未知键门先于 category 值门） |
 | R7 | `{"2":1, foo:1}` | `filterLedger: unknown option key(s): "2", "foo"`（**整数样键 JS 枚举升序前置**，fresh 实测 Object.keys 序） |
 
-## Mutation 计划 M1–M14（全部必须独立转红后还原复绿）
+## Mutation 计划 M1–M26（全部必须独立转红后还原复绿）
 
 | M | 变异 | 预期转红（以实测为准，如实记录） |
 |---|------|----------------------------------|
@@ -181,6 +204,18 @@ status: in-progress
 | M12 | 条件门 `!== undefined` → truthy（`if (options.min)`） | A12 / A14（实测：`category:""` 与 `max:0` 为 falsy → 条件被跳过 → 全量泄漏；`min:-0` 跳过与 IEEE 结果恰同不判别，由 max:0 断言判别——如实注记） |
 | M13 | 交换门序（未知键门移到 category 门之后） | R6（实测恰 R6 抓红：MT3 抢先非 MT2；R7 无值门交互不红，如实注记） |
 | M14 | 破坏 F001 sum（`src/index.js` `a+b→a-b` 历史形态，回归探针） | F001 既有（3 fail） |
+| M15 | ① entries 门（`summarize(entries)`）移到 ④ category 门之后 | T24 / T25 / T26（实测：各落 ②/③/④ 门消息非 summarize） |
+| M16 | ⑥↔⑦ 交换（min>max 门移到 max 门之前） | T28（实测恰 T28：MT6 非 MT5） |
+| M17 | ⑤↔⑦ 交换（min>max 门移到 min 门之前） | T27 / T28（实测：T27 必红；T28 因 min>max 先触发亦红） |
+| M18 | min 有限门 `!Number.isFinite` → `Number.isNaN`（放行 ±Infinity） | T17 / T27 / T29（实测） |
+| M19 | max 有限门 `!Number.isFinite` → `Number.isNaN`（放行 ±Infinity） | T28 / T30 / T31（实测） |
+| M20 | category 门放行 boolean | T32（实测恰 T32） |
+| M21 | min 门 `min !== undefined` → `min != null`（放行 null） | T33（实测恰 T33） |
+| M22 | min 门放行 boolean（finiteness 仅对 number 生效） | T34（实测恰 T34） |
+| M23 | max 门 `max !== undefined` → `max != null`（放行 null） | T35（实测恰 T35） |
+| M24 | max 门放行 boolean（finiteness 仅对 number 生效） | T36（实测恰 T36） |
+| M25 | 6 处 `!== undefined` → `'key' in options`（D5/D6/D8 显式 undefined 值键） | A19 / A20 / A21 / A22（实测；仅门侧 3 处 / 仅过滤侧 3 处各单独亦恰 A19–A22 全红） |
+| M26 | entries 默认参数（`entries = []`） | T22（实测恰 T22） |
 
 补充守卫（不计数，doc 声明参照 F012 先例）：symbol 键 options
 `{[Symbol("x")]: 1, min: 2}` 行为 = `{min: 2}`（Object.keys 不枚举 symbol → 全量过滤，
@@ -189,33 +224,35 @@ Risks R2）；各接受向量内嵌输入不变断言。
 ## 测试设计
 
 - **层级与真实入口**：单元向量逐字（`test/ledger-filter.test.js`，node:test）+
-  count-lock 测试（断言 18+21+7=46）。纯函数无 CLI / 前端面（F002 / F003 / F008 / F011
+  count-lock 测试（断言 22+36+7=65）。纯函数无 CLI / 前端面（F002 / F003 / F008 / F011
   先例）→ **真实入口 = npm test**（真实 node 进程跑真实模块 import）。
 - **README 验证**：`src/ledger-filter.js` 模块段示例（≥4 条）以 node 直跑逐字比对。
-- **失败判据（= review 回路条款）**：任何向量 / 类型 / 消息 / 边界不符，或 M1–M14 任一
+- **失败判据（= review 回路条款）**：任何向量 / 类型 / 消息 / 边界不符，或 M1–M26 任一
   不转红，或计数四处（doc 声明 / doc 表 / test count-lock / quality_gate）不一致 →
   **changes_requested**。
-- **AC 覆盖映射**：AC-2←A 组；AC-3←T/R 组；AC-4←T19/T20/T21/R6/R7+M13；AC-5←T3/T4/T6+
-  M9；AC-6←A1/A2/A3/A4/A17/A18+M5/M6；AC-7←A6–A14+M2/M3/M4/M12；AC-8←T8–T18/R1–R5+
-  M7/M8/M10/M11；AC-9←count-lock+三命令；AC-10←README+diff 边界。
+- **AC 覆盖映射**：AC-2←A 组；AC-3←T/R 组；AC-4←T19/T20/T21/T24/T25/T26/T27/T28/R6/R7+
+  M13/M15/M16/M17；AC-5←T2/T22/T23/T3/T4/T6+ 委托一致性 + M9/M26；AC-6←A1/A2/A3/A4/A17/A18+
+  M5/M6；AC-7←A6–A14/A22+M2/M3/M4/M12；AC-8←T8–T18/T29–T36/R1–R5+ A19–A21 +
+  M7/M8/M10/M11/M18–M25；AC-9←count-lock+三命令；AC-10←README+diff 边界。
 
 ## 验收标准（AC×10）
 
 - [ ] **AC-1** `docs/features/F015-ledger-filter.md` + BACKLOG F015 行随分支（status /
       勾选 / BACKLOG done 留 completion 真相同步）。
-- [ ] **AC-2** 接受向量 A1–A18 逐字断言（含拷贝语义 / 保序 / 引用 / 输入不变 / -0 /
-      空串查询 / 数组 options）。
-- [ ] **AC-3** 拒绝向量 T1–T21 + R1–R7 逐项类型 + 消息逐字（entries 委托 = `summarize:`
+- [ ] **AC-2** 接受向量 A1–A22 逐字断言（含拷贝语义 / 保序 / 引用 / 输入不变 / -0 /
+      空串查询 / 数组 options / 显式 undefined 值键）。
+- [ ] **AC-3** 拒绝向量 T1–T36 + R1–R7 逐项类型 + 消息逐字（entries 委托 = `summarize:`
       前缀逐字；自产 = `filterLedger:` 前缀逐字）。
-- [ ] **AC-4** D7 七步校验顺序钉定 + 顺序守卫向量（T19 / T20 / T21 / R6 / R7）+ M13 转红。
+- [ ] **AC-4** D7 七步校验顺序钉定 + 顺序守卫向量（T19 / T20 / T21 / T24 / T25 / T26 /
+      T27 / T28 / R6 / R7）+ M13 / M15 / M16 / M17 转红。
 - [ ] **AC-5** entries 委托逐字继承含 index>0（T3 / T4 / T6）——F007 M7 教训前置钉定，
       M9 转红。
 - [ ] **AC-6** 拷贝语义：新数组 + 同引用 + 保序 + 输入不变（A1 / A2 / A3 / A4 / A17 /
       A18 + M5 / M6 转红）。
 - [ ] **AC-7** AND 组合 + 双端含边界 + 负数 / -0 区间（A6–A14 + M2 / M3 / M4 / M12 转红）。
 - [ ] **AC-8** options 门族：对象门 / 未知键 / category / min / max / min>max
-      （T8–T18 / R1–R5 + M7 / M8 / M10 / M11 转红）。
-- [ ] **AC-9** `npm test` exit=0 全绿含 F001–F014 全回归 + count-lock 46=18/21/7 四处一致；
+      （T8–T18 / T29–T36 / R1–R5 + A19–A22 + M7 / M8 / M10 / M11 / M18–M25 转红）。
+- [ ] **AC-9** `npm test` exit=0 全绿含 F001–F014 全回归 + count-lock 65=22/36/7 四处一致；
       `npm run check` / `npm run build` exit=0。
 - [ ] **AC-10** README `src/ledger-filter.js` 模块段 + 示例（≥4）node 直跑逐字一致；
       `origin/main...HEAD` 恰 5 文件（BACKLOG / README / 本 doc / src/ledger-filter.js /
@@ -249,11 +286,21 @@ entry（浅拷贝）；不排序 / 分页 / limit / offset；不输出统计（�
   委托 `summarize` 逐字继承）该输入在进入过滤前即被 entries 门拒绝（fresh 实测：
   `TypeError: summarize: entries[0].category must be a non-empty string`），与 A14
   接受向量期望不可兼容。**处置：仅修正字段名 `c` → `category`**（① ② 两处输入共 3 个
-  entry 对象），**语义与期望零变化、计数保持 46 = 18/21/7、M2 / M3 / M12 红名单不变**
+  entry 对象），**语义与期望零变化、计数保持 46 = 18/21/7（历史口径；复审修订 1 后现计数
+  65 = 22/36/7）、M2 / M3 / M12 红名单不变**
   （fresh 复核：M2 经 A14 ① `-0 > -0 === false` 判别转红；M3 经 `-0<0` / `0<0` 转红；
   M12 经 ② `max:0` falsy 锚点转红——`min:-0` 与 IEEE 结果恰同不判别，doc M12 行原注记
   仍成立）。同轮顺手修正 D8 交叉引用笔误：`min === max` 单值区间向量实为 **A8**
   （`{min:2,max:2}`），非 A13（负数区间 `{min:-5,max:-1}`）。
+- **复审修订 1（review 回路：reviewer changes_requested @ `782f38c`，5×P2 守卫缺口）**：
+  首轮实现行为正确，但 5 处钉定契约边界零判别守卫（① entries 门序；⑤⑥⑦ 门序；D6
+  有限性边界/类型类；D5–D8 显式 undefined 值键；D2 entries 输入类）。**处置：仅补向量 +
+  test + 计数 + 守卫变异** —— A19–A22（显式 undefined 值键全量拷贝，含混合 A22）；
+  T22/T23（entries 输入类）；T24–T26（① 先于 ②③④）；T27/T28（⑤⑥ 先于 ⑦）；
+  T29–T36（有限性/类型类）；M15–M26 守卫变异全部独立转红；`src/ledger-filter.js` 仅头注释
+  计数 46→65（**零逻辑改动**，行为面与已审 `782f38c` 连续）。计数 **46 → 65 = 22/36/7**
+  （A 22 / T 36 / R 7），四处一致；旧 verdict @ `782f38c` 不可变，复审以新 HEAD 开新
+  review request。
 
 ## 流程与下一棒
 
@@ -261,7 +308,8 @@ entry（浅拷贝）；不排序 / 分页 / limit / offset；不输出统计（�
 - **design_gate**：本 doc 即设计真相；无待 operator 拍板项（operator seq 356 已给方向与
   校验清单，消息逐字钉定归本 doc）。
 - **下一棒**：coder-agent——worktree `/home/ming/agent/SuperFinaceTeam-f015`
-  @ 本 revision，TDD 必须（先 RED 后 GREEN），M1–M14 全部转红留证，计数四处一致
-  **46 = 18/21/7**；quality_gate → 非作者 review（reviewer-agent，exact HEAD）→
+  @ 本 revision，TDD 必须（先 RED 后 GREEN），M1–M26 全部转红留证，计数四处一致
+  **65 = 22/36/7**（kickoff / design_gate 时为 46 = 18/21/7；复审修订 1 后为 65）；
+  quality_gate → 非作者 review（reviewer-agent，exact HEAD）→
   coder 为 merge owner routine merge → acceptor acceptance（**acceptance 复测场景：
   可能退回一次，按 F008 先例如实处理**）→ completion。

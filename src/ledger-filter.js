@@ -2,8 +2,8 @@ import { summarize } from './ledger.js';
 
 /**
  * filterLedger(entries, options = {}) —— 按条件过滤账目条目（纯函数、保序、浅拷贝、不修改输入）。
- * 契约（docs/features/F015-ledger-filter.md @ 617707e，含 errata 1；
- * 向量 46 = 接受 18（A1–A18）/ TypeError 21（T1–T21）/ RangeError 7（R1–R7））：
+ * 契约（docs/features/F015-ledger-filter.md；kickoff @ 617707e，含 errata 1 + 复审修订 1；
+ * 向量 65 = 接受 22（A1–A22）/ TypeError 36（T1–T36）/ RangeError 7（R1–R7））：
  *   校验顺序（D7，7 步）：
  *   ① entries 校验委托 summarize 逐字继承（summarize: 前缀不包装、1-based 索引、首错即抛）
  *   ② options 对象门（null / 非 object → TypeError MT1；数组按 F008 先例合法）

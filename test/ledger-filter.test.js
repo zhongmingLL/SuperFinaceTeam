@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { filterLedger } from '../src/ledger-filter.js';
 import { summarize } from '../src/ledger.js';
 
-// 钉定契约向量表（docs/features/F015-ledger-filter.md @ 617707e，含 errata 1）逐字断言：
-// 接受 18（A1–A18）/ TypeError 21（T1–T21）/ RangeError 7（R1–R7）= 46。
+// 钉定契约向量表（docs/features/F015-ledger-filter.md @ 617707e 含 errata 1；复审修订 1 后合计 65）逐字断言：
+// 接受 22（A1–A22）/ TypeError 36（T1–T36）/ RangeError 7（R1–R7）= 65。
 // 向量表是 coder / reviewer / acceptor 三方唯一对表基准，勿自创期望值。
 
 // 夹具：E1 为非排序序（b,a,b），判别 re-sort 变异。
@@ -74,7 +74,7 @@ const MT_D2 = (i, got) => `summarize: entries[${i}] must be a non-null object (n
 const MT_D3 = (i) => `summarize: entries[${i}].category must be a non-empty string`;
 const MT_D4 = (i) => `summarize: entries[${i}].amount must be a finite number`;
 
-// 接受向量 A1–A18（逐字；每项内嵌输入不变快照断言由 ACCEPT 循环统一施加）
+// 接受向量 A1–A22（逐字；每项内嵌输入不变快照断言由 ACCEPT 循环统一施加）
 const ACCEPT = [
   [
     'A1',
@@ -211,9 +211,39 @@ const ACCEPT = [
       assert.deepEqual(filterLedger(E1, []), E1);
     },
   ],
+  [
+    'A19',
+    () => {
+      const result = filterLedger(E1, { category: undefined });
+      assert.notEqual(result, E1);
+      assert.deepEqual(result, E1);
+    },
+  ],
+  [
+    'A20',
+    () => {
+      const result = filterLedger(E1, { min: undefined });
+      assert.notEqual(result, E1);
+      assert.deepEqual(result, E1);
+    },
+  ],
+  [
+    'A21',
+    () => {
+      const result = filterLedger(E1, { max: undefined });
+      assert.notEqual(result, E1);
+      assert.deepEqual(result, E1);
+    },
+  ],
+  [
+    'A22',
+    () => {
+      assert.deepEqual(filterLedger(AMOUNTS, { min: undefined, max: 2 }), [AMOUNTS[0], AMOUNTS[1]]);
+    },
+  ],
 ];
 
-// TypeError T1–T21（entries 委托 summarize 逐字；options 自产 MT1/MT3/MT4/MT5 逐字）
+// TypeError T1–T36（entries 委托 summarize 逐字；options 自产 MT1/MT3/MT4/MT5 逐字）
 const REJECT_TYPE = [
   ['T1', () => filterLedger(42), MT_D1('number')],
   ['T2', () => filterLedger(null), MT_D1('object')],
@@ -236,6 +266,21 @@ const REJECT_TYPE = [
   ['T19', () => filterLedger(42, { min: 'x' }), MT_D1('number')],
   ['T20', () => filterLedger(E1, { category: 5, min: 'x', max: NaN }), MT3],
   ['T21', () => filterLedger(E1, { min: 'x', max: NaN }), MT4],
+  ['T22', () => filterLedger(), MT_D1('undefined')],
+  ['T23', () => filterLedger('x'), MT_D1('string')],
+  ['T24', () => filterLedger(42, null), MT_D1('number')],
+  ['T25', () => filterLedger(42, { foo: 1 }), MT_D1('number')],
+  ['T26', () => filterLedger(42, { category: 5 }), MT_D1('number')],
+  ['T27', () => filterLedger(E1, { min: Infinity, max: 1 }), MT4],
+  ['T28', () => filterLedger(E1, { min: 5, max: -Infinity }), MT5],
+  ['T29', () => filterLedger(E1, { min: -Infinity }), MT4],
+  ['T30', () => filterLedger(E1, { max: Infinity }), MT5],
+  ['T31', () => filterLedger(E1, { max: -Infinity }), MT5],
+  ['T32', () => filterLedger(E1, { category: true }), MT3],
+  ['T33', () => filterLedger(E1, { min: null }), MT4],
+  ['T34', () => filterLedger(E1, { min: true }), MT4],
+  ['T35', () => filterLedger(E1, { max: null }), MT5],
+  ['T36', () => filterLedger(E1, { max: true }), MT5],
 ];
 
 // RangeError R1–R7（消息 MT2 / MT6 逐字）
@@ -329,9 +374,9 @@ test('补充守卫：symbol 键 options 静默忽略（Object.keys 不枚举 sym
   assert.deepEqual(filterLedger(AMOUNTS, { [sym]: 1, min: 2 }), [AMOUNTS[1], AMOUNTS[2]]);
 });
 
-test('count-lock 46 = 接受 18 + TypeError 21 + RangeError 7', () => {
-  assert.equal(ACCEPT.length, 18);
-  assert.equal(REJECT_TYPE.length, 21);
+test('count-lock 65 = 接受 22 + TypeError 36 + RangeError 7', () => {
+  assert.equal(ACCEPT.length, 22);
+  assert.equal(REJECT_TYPE.length, 36);
   assert.equal(REJECT_RANGE.length, 7);
-  assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length, 46);
+  assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length, 65);
 });
