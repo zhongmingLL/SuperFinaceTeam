@@ -161,6 +161,38 @@ summarizeLedgerCsv('a,1\nb,2\na,3');
 - 错误：非 string `text` → `TypeError`；列数 ≠ 2 / 类目空串 → `RangeError`（消息带 1-based 行号）；`parseCsvLine` / `parseMoney` 的错误**原样传播**（不包装行号）
 - 契约向量见 [docs/features/F010-ledger-csv-import.md](docs/features/F010-ledger-csv-import.md)
 
+### `src/ledger-report.js` — 账目报表渲染
+
+`renderLedgerReport(entries, options = {})`：把账目条目 `[{ category, amount }]` 渲染为多行文本报表（首行 `Ledger Report`、分类行 `  {category}: {金额}`、末行 `  Total: {金额}`，恒以 `\n` 结尾）。聚合复用 `summarize`，金额复用 `formatMoney`，占比复用 `formatPercent`。
+
+```js
+import { renderLedgerReport } from './src/ledger-report.js';
+
+renderLedgerReport([
+  { category: 'b', amount: 2 },
+  { category: 'a', amount: 1 },
+]);
+// "Ledger Report\n  a: ¥1.00\n  b: ¥2.00\n  Total: ¥3.00\n"
+
+renderLedgerReport([{ category: 'food', amount: 30 }, { category: 'transport', amount: 10 }], { shares: true });
+// "Ledger Report\n  food: ¥30.00 (75.00%)\n  transport: ¥10.00 (25.00%)\n  Total: ¥40.00\n"
+
+renderLedgerReport([{ category: 'a', amount: 1 }, { category: 'b', amount: 3 }], { shares: true, symbol: false, digits: 0 });
+// "Ledger Report\n  a: 1 (25.00%)\n  b: 3 (75.00%)\n  Total: 4\n"
+
+renderLedgerReport([]);
+// "Ledger Report\n  Total: ¥0.00\n"
+
+renderLedgerReport([{ category: 'a', amount: 0 }], { shares: true });
+// "Ledger Report\n  a: ¥0.00 (0.00%)\n  Total: ¥0.00\n"
+```
+
+- 分类行序 = `Object.keys(byCategory)`（与 F007 键序一致：非整数样键 UTF-16 升序；整数样键按 JS 对象枚举规则前置，如 `"2"` 在 `"10"` 前——不自行 re-sort）
+- `options.symbol === false` → 金额不带 ¥；`options.digits`（0–6，默认 2）→ 透传 `formatMoney`；其余键忽略
+- `options.shares === true` → 分类行追加 ` ({share})`：`share = 分类小计 / total`，`total === 0`（含 ±0）→ `0.00%`；占比固定 `formatPercent(share, 2)`（不受 `digits` 影响）；末行 `Total` 永不带占比
+- 错误：entries 非法 → `summarize` 的 `TypeError` 逐字传播；`options` 必须是非 null 对象（数组按 object 处理；否则 `TypeError`：`renderLedgerReport: options must be an object (if provided), got …`）；渲染期 `formatMoney` / `formatPercent` 错误逐字传播（`digits` 非法 → `RangeError`、`|amount| ≥ 1e19` → `RangeError`）；校验顺序 entries → options → 渲染期委托
+- 契约向量见 [docs/features/F012-ledger-report.md](docs/features/F012-ledger-report.md)
+
 ### `scripts/ledger-cli.mjs` — 财务汇总命令行
 
 读 entries JSON 文件 → stdout 打印 pretty JSON 汇总。
@@ -193,6 +225,34 @@ node scripts/ledger-cli.mjs data.json
 - 退出码：`0` 成功；`1` 文件读取失败 / JSON 非法 / 数据非法（stderr 以 `ledger-cli:` 前缀说明，数据非法消息复用 `summarize` 原文）；`2` 参数缺失或多余（stderr 打印 usage 单行）
 - 契约向量见 [docs/features/F007-ledger-summary.md](docs/features/F007-ledger-summary.md)
 
+### `scripts/ledger-report.mjs` — 账目报表命令行
+
+读 CSV（`category,amount` 两列）→ stdout 打印文本报表。
+
+```bash
+node scripts/ledger-report.mjs data.csv           # 文件输入
+cat data.csv | node scripts/ledger-report.mjs     # 省略参数时读 stdin
+```
+
+示例 `data.csv`：
+
+```csv
+b,2
+a,1
+```
+
+输出（stdout，逐字节）：
+
+```text
+Ledger Report
+  a: ¥1.00
+  b: ¥2.00
+  Total: ¥3.00
+```
+
+- 退出码：`0` 成功（空输入 → 最小报表 `Ledger Report` + `  Total: ¥0.00`）；`1` 读失败（stderr `ledger-report: cannot read input: …`）或解析 / 渲染失败（stderr `ledger-report: <委托消息逐字>`，如 `parseLedgerCsv:` / `formatMoney:` 错误）；`2` 多于 1 个参数（stderr 打印 usage 单行）
+- 契约向量见 [docs/features/F012-ledger-report.md](docs/features/F012-ledger-report.md)
+
 ### 使用指南 — 百分比与金额
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
@@ -201,12 +261,13 @@ node scripts/ledger-cli.mjs data.json
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
 │   ├── build.mjs         # 包完整性验证脚本
-│   └── ledger-cli.mjs    # 财务汇总 CLI（F007）
+│   ├── ledger-cli.mjs    # 财务汇总 CLI（F007）
+│   └── ledger-report.mjs # 账目报表 CLI（F012）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束
