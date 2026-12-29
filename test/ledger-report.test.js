@@ -154,7 +154,7 @@ describe('renderLedgerReport — RangeError 向量 R1–R4（4 条，委托 form
   }
 });
 
-// ===== 非钉定向量补充守卫（D4/D5/D6 语义细节，不计入 35 向量计数） =====
+// ===== 非钉定向量补充守卫（D4/D5/D6 语义细节，不计入 42 向量计数） =====
 describe('D4/D5/D6 补充守卫（非钉定向量）', () => {
   it('D4 shares 仅 === true 启用：{shares:1} / {shares:"true"} 不追加占比', () => {
     const expected = 'Ledger Report\n  a: ¥1.00\n  b: ¥2.00\n  Total: ¥3.00\n';

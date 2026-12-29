@@ -1,7 +1,7 @@
 ---
 title: "F012: 账目报表渲染 renderLedgerReport + ledger-report CLI"
 doc_kind: feature
-status: in-progress
+status: done
 created: 2026-12-29
 updated: 2026-12-29
 owner: architect
@@ -58,6 +58,8 @@ timeout / claim 丢失 / 滞留 / nudge。
 - **D6 options 对象门 + 校验顺序**：`options` 显式提供且（`null` 或 `typeof !== "object"`）→
   自产 TypeError MT1（数组按 F008 先例视为合法 object）。顺序：**entries（summarize 先）→
   options 对象门 → 渲染期委托错误**（formatMoney digits/范围、formatPercent）（T7 钉定）。
+  Carve-out：`options` 显式传 `undefined` 走默认参数 `{}`，合法、不触发 MT1（acceptance
+  独立实测 `renderLedgerReport([], undefined)` → 最小报表）。
 - **D7 CLI 契约**：`node scripts/ledger-report.mjs [file.csv]`；无参 → stdin 全量同步读
   （`readFileSync(0)`，管道/重定向为准）；**>1 参 → exit 2 + usage 单行 stderr（无前缀，
   F007 风格）**；成功 → stdout 输出报表（逐字节）、exit 0；读失败 → stderr MT3、exit 1；
@@ -163,12 +165,13 @@ timeout / claim 丢失 / 滞留 / nudge。
 | M | 变异 | 预期转红 |
 |---|------|----------|
 | M1 | 首行 `Ledger Report` → `Ledger report` | A 组多红 |
-| M2 | 去排序（按输入插入序渲染分类行） | A1 / A13 / A14 |
+| M2 | 去排序（按输入插入序渲染分类行） | A1 / A13 / C1 / C2（A14 由 M2b 抓红——A14 输入序恰与枚举序一致，本变异不转红） |
+| M2b | 行序自行 re-sort（`.sort()`，整数样键不再前置）（coder impl 阶段补充守卫变异） | A14 |
 | M3 | 去聚合复用（逐 entry 渲染，不合并同类目） | A3 |
 | M4 | 破坏 sum（F001 回归探针） | F001 既有 3 红 |
 | M5 | 聚合改 naive `acc[cat] +=`（丢 summarize 复用 + 污染） | A17（`__proto__` 行丢失） |
 | M6 | shares:true 不追加占比后缀 | A7 / A8 / A10 / A11 / A12 / A15 / A16 |
-| M7 | share 不除以 total（share = amount） | A7 / A8 / A10（→100.00% 等） |
+| M7 | share 不除以 total（share = amount） | A7 / A10 / A11 / A12 + D1 形态测试（A8 / A15 / A16 由 M8 覆盖） |
 | M8 | total===0 不置 share=0（NaN 路径） | A8 / A15 / A16（formatPercent(NaN)→TypeError 红） |
 | M9 | symbol:false 不透传（恒加 ¥） | A6 / A12 |
 | M10 | digits 不透传（恒默认 2） | A5 / A12 |
@@ -179,18 +182,24 @@ timeout / claim 丢失 / 滞留 / nudge。
 | M15 | options 门后置到渲染之后（opts 归一化先渲染，复审 P2#4 守卫） | T11（抛 formatMoney RangeError 而非 MT1 got null） |
 | M16 | `options.digits !== undefined` → `options.digits != null`（复审 P2#5 守卫） | R4（digits:null 静默默认 2） |
 
+> **红灯计数口径（completion 对齐，P3 fix）**：上表 M2/M7 预期列为 impl/quality/acceptance
+> **实测红灯**（npm test 测试组级口径，以实测为准——F010 先例）；M2 的 A14 与 M7 的
+> A8/A15/A16 分别由 M2b / M8 覆盖，均独立转红；M6 不同变异形式实测红灯 8 或 9
+> （A7/A8/A10/A11/A12/A15/A16 + D1 形态，条件取反形式额外触发 D4 非 true 守卫测试），
+> 计数差异为变异形式差异，无守卫缺口（reviewer 复审 accept 项）。
+
 ## AC×10
 
-- [ ] AC-1 F012 doc + BACKLOG 行随分支（status in-progress；done/勾选留 completion 真相同步）
-- [ ] AC-2 接受向量 A1–A18 逐字（含 -0/污染/整数样键序/大数定点）
-- [ ] AC-3 T1–T11 + R1–R4 类型 + 消息逐字（summarize/formatMoney 委托逐字 + 自产 MT1 + T7/T11 顺序 + options 原始类型类）
-- [ ] AC-4 shares 语义（A7–A12 / A15 / A16）+ M6/M7/M8 守卫转红
-- [ ] AC-5 options 透传（A5/A6/A12）+ M9/M10/M16 守卫 + R1/R2/R4 digits 委托校验（空 entries 仍触发；digits:null 不静默）
-- [ ] AC-6 CLI C1–C9 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2；含 render 抛错 MT4 与三参 usage）
-- [ ] AC-7 `npm test` 全绿含 F001–F011 全回归（188 既有 + 新增）
-- [ ] AC-8 README ledger-report 模块段 + 示例 node 直跑逐字一致 + CLI 命令说明
-- [ ] AC-9 diff 边界恰 6 文件：BACKLOG.md / README.md / docs/features/F012-ledger-report.md / src/ledger-report.js / scripts/ledger-report.mjs / test/ledger-report.test.js；零依赖；治理面（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts 既有文件）零改动
-- [ ] AC-10 三命令 fresh（npm test / check / build）+ M1–M16 全转红留证
+- [x] AC-1 F012 doc + BACKLOG 行随分支（status in-progress；done/勾选留 completion 真相同步）
+- [x] AC-2 接受向量 A1–A18 逐字（含 -0/污染/整数样键序/大数定点）
+- [x] AC-3 T1–T11 + R1–R4 类型 + 消息逐字（summarize/formatMoney 委托逐字 + 自产 MT1 + T7/T11 顺序 + options 原始类型类）
+- [x] AC-4 shares 语义（A7–A12 / A15 / A16）+ M6/M7/M8 守卫转红
+- [x] AC-5 options 透传（A5/A6/A12）+ M9/M10/M16 守卫 + R1/R2/R4 digits 委托校验（空 entries 仍触发；digits:null 不静默）
+- [x] AC-6 CLI C1–C9 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2；含 render 抛错 MT4 与三参 usage）
+- [x] AC-7 `npm test` 全绿含 F001–F011 全回归（188 既有 + 新增）
+- [x] AC-8 README ledger-report 模块段 + 示例 node 直跑逐字一致 + CLI 命令说明
+- [x] AC-9 diff 边界恰 6 文件：BACKLOG.md / README.md / docs/features/F012-ledger-report.md / src/ledger-report.js / scripts/ledger-report.mjs / test/ledger-report.test.js；零依赖；治理面（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts 既有文件）零改动
+- [x] AC-10 三命令 fresh（npm test / check / build）+ M1–M16 全转红留证
 
 ## 测试设计（层级 / 真实入口 / 环境 / 失败判据 / AC 覆盖映射）
 
@@ -219,6 +228,12 @@ timeout / claim 丢失 / 滞留 / nudge。
   `total === 0`（含 ±0）→ share 传字面量 0。
 - **R4 CLI stdin 同步读**：`readFileSync(0)` 以管道/重定向为准，TTY 交互输入非目标；
   与 F007 ledger-cli（JSON 文件入口）相互独立、无端口/数据冲突。
+- **R5 total 求和溢出**（completion 补记，acceptance 独立实测）：各分类金额均 < 1e19 但
+  `total ≥ 1e19` 时，末行 `formatMoney(total)` 抛 RangeError（实测
+  `[{a:6e18},{b:6e18}]` → `formatMoney: amount exceeds supported precision range
+  (|amount| >= 1e19), got 12000000000000000000`）；CLI 侧该错误经 MT4 内嵌、exit 1。
+  与 F008/F006 同属展示层守卫语义，防溢出渲染（截断/科学计数）不在范围，需要时另立
+  feature（F006 先例）。
 
 ## 范围外（需要时另立 feature）
 
@@ -228,4 +243,7 @@ share 小数位配置 / CSV 写出。
 ## 状态
 
 - kickoff + design_gate：architect @ 本分支（见 git log）；实现派发 coder-agent（TDD 必须）。
-- F129 观察台账：kickoff nudge = 1（seq 272）；后续每阶段如实补记。
+- F129 观察台账：kickoff nudge = 1（seq 272）；impl/quality 阶段补记（coder/reviewer 台账口径）——
+  errata 1（A11 对表发现 → architect 裁决 @ `69044fe`）processing ~2.5min；push 遇网络抖动重试后成功；
+  全程无 timeout / claim 丢失 / queued 滞留。review 回路真实触发 1 轮：changes_requested @ `a95e2fe`
+  （5×P2 契约守卫缺口）→ 修复 `a93ec62`（T8–T11 / R4 / C8–C9，计数 35→42）→ 复审 approved。
