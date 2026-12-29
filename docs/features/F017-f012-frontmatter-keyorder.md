@@ -3,7 +3,7 @@ feature_ids: [F017]
 related_features: [F012]
 topics: [mechanical, frontmatter, docs, fast-lane]
 doc_kind: spec
-status: in-progress
+status: done
 title: "F017: 机械改写 — F012 doc frontmatter 键序规范化（mechanical fast lane）"
 created: 2026-12-29
 updated: 2026-12-29
@@ -48,12 +48,12 @@ operator seq 407 指定：`docs/features/F012-ledger-report.md` 的 frontmatter 
 
 ## Acceptance Criteria
 
-- [ ] AC-1: 本 doc + BACKLOG F017 行存在（in-progress 随分支；done + 勾选随合并收尾同步）
-- [ ] AC-2: MC1 deep-equal PASS（frontmatter 键值语义零变化）
-- [ ] AC-3: MC2 键序 == 目标序且 7 个值逐字不变
-- [ ] AC-4: MC3 diff 边界成立：机械 commit 恰 1 文件、PR 恰 3 文件、治理文件与 src/ test/ scripts/ package.json 零改动
-- [ ] AC-5: MC4 三命令 + `git diff --check` exit 0 ×4（改写后 fresh）
-- [ ] AC-6: 执行方式（短 PR）+ lane 判定如实留证（F009 先例）
+- [x] AC-1: 本 doc + BACKLOG F017 行存在（in-progress 随分支；done + 勾选随合并收尾同步）
+- [x] AC-2: MC1 deep-equal PASS（frontmatter 键值语义零变化）
+- [x] AC-3: MC2 键序 == 目标序且 7 个值逐字不变
+- [x] AC-4: MC3 diff 边界成立：机械 commit 恰 1 文件、PR 恰 3 文件、治理文件与 src/ test/ scripts/ package.json 零改动
+- [x] AC-5: MC4 三命令 + `git diff --check` exit 0 ×4（改写后 fresh）
+- [x] AC-6: 执行方式（短 PR）+ lane 判定如实留证（F009 先例）
 
 ## AC-E2E
 
@@ -70,4 +70,11 @@ operator seq 407 指定：`docs/features/F012-ledger-report.md` 的 frontmatter 
 
 ## 执行记录（mechanical fast lane）
 
-（coder 收尾时填写：执行 revision / commit 链 / MC1–MC4 证据 / 收尾同步）
+- 执行 revision：`70077abe16164b59baf0d22c57575e75f98faeae`（branch `mechanical/f017-f012-frontmatter-keyorder`，base main @ `8cda753`；kickoff `20b1e28`），commit 链 `8cda753 → 20b1e28 (kickoff: 本 doc + BACKLOG 行) → 70077ab (单机械 commit) → 本 truth sync commit`
+- 机械 commit：`70077ab` — 仅 `docs/features/F012-ledger-report.md` frontmatter 键序重排（+2/-2，7 键行序 `title→doc_kind→status→created→updated→owner→related_features` → 目标序 `related_features→doc_kind→status→title→created→updated→owner`；key 名/值/引号/正文逐字不变；文件行数 253 不变）
+- **MC1（语义零变化）**：Node 脚本分别解析 `git show 70077ab^:docs/features/F012-ledger-report.md`（= kickoff `20b1e28`）与改写后文件 frontmatter（逐行 `key: value`，key 取首个 `:` 前、value 取首个 `:` 后 trim）→ `assert.deepStrictEqual(before, after)` → **PASS，exit 0**（7 键映射全等）
+- **MC2（键序 + 值逐字）**：`Object.keys(after)` 严格 == `['related_features','doc_kind','status','title','created','updated','owner']`；7 个值逐字 `===` 改写前 → **PASS**（`related_features=[F007, F008, F002, F004, F010]` / `doc_kind=feature` / `status=done` / `title="F012: 账目报表渲染 renderLedgerReport + ledger-report CLI"` / `created=2026-12-29` / `updated=2026-12-29` / `owner=architect`）
+- **MC3（diff 边界）**：`git diff --name-only 70077ab^ 70077ab` → 恰 1 文件 `docs/features/F012-ledger-report.md`（numstat `2 2`，行数 253 = 253 净 0 行差，无正文改动）；PR 全区间 `git diff --name-only 8cda753..<head>` → 恰 **3 文件**（BACKLOG.md / F012 doc / 本 F017 doc）；治理面 / `src/` / `test/` / `scripts/` / `package.json` diff 计数 **0** → **PASS**
+- **MC4（回归，改写后 fresh，cwd=/home/ming/agent/SuperFinaceTeam @ 70077ab 工作树）**：`npm test` exit=0（**386 pass / 0 fail**，基线 386 不变）/ `npm run check` exit=0（**27 文件**）/ `npm run build` exit=0 / `git diff --check` exit=0 → **PASS ×4**
+- 收尾：同一 PR 内同步本 doc `status: done` + AC×6 勾选 + BACKLOG F017 行 `done`（行保留）；执行方式 = 短 PR（`mechanical/f017-f012-frontmatter-keyorder` → main，merge owner = coder，`gh pr merge --merge`，无 force push）
+- lane 判定：mechanical_fast_lane（五要素成立，见上「Lane 判定」节；免 worktree / 独立 review / design_gate / full gate，MC1–MC4 即质量证据；F009 PR #18 先例）
