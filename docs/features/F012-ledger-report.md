@@ -1,11 +1,11 @@
 ---
-title: "F012: 账目报表渲染 renderLedgerReport + ledger-report CLI"
+related_features: [F007, F008, F002, F004, F010]
 doc_kind: feature
 status: done
+title: "F012: 账目报表渲染 renderLedgerReport + ledger-report CLI"
 created: 2026-12-29
 updated: 2026-12-29
 owner: architect
-related_features: [F007, F008, F002, F004, F010]
 ---
 
 # F012: 账目报表渲染 renderLedgerReport + ledger-report CLI（F129 长 turn 场景）
