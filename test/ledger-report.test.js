@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderLedgerReport } from '../src/ledger-report.js';
 
-// 钉定契约向量表（docs/features/F012-ledger-report.md @ 8c2238b）——唯一对表基准。
+// 钉定契约向量表（docs/features/F012-ledger-report.md @ 8c2238b + errata 1 @ 69044fe）——唯一对表基准。
 // 接受 A1–A18（18）+ TypeError T1–T7（7）+ RangeError R1–R3（3）= 28 函数级
 // + CLI 冒烟 C1–C7（7，spawnSync 真进程）= 35 向量，逐字断言（期望含 \n）。
 // 自产错误消息 = MT1–MT4 逐字；委托错误（summarize / formatMoney / formatPercent /
@@ -35,9 +35,9 @@ const ACCEPT = [
     'Ledger Report\n  Total: ¥0.00\n'],
   ['A10', [{ category: 'a', amount: 1 }, { category: 'b', amount: 2 }], { shares: true },
     'Ledger Report\n  a: ¥1.00 (33.33%)\n  b: ¥2.00 (66.67%)\n  Total: ¥3.00\n'],
-  // A11 errata 待 architect 裁决：doc 原期望 (-25.00% / 75.00%) 与 D4（share = amount / total）
-  // 及同一行 Total: ¥2.00 自相矛盾（-1/2 = -0.5 → -50.00%；3/2 = 1.5 → 150.00%）；
-  // 本测试按 D4 公式 + fresh 实测书写，裁决后如有差异再 reconcile。
+  // A11 errata 1（architect 裁决 @ 69044fe，采纳 coder 对表发现 msg seq 277）：doc 原期望
+  // (-25.00% / 75.00%) 为设计期按 total=4 份额计算的算术笔误（与同行 Total: ¥2.00 矛盾）；
+  // 按 D4（share = amount / total）与输入 total=2 修正为 -1/2 = -50.00%、3/2 = 150.00%。
   ['A11', [{ category: 'a', amount: -1 }, { category: 'b', amount: 3 }], { shares: true },
     'Ledger Report\n  a: -¥1.00 (-50.00%)\n  b: ¥3.00 (150.00%)\n  Total: ¥2.00\n'],
   ['A12', [{ category: 'a', amount: 1 }, { category: 'b', amount: 3 }],
