@@ -5,7 +5,7 @@ import { parsePercent } from '../src/percent-parse.js';
 import { formatPercent } from '../src/percent.js';
 
 // 钉定向量表（docs/features/F011-percent-parse.md）逐字断言；
-// 接受 13（A1–A13）+ 互逆 3（RT1–RT3）+ 拒绝 24（T1–T3 + R1–R21）= 40。
+// 接受 17（A1–A17）+ 互逆 3（RT1–RT3）+ 拒绝 31（T1–T3 + R1–R28）= 51。
 
 const MT = {
   MT1: (text) => `parsePercent: text must be a string, got ${String(text)}`,
@@ -18,7 +18,7 @@ const MT = {
   MT8: (text) => `parsePercent: number overflow in ${JSON.stringify(text)}`,
 };
 
-// 接受向量 A1–A13（13 条）；期望按 doc 逐位表达式。
+// 接受向量 A1–A17（17 条）；期望按 doc 逐位表达式。
 const ACCEPT = [
   { id: 'A1', input: '12.34%', check: (v) => assert.equal(v, 12.34 / 100) },
   { id: 'A2', input: '12%', check: (v) => assert.equal(v, 12 / 100) },
@@ -40,6 +40,28 @@ const ACCEPT = [
     },
   },
   { id: 'A13', input: '007%', check: (v) => assert.equal(v, 7 / 100) },
+  { id: 'A14', input: '\t12.34%\n', check: (v) => assert.equal(v, 12.34 / 100) },
+  {
+    id: 'A15',
+    input: '1' + '0'.repeat(308) + '%',
+    check: (v) => {
+      assert.ok(Number.isFinite(v));
+      assert.equal(v, Number('1' + '0'.repeat(308)) / 100);
+    },
+  },
+  {
+    id: 'A16',
+    input: '9'.repeat(308) + '%',
+    check: (v) => {
+      assert.ok(Number.isFinite(v));
+      assert.equal(v, Number('9'.repeat(308)) / 100);
+    },
+  },
+  {
+    id: 'A17',
+    input: '1' + '0'.repeat(21) + '%',
+    check: (v) => assert.equal(v, 1e19),
+  },
 ];
 
 // 互逆组合向量 RT1–RT3（3 条，与 F002 formatPercent 真实组合）。
@@ -49,7 +71,7 @@ const INVERSE = [
   { id: 'RT3', check: () => assert.equal(formatPercent(parsePercent('12.345%')), '12.35%') },
 ];
 
-// 拒绝向量 T1–T3（TypeError = MT1）+ R1–R21（RangeError = MT2–MT8）。
+// 拒绝向量 T1–T3（TypeError = MT1）+ R1–R28（RangeError = MT2–MT8）。
 const REJECT_TYPE = [
   { id: 'T1', input: 123, message: MT.MT1(123) },
   { id: 'T2', input: null, message: MT.MT1(null) },
@@ -78,9 +100,16 @@ const REJECT_RANGE = [
   { id: 'R19', input: '１２%', message: MT.MT7('１２%') },
   { id: 'R20', input: '¥12%', message: MT.MT7('¥12%') },
   { id: 'R21', input: '9'.repeat(309) + '%', message: MT.MT8('9'.repeat(309) + '%') },
+  { id: 'R22', input: '12.34)%', message: MT.MT4('12.34)%') },
+  { id: 'R23', input: '(+3.5%)', message: MT.MT5('(+3.5%)') },
+  { id: 'R24', input: '(12+3%)', message: MT.MT5('(12+3%)') },
+  { id: 'R25', input: '12\t34%', message: MT.MT3 },
+  { id: 'R26', input: ' (3.5% ', message: MT.MT4(' (3.5% ') },
+  { id: 'R27', input: '(3.5 %)', message: MT.MT3 },
+  { id: 'R28', input: '(-3.5%', message: MT.MT4('(-3.5%') },
 ];
 
-test('接受向量 A1–A13（逐字）', () => {
+test('接受向量 A1–A17（逐字）', () => {
   for (const v of ACCEPT) {
     v.check(parsePercent(v.input));
   }
@@ -100,7 +129,7 @@ test('拒绝向量 T1–T3：非字符串 → TypeError（MT1 逐字）', () => 
   }
 });
 
-test('拒绝向量 R1–R21：内容非法 → RangeError（MT2–MT8 逐字）', () => {
+test('拒绝向量 R1–R28：内容非法 → RangeError（MT2–MT8 逐字）', () => {
   for (const v of REJECT_RANGE) {
     assert.throws(
       () => parsePercent(v.input),
@@ -110,10 +139,10 @@ test('拒绝向量 R1–R21：内容非法 → RangeError（MT2–MT8 逐字）'
   }
 });
 
-test('计数锁：13 + 3 + 24 = 40', () => {
-  assert.equal(ACCEPT.length, 13);
+test('计数锁：17 + 3 + 31 = 51', () => {
+  assert.equal(ACCEPT.length, 17);
   assert.equal(INVERSE.length, 3);
   assert.equal(REJECT_TYPE.length, 3);
-  assert.equal(REJECT_RANGE.length, 21);
-  assert.equal(ACCEPT.length + INVERSE.length + REJECT_TYPE.length + REJECT_RANGE.length, 40);
+  assert.equal(REJECT_RANGE.length, 28);
+  assert.equal(ACCEPT.length + INVERSE.length + REJECT_TYPE.length + REJECT_RANGE.length, 51);
 });

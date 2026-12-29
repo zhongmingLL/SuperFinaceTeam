@@ -5,7 +5,7 @@
  * 校验顺序（D2）：类型 → trim → 空串 → 内部空白 → 括号形态 → 括号×符号互斥
  *   → '%' 后缀 → 数字形态 /^\d+(\.\d+)?$/ → 计算 → 有限门 → 取负。
  * 错误二分（D1）：非 string → TypeError（MT1）；其余一切校验失败（含溢出）→ RangeError（MT2–MT8）。
- * 向量表：接受 13（A1–A13）+ 互逆 3（RT1–RT3）+ 拒绝 24（T1–T3 + R1–R21）= 40。
+ * 向量表：接受 17（A1–A17）+ 互逆 3（RT1–RT3）+ 拒绝 31（T1–T3 + R1–R28）= 51。
  */
 export function parsePercent(text) {
   if (typeof text !== 'string') {
