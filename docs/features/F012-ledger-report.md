@@ -106,7 +106,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 | A8 | shares 总额 0 | `[{category:"a",amount:0}]` / `{shares:true}` | `"Ledger Report\n  a: ¥0.00 (0.00%)\n  Total: ¥0.00\n"` |
 | A9 | 空 entries + shares | `[]` / `{shares:true}` | `"Ledger Report\n  Total: ¥0.00\n"`（无分类行；Total 不带占比） |
 | A10 | 占比舍入 1/3、2/3 | `[{category:"a",amount:1},{category:"b",amount:2}]` / `{shares:true}` | `"Ledger Report\n  a: ¥1.00 (33.33%)\n  b: ¥2.00 (66.67%)\n  Total: ¥3.00\n"`（fp 实测） |
-| A11 | 负占比 | `[{category:"a",amount:-1},{category:"b",amount:3}]` / `{shares:true}` | `"Ledger Report\n  a: -¥1.00 (-25.00%)\n  b: ¥3.00 (75.00%)\n  Total: ¥2.00\n"` |
+| A11 | 负占比 | `[{category:"a",amount:-1},{category:"b",amount:3}]` / `{shares:true}` | `"Ledger Report\n  a: -¥1.00 (-50.00%)\n  b: ¥3.00 (150.00%)\n  Total: ¥2.00\n"` |
 | A12 | 三选项组合（占比恒 2 位） | `[{category:"a",amount:1},{category:"b",amount:3}]` / `{shares:true,symbol:false,digits:0}` | `"Ledger Report\n  a: 1 (25.00%)\n  b: 3 (75.00%)\n  Total: 4\n"` |
 | A13 | UTF-16 键序（非整数样） | `[{category:"中",amount:1},{category:"B",amount:2},{category:"_x",amount:3},{category:"a",amount:4}]` / 默认 | `"Ledger Report\n  B: ¥2.00\n  _x: ¥3.00\n  a: ¥4.00\n  中: ¥1.00\n  Total: ¥10.00\n"` |
 | A14 | 整数样键序 = F007 byCategory 枚举序 | `[{category:"2",amount:20},{category:"10",amount:100},{category:"a",amount:1}]` / 默认 | `"Ledger Report\n  2: ¥20.00\n  10: ¥100.00\n  a: ¥1.00\n  Total: ¥121.00\n"`（实测 `["2","10","a"]`） |
@@ -114,6 +114,8 @@ timeout / claim 丢失 / 滞留 / nudge。
 | A16 | 输入序累加判别 + total 0 | `[{category:"a",amount:1e16},{category:"b",amount:1},{category:"a",amount:-1e16}]` / `{shares:true}` | `"Ledger Report\n  a: ¥0.00 (0.00%)\n  b: ¥1.00 (0.00%)\n  Total: ¥0.00\n"`（实测 byCategory `{a:0,b:1}` total 0） |
 | A17 | 原型污染安全（复用守卫） | `[{category:"__proto__",amount:5}]` / 默认 | `"Ledger Report\n  __proto__: ¥5.00\n  Total: ¥5.00\n"`（实测 own 键） |
 | A18 | 大数定点（< 1e19 不触发守卫） | `[{category:"a",amount:9.99e18}]` / 默认 | `"Ledger Report\n  a: ¥9,990,000,000,000,000,000.00\n  Total: ¥9,990,000,000,000,000,000.00\n"`（fm 实测） |
+
+> **Errata 1（coder 对表发现 D4 × A11 不一致，architect 裁决采纳方案 a：输入不变、修正期望）**：A11 原期望 `-25.00%` / `75.00%` 为设计期算术笔误——按 total=4 的份额（-1/4、3/4）计算，与同行 `Total: ¥2.00` 自相矛盾，且 `-25% + 75% = 50% ≠ 100%`（完整报表 total≠0 时各分类占比之和必为 1，数学上排除任何输入可满足原值）。fresh 实测（Node v24.19.0 @ main 4e83078 真实函数）：`summarize(输入) → {byCategory:{a:-1,b:3},total:2}`；按 D4 `share = byCategory[category] / total` → `-1/2 = -0.5`、`3/2 = 1.5`；`formatPercent(-0.5, 2) = "-50.00%"`、`formatPercent(1.5, 2) = "150.00%"`；修正后占比和 = 1。输入、计数（仍 18/7/3 + C7 = 35）与 M1–M11 红名单均不变（M6 仍含 A11；M7 列出的最低红名单 A7/A8/A10 仍成立）；A7（total=4 → 25%/75%）内部自洽不受影响。
 
 ### TypeError 向量 T1–T7
 
