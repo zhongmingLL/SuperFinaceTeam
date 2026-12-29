@@ -118,6 +118,28 @@ summarize([
 - 聚合：内部 `Map` 按输入顺序累加（浮点结果确定，不做十进制取整）；`byCategory` 键按默认 UTF-16 排序；`Object.fromEntries` 生成，`"__proto__"` 等分类名是 own 键、无原型污染
 - 契约向量见 [docs/features/F007-ledger-summary.md](docs/features/F007-ledger-summary.md)
 
+### `src/ledger-csv.js` — 财务账目 CSV 导入
+
+`parseLedgerCsv(text)`：把多行 CSV 文本（每行 `category,amount` 两列）解析为条目数组 `[{ category, amount }]`；`summarizeLedgerCsv(text)` 返回 `parseLedgerCsv` 结果的 `summarize` 聚合。复用 `parseCsvLine` / `parseMoney` / `summarize` 三个原语。
+
+```js
+import { parseLedgerCsv, summarizeLedgerCsv } from './src/ledger-csv.js';
+
+parseLedgerCsv('a,1\nb,2');
+// [{ category: 'a', amount: 1 }, { category: 'b', amount: 2 }]
+parseLedgerCsv('文具,"¥1,234.50"');
+// [{ category: '文具', amount: 1234.5 }]（含千分位逗号的金额字段需 CSV 引号包裹）
+parseLedgerCsv('a,1\n');
+// [{ category: 'a', amount: 1 }]（尾随换行 / 空行跳过）
+summarizeLedgerCsv('a,1\nb,2\na,3');
+// { byCategory: { a: 4, b: 2 }, total: 6 }
+```
+
+- 行切分：`text.split("\n")`，空行（空段）跳过；**无 CRLF 支持**（`\r` 由 `parseCsvLine` 按 F004 D4 拒绝）
+- 每行恰两列：`category` 原样保留（**不 trim**，空串拒绝）；`amount` 交给 `parseMoney`（支持币种 / 负号 / 括号负数 / 千分位——含逗号的金额字段需 CSV 引号包裹）
+- 错误：非 string `text` → `TypeError`；列数 ≠ 2 / 类目空串 → `RangeError`（消息带 1-based 行号）；`parseCsvLine` / `parseMoney` 的错误**原样传播**（不包装行号）
+- 契约向量见 [docs/features/F010-ledger-csv-import.md](docs/features/F010-ledger-csv-import.md)
+
 ### `scripts/ledger-cli.mjs` — 财务汇总命令行
 
 读 entries JSON 文件 → stdout 打印 pretty JSON 汇总。
@@ -158,7 +180,7 @@ node scripts/ledger-cli.mjs data.json
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
