@@ -1,6 +1,6 @@
 /**
  * convertCurrency(amount, options) —— 多币种换算（单跳直连，原始 IEEE-754 乘积）。
- * 契约（docs/features/F014-currency-convert.md 钉定向量表，45 = 接受 14 / TypeError 13 / RangeError 18）：
+ * 契约（docs/features/F014-currency-convert.md 钉定向量表，61 = 接受 16 / TypeError 24 / RangeError 21）：
  *   校验顺序（D2）：amount 类型/有限门 → amount 范围门（|amount| > MAX_SAFE_INTEGER）
  *   → options 门 → from/to 类型门 → from/to 空串门 → 恒等短路（from === to，不查表）
  *   → rates 门 → own-key 查找（Object.hasOwn 两级；继承键视为缺失）

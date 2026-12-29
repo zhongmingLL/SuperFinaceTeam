@@ -36,7 +36,7 @@ status: in-progress
 ## What
 
 - `src/currency.js`（新增）：`convertCurrency(amount, options)`，零依赖纯函数
-- `test/currency.test.js`（新增）：钉定向量逐字断言 + count-lock（**45 = 14/13/18**）
+- `test/currency.test.js`（新增）：钉定向量逐字断言 + count-lock（**61 = 16/24/21**）
 - `README.md`：currency 模块段（示例 node 直跑核验）+ 目录结构行
 - `docs/features/F014-currency-convert.md`（本 doc）+ `BACKLOG.md` F014 行
 - 范围声明：`docs/guides/percent-and-money.md` **不在范围**（percentage/money 专用
@@ -108,12 +108,12 @@ status: in-progress
 消息风格与 parseMoney/formatMoney 一致（类型门 formatMoney 同构无 got；范围门带
 got 值；缺失/原始入参用 `JSON.stringify` 消歧）。
 
-### 向量表（45 = 接受 14 / TypeError 13 / RangeError 18；fresh 实测钉定 @ main 811ebed5，三方唯一对表基准）
+### 向量表（61 = 接受 16 / TypeError 24 / RangeError 21；fresh 实测钉定 @ main 811ebed5，三方唯一对表基准；A15–A16 / T14–T24 / R19–R21 为复审修订补入——见向量表后「复审修订注记」）
 
 记号：`R = { USD: { EUR: 0.9, JPY: 149.5 } }`；`MAX = 9007199254740991`；
 `E(x)` = 消息中 `${String(x)}` 的实际展开。
 
-**接受 A1–A14**（A3/A5/A9/A10 用 `Object.is` 断言零值符号；A7/A8/A12/A14 期望按
+**接受 A1–A16**（A3/A5/A9/A10/A16 用 `Object.is` 断言零值符号；A7/A8/A12/A14 期望按
 IEEE 表达式逐位钉定）：
 
 | ID | 调用 | 期望返回 | 备注 |
@@ -132,8 +132,10 @@ IEEE 表达式逐位钉定）：
 | A12 | `convertCurrency(1e15, {from:'USD',to:'JPY',rates:{USD:{JPY:2}}})` | `2000000000000000` | 大而安全（< MAX） |
 | A13 | `convertCurrency(1, {from:'USD',to:'JPY',rates:{USD:{JPY:149.5}}})` | `149.5` | 现实汇率 |
 | A14 | `convertCurrency(-9007199254740991, {from:'USD',to:'JPY',rates:{USD:{JPY:3}}})` | `-27021597764222972` | 负输入合法（\|−MAX\| 恰边界）；**负侧乘积超界按拍板字面语义返回**（`result > MAX` 不含负侧）——fresh 实测钉定，见 Risks R2 |
+| A15 | `convertCurrency(100, {from:'USD',to:'USD',rates:null})` | `100` | **恒等短路不触碰 rates**（R4 / 第 6↔7 步守卫：rates null 仍直接返回 amount，不报 MT6）——复审补入 |
+| A16 | `convertCurrency(100, {from:'USD',to:'EUR',rates:{USD:{EUR:0}}})` | `+0` | Object.is(+0)；**rate 0 合法**（D2 第 10 步仅 typeof/finite；A10 负 rate 先例）——复审补入 |
 
-**TypeError T1–T13**（消息 = MT1/MT3/MT4/MT6/MT8/MT10 逐字，模板实参按 E() 展开）：
+**TypeError T1–T24**（消息 = MT1/MT3/MT4/MT6/MT8/MT10 逐字，模板实参按 E() 展开）：
 
 | ID | 调用 | 期望 | 备注 |
 |---|---|---|---|
@@ -150,8 +152,19 @@ IEEE 表达式逐位钉定）：
 | T11 | `convertCurrency(100, {from:'USD',to:'EUR',rates:{USD:{EUR:Infinity}}})` | MT8，E(Infinity) | rate 非有限 |
 | T12 | `convertCurrency(100, {from:'USD',to:'EUR',rates:{USD:null}})` | MT10 | row own 但非 object（D2 第 8 步） |
 | T13 | `convertCurrency('abc', null)` | MT1（**非** MT3） | 顺序守卫：amount 门先于 options 门（X1） |
+| T14 | `convertCurrency(100, {from:'USD',to:'EUR',rates:null})` | MT6 | rates null（非恒等）→ D2 第 7 步（复审补入） |
+| T15 | `convertCurrency(100, {from:'USD',to:'EUR',rates:{USD:'x'}})` | MT10，E('USD') | row 非 null 非 object（string）→ D2 第 8 步（复审补入） |
+| T16 | `convertCurrency(100, 'x')` | MT3 | options string（D2 第 3 步，复审补入） |
+| T17 | `convertCurrency(100, true)` | MT3 | options boolean（复审补入） |
+| T18 | `convertCurrency(100, undefined)` | MT3 | options 显式 undefined（复审补入） |
+| T19 | `convertCurrency(100, [])` | MT4，E(undefined) | **数组视为合法对象**（D2 第 3 步）→ from 缺失落第 4 步 MT4('from', undefined)（复审补入） |
+| T20 | `convertCurrency(100, {from:'USD',to:1,rates:R})` | MT4，E(1) | to 非 string（另一侧类型类，复审补入） |
+| T21 | `convertCurrency(100, {from:undefined,to:'EUR',rates:R})` | MT4，E(undefined) | from undefined（复审补入） |
+| T22 | `convertCurrency(100, {from:'',to:1,rates:R})` | MT4，E(1) | 顺序守卫：from/to 类型门先于空串门（D2 第 4→5 步；复审补入） |
+| T23 | `convertCurrency(-Infinity, OPTS)` | MT1 | amount 非有限负侧 -Infinity（复审补入） |
+| T24 | `convertCurrency(100, {from:'USD',to:'EUR',rates:{USD:{EUR:-Infinity}}})` | MT8，E(-Infinity) | rate 非有限负侧（复审补入） |
 
-**RangeError R1–R18**（消息 = MT2/MT5/MT7/MT9 逐字）：
+**RangeError R1–R21**（消息 = MT2/MT5/MT7/MT9 逐字）：
 
 | ID | 调用 | 期望 | 备注 |
 |---|---|---|---|
@@ -173,11 +186,22 @@ IEEE 表达式逐位钉定）：
 | R16 | `convertCurrency(1e16, {from:1,to:'EUR',rates:R})` | MT2（**非** MT4） | 顺序守卫：范围门先于 from/to 类型门（X3） |
 | R17 | `convertCurrency(NaN, {from:'USD',to:'USD',rates:{}})` | MT1 | 恒等短路**不豁免** amount 类型门 |
 | R18 | `convertCurrency(1e16, {from:'USD',to:'USD',rates:{}})` | MT2 | 恒等短路**不豁免**范围门 |
+| R19 | `rates: []`（USD→EUR） | MT7 `"USD" -> "EUR"` | 数组 rates 合法通过对象门，own-key 不命中 → 缺失（R5 数组声明判别，复审补入） |
+| R20 | `from:''`, `to:''`（rates `{}`） | MT5 | 顺序守卫：空串门先于恒等短路（D2 第 5→6 步；复审补入） |
+| R21 | `from:'usd'`, `to:'USD'`（rates R） | MT7 `"usd" -> "USD"` | 恒等短路大小写敏感（Q4：不做大小写归一化恒等；复审补入） |
 
-计数四处一致要求：doc 声明（45 = 14/13/18）/ doc 表行数 / test count-lock /
-quality_gate 记录一致（F010 计数教训）。
+计数四处一致要求：doc 声明（61 = 16/24/21）/ doc 表行数 / test count-lock /
+quality_gate 记录一致（F010 计数教训；复审修订后计数）。
 
-### Mutation 计划（M1–M14，全部独立转红留证后 sha256/cmp pristine 还原；预期红灯为设计时点估算，以实测为准如实记录——F008 M8 先例）
+**复审修订注记（review @ 9c1096b changes_requested）**：reviewer 指出 6 项钉定契约边界守卫缺口
+（当前行为正确但零回归防护，独立非等价变异 301/301 全绿）：D2 第 7 步 rates 门（T14/R19）/
+第 8 步 row 形状门（T15）/ 第 3 步 options 门与数组合法（T16–T19）/ 第 4 步 from/to 类型门与
+4→5 顺序（T20–T22）/ 第 5↔6↔7 恒等短路与大小写敏感恒等（A15/R20/R21）/ 第 1·10 步
+-Infinity 与 rate 0（T23/T24/A16）。本轮补入 **16 条新向量**（A15–A16 + T14–T24 + R19–R21），
+计数 45（14/13/18）→ **61（16/24/21）**；`src/currency.js` 仅头注释计数同步（**零逻辑改动**，
+行为面与已审 9c1096b 连续）；Mutation 计划补 M15–M28 守卫变异（见下表）。
+
+### Mutation 计划（M1–M28，全部独立转红留证后 sha256/cmp pristine 还原；M1–M14 预期红灯为设计时点估算，以实测为准如实记录——F008 M8 先例；M15–M28 为复审补守卫变异，表内为实测红灯）
 
 | M | 变异 | 预期红灯 |
 |---|---|---|
@@ -195,6 +219,20 @@ quality_gate 记录一致（F010 计数教训）。
 | M12 | 删 options 门 | T4/T5（null/42 解引用 → 原生 TypeError ≠ MT3）→ fail 2 |
 | M13 | 输入范围门移到 options 门之后 | R15/R16 → fail 2 |
 | M14 | 破坏 F001 sum（`a+b → a-b`，既有回归探针） | F001 既有 → fail 3 |
+| M15 | 删 rates 门（`rates === null \|\| typeof rates !== 'object'` 判断删除） | T8/T14 + 消息表 → fail 3 |
+| M16 | rates 门追加 `\|\| Array.isArray(rates)` 拒绝数组 | R19 → fail 1 |
+| M17 | row 形状门削弱为 `row === null`（去 typeof 检查） | T15 → fail 1 |
+| M18 | options 门收窄为 `null \|\| number` | T16/T17/T18 → fail 3 |
+| M19 | options 门追加 `\|\| Array.isArray(options)` 拒绝数组 | T19 → fail 1 |
+| M20 | to 类型门收窄为 `to === undefined` | T20/T22 → fail 2 |
+| M21 | from 类型门收窄为 `string \| undefined`（放行 undefined） | T19/T21 → fail 2 |
+| M22 | from 空串门移到 to 类型门之前（顺序变异） | T22 → fail 1 |
+| M23 | rates 门提前到恒等短路之前 | A15 → fail 1 |
+| M24 | 恒等短路提前到空串门之前 | R20 → fail 1 |
+| M25 | 恒等判定归一化 `from.toUpperCase() === to.toUpperCase()` | R21 → fail 1 |
+| M26 | amount 有限门放过 -Infinity（仅 NaN/+Infinity） | T23 → fail 1 |
+| M27 | rate 有限门放过 -Infinity（仅 NaN/+Infinity） | T24 → fail 1 |
+| M28 | rate 值门追加 `rate === 0` 拒绝 | A16 → fail 1 |
 
 ### 测试设计
 
@@ -203,13 +241,13 @@ quality_gate 记录一致（F010 计数教训）。
   集成面 = README 示例 node 直跑逐字比对（使用入口一致性）。
 - **零值断言**：A3/A5/A9/A10 必须 `Object.is`（`===` 不区分 ±0）。
 - **消息断言**：T/R 全量逐字（模板实参按 E() 展开：got 值、`JSON.stringify` 币种串）。
-- **count-lock**：断言接受 14 + TypeError 13 + RangeError 18 = 45。
+- **count-lock**：断言接受 16 + TypeError 24 + RangeError 21 = 61。
 - **README 示例（≥4，node 直跑逐字）**：
   1. `convertCurrency(100, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.9 } } })` → `90`
   2. `convertCurrency(-50, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.9 } } })` → `-45`
   3. `convertCurrency(123.45, { from: 'USD', to: 'USD', rates: {} })` → `123.45`
   4. `convertCurrency(0.1, { from: 'USD', to: 'JPY', rates: { USD: { JPY: 3 } } })` → `0.30000000000000004`
-- **失败判据（review 回路条款）**：任何向量/类型/消息/边界不符，或 M1–M14 任一不转红，
+- **失败判据（review 回路条款）**：任何向量/类型/消息/边界不符，或 M1–M28 任一不转红，
   或计数四处不一致 → **changes_requested**；修复后以新 HEAD 开新 review request 复审
   （旧 verdict 不可变，新 HEAD 不继承旧 approval）。
 - **数据与环境**：无外部数据、无环境依赖；Node 内建 node:test；零依赖。
@@ -231,7 +269,7 @@ quality_gate 记录一致（F010 计数教训）。
        docs/features/F014-currency-convert.md / BACKLOG.md）；治理面 / package.json /
        既有 src/test 零改动；零依赖；`git diff --check` 干净
 - [ ] AC-10: 三命令 fresh 全绿含 F001–F013 全回归（**254 pass 基线**不回退，最终通过数以
-       quality_gate 实测为准）+ M1–M14 全部转红留证 + 计数 **45 = 14/13/18** 四处一致
+       quality_gate 实测为准）+ M1–M28 全部转红留证 + 计数 **61 = 16/24/21** 四处一致
 
 ## Risks
 
@@ -266,6 +304,6 @@ CLI 入口、`docs/guides` 多币种入口。
 ## 流程
 
 标准 feature lane：design_gate（本 doc，architect 签）→ coder impl（TDD 必须：
-先红后绿，M1–M14 全部转红留证）→ quality_gate → 非作者 review（reviewer-agent，
+先红后绿，M1–M28 全部转红留证）→ quality_gate → 非作者 review（reviewer-agent，
 条款见测试设计失败判据）→ coder 作为 merge owner routine merge（PR → main）→
 acceptor acceptance → completion truth sync（docs 短 PR 先例）→ operator close_feature。
