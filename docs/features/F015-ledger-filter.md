@@ -260,6 +260,18 @@ Risks R2）；各接受向量内嵌输入不变断言。
       `origin/main...HEAD` 恰 5 文件（BACKLOG / README / 本 doc / src/ledger-filter.js /
       test/ledger-filter.test.js）；零依赖；治理面零改动；`git diff --check` 干净。
 
+## 验收记录（rework）
+
+- **退回（第 1 次）**：operator seq 384 将 F015 首轮 acceptance 退回——退回理由：README 链接的使用入口
+  `docs/guides/percent-and-money.md` 未同步 `filterLedger`（guide 仅覆盖 `formatPercent` /
+  `parseMoney` / `formatMoney`），入口不完整/失真；`acceptance_gate` 重录为 `changes_requested`
+  （seq 386，取代 seq 382 对验收状态的声明；seq 383 `completion_gate` 一并作废待重录）。
+- **修复（本 PR）**：`docs/guides/percent-and-money.md` 新增 `filterLedger(entries, options = {}) — 账目过滤`
+  小节（用法示例逐条 node 直跑核验 + 抛错规则 MT1–MT6 / 委托 MT-D + 校验顺序 D7 + 边界注记 + 链接本 doc）+
+  本验收记录；零代码改动（`src/` / `test/` / 计数 65 = 22/36/7 / `status: done` / BACKLOG done 行零触碰）。
+- **重验**：由 acceptor 在隔离环境独立重验后，以 thread `acceptance_gate` / `completion_gate`
+  重录记录为准（本 doc 不预写重验结论）。
+
 ## Risks
 
 - **R1 空串 category 查询合法（钉定声明）**：vacuous query 恒 `[]`（A12 + D5）。

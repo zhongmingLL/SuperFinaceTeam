@@ -1,7 +1,7 @@
 # 百分比与金额工具使用指南
 
 > 本文是 `formatPercent`（[F002](../features/F002-percent-format.md)）与 `parseMoney`（[F003](../features/F003-money-parse.md)）的使用入口：输入 → 输出示例、抛错规则与边界注记。契约基准为两份 feature doc 的钉定向量表；本文全部示例均经 `node` 直跑真实函数核验（Node v24.19.0）。
-> 金额展示 `formatMoney`（[F008](../features/F008-money-format.md)）见下文 `formatMoney` 小节。
+> 金额展示 `formatMoney`（[F008](../features/F008-money-format.md)）见下文 `formatMoney` 小节；账目过滤 `filterLedger`（[F015](../features/F015-ledger-filter.md)）见下文 `filterLedger` 小节。
 
 ## `formatPercent(value, digits = 2)` — 百分比格式化
 
@@ -133,6 +133,71 @@ formatMoney(1e18);                          // "¥1,000,000,000,000,000,000.00" 
 - `symbol` 开关仅 `options.symbol === false` 关闭 ¥；`undefined` / `null` / `0` / `""` / `true` 均保留（`formatMoney(1234.5, { symbol: 0 }) → "¥1,234.50"`）
 - 币种固定为 `¥`；多币种符号 / Intl locale / 括号会计格式 / CLI 均不在本工具范围，需要时另立 feature
 
+## `filterLedger(entries, options = {})` — 账目过滤
+
+`src/ledger-filter.js`：按分类与金额区间过滤账目条目 `[{ category, amount }]`，返回**保序的新数组**（浅拷贝：命中的 entry 为同一对象引用，不修改输入）。钉定契约见 [F015 账目过滤 filterLedger](../features/F015-ledger-filter.md)。
+
+```js
+import { filterLedger } from '../../src/ledger-filter.js';
+
+const entries = [
+  { category: 'b', amount: 1 },
+  { category: 'a', amount: 2 },
+  { category: 'b', amount: 3 },
+];
+
+filterLedger(entries, {});                                // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（无选项 → 全量浅拷贝、新数组）
+filterLedger(entries, { category: 'b' });                 // [{ category: 'b', amount: 1 }, { category: 'b', amount: 3 }]（基本过滤，保序不 re-sort）
+filterLedger(entries, { min: 2 });                        // [{ category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（min 含边界）
+filterLedger(entries, { max: 2 });                        // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }]（max 含边界）
+filterLedger(entries, { min: 2, max: 2 });                // [{ category: 'a', amount: 2 }]（双端含边界，单值区间）
+filterLedger(entries, { category: 'b', min: 2, max: 5 }); // [{ category: 'b', amount: 3 }]（多条件 AND）
+filterLedger(entries, { category: '' });                  // []（空串 category 合法 = 空查询恒 []）
+filterLedger(entries, { category: 'zzz' });               // []（无匹配分类）
+filterLedger(entries, { max: undefined });                // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（显式 undefined 值键 = 条件缺省 → 全量浅拷贝）
+filterLedger(entries, []);                                // [{ category: 'b', amount: 1 }, { category: 'a', amount: 2 }, { category: 'b', amount: 3 }]（数组 options 合法 → 全量浅拷贝）
+filterLedger([{ category: ' a ', amount: 1 }, { category: 'a', amount: 2 }], { category: ' a ' }); // [{ category: ' a ', amount: 1 }]（category 精确匹配、不 trim）
+const subset = filterLedger(entries, { category: 'b' });
+subset === entries;                                       // false（新数组）
+subset[0] === entries[0];                                 // true（浅拷贝：同 entry 引用）
+entries.length;                                           // 3（输入不被修改）
+```
+
+### 抛错规则
+
+错误二分：**entries 校验委托 `summarize` 逐字继承**（`summarize:` 前缀不包装、1-based 索引）；**options 校验失败 → 自产错误**（`filterLedger:` 前缀）。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 说明 |
+|---|---|---|
+| entries 非数组（MT-D1） | `TypeError` | `summarize: entries must be an array, got …`（`got` 取 `typeof`：`got number` / `got object`（`null` 实测）/ `got undefined` / `got string`） |
+| entries[i] 非 object / `null` / 数组（MT-D2） | `TypeError` | `summarize: entries[i] must be a non-null object (not array), got …`（1-based 索引；`null` / 数组实测 `got object`） |
+| entries[i].category 空串 / 非 string（MT-D3） | `TypeError` | `summarize: entries[i].category must be a non-empty string`（1-based 索引） |
+| entries[i].amount 非有限 number（MT-D4） | `TypeError` | `summarize: entries[i].amount must be a finite number`（1-based 索引） |
+| `options` 为 `null` 或非对象（MT1） | `TypeError` | `filterLedger: options must be an object (if provided), got …`（`got` 取 `null` 或 `typeof`：`got null` / `got number` / `got string` / `got boolean` / `got function`；数组按 object 合法；`options` 省略或实参 `undefined` 走默认 `{}`） |
+| `options` 含未知键（MT2） | `RangeError` | `filterLedger: unknown option key(s): …`（未知键按 `Object.keys` 序列出全部，`JSON.stringify` 包裹、`, ` 连接；如 `filterLedger: unknown option key(s): "foo"`；仅允许键 `category` / `min` / `max`） |
+| `options.category` 已定义但非 string（MT3） | `TypeError` | `filterLedger: options.category must be a string` |
+| `options.min` 已定义但非有限 number（MT4） | `TypeError` | `filterLedger: options.min must be a finite number`（消息无 got 后缀） |
+| `options.max` 已定义但非有限 number（MT5） | `TypeError` | `filterLedger: options.max must be a finite number`（消息无 got 后缀） |
+| `options.min > options.max`（MT6） | `RangeError` | `filterLedger: options.min must be <= options.max, got min=…, max=…`（`got` 为 `String()` 形态：如 `got min=3, max=1`、`got min=0.5, max=-0.5`） |
+
+- 校验顺序（D7 七步）：**entries 委托校验（`summarize`）→ options 对象门 → 未知键门 → category 值门 → min 值门 → max 值门 → min > max 门**
+  - `filterLedger(42, null)` → `summarize: entries must be an array, got number`（entries 先于 options 对象门）
+  - `filterLedger(entries, { foo: 1, category: 5 })` → `filterLedger: unknown option key(s): "foo"`（未知键门先于 category 值门）
+  - `filterLedger(entries, { category: 5, min: "x", max: NaN })` → `filterLedger: options.category must be a string`（category 先于 min / max）
+  - `filterLedger(entries, { min: "x", max: NaN })` → `filterLedger: options.min must be a finite number`（min 先于 max）
+  - `filterLedger(entries, { min: Infinity, max: 1 })` → `filterLedger: options.min must be a finite number`（min 值门先于 min > max 门）
+  - `filterLedger(entries, { min: 5, max: -Infinity })` → `filterLedger: options.max must be a finite number`（max 值门先于 min > max 门）
+
+### 边界注记
+
+- 不 trim：`category` 与 entry.category 精确 `===` 匹配（`{ category: ' a ' }` 只命中 `' a '` 条目；纯空白类目 `'  '` 在 `summarize` 合法，可被精确命中）；空串 `""` 合法 = 空查询恒 `[]`
+- 未知键 `RangeError`：按 `Object.keys(options)` 插入序列出全部未知键（`{ z: 1, a: 2, min: 3 }` → `unknown option key(s): "z", "a"`，合法键 `min` 不列出）；**整数样键按 JS 对象枚举规则升序前置**（`{ "2": 1, foo: 1 }` → `"2", "foo"`）；**symbol 键不在 `Object.keys` 枚举内 → 静默忽略**（行为 = 无该键）；数组 options 的索引键为字符串（`[1]` → `unknown option key(s): "0"`）
+- `min` / `max` 必须为有限 number（`"5"` / `NaN` / `±Infinity` / `null` / `true` 均拒绝）；错误消息**无 got 后缀**
+- `min > max` 拒绝（`RangeError`，`got` 为 `String()` 形态）；`min === max` 合法（单值区间）
+- `-0` 按 IEEE 比较：`0 >= -0` 与 `-0 >= -0` 均 `true`（`{ min: -0 }` 保留 `0` 与 `-0` 条目；`{ max: 0 }` 保留 `-0` / `0` 条目）
+- 显式 `undefined` 值键 = 条件缺省（`{ category: undefined }` / `{ min: undefined }` / `{ max: undefined }` → 全量浅拷贝，混合如 `{ min: undefined, max: 2 }` 仅 `max` 生效）；`options` 省略 / `undefined` / `{}` / `[]` 均全量浅拷贝
+- 返回新数组（保序、不 re-sort、浅拷贝同 entry 引用）；entry 额外键被谓词忽略；输入不被修改
+
 ## 配合使用：展示 / 解析闭环
 
 ```js
@@ -149,4 +214,5 @@ formatPercent(cost / revenue);           // "12.50%"
 - [F002：百分比格式化工具 formatPercent](../features/F002-percent-format.md)
 - [F003：金额字符串解析 parseMoney](../features/F003-money-parse.md)
 - [F008：金额格式化 formatMoney](../features/F008-money-format.md)
+- [F015：账目过滤 filterLedger](../features/F015-ledger-filter.md)
 - [README](../../README.md)
