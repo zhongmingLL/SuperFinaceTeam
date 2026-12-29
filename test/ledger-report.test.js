@@ -90,7 +90,7 @@ describe('renderLedgerReport — 接受向量 A1–A18（18 条）逐字', () =>
   });
 });
 
-// ===== TypeError 向量 T1–T7 =====
+// ===== TypeError 向量 T1–T11 =====
 const REJECT_TYPE = [
   ['T1', 'entries 非数组（委托 summarize）', () => renderLedgerReport('x'),
     'summarize: entries must be an array, got string'],
@@ -129,7 +129,7 @@ describe('renderLedgerReport — TypeError 向量 T1–T11（11 条，类型 + �
   }
 });
 
-// ===== RangeError 向量 R1–R3（渲染期委托 formatMoney 逐字） =====
+// ===== RangeError 向量 R1–R4（渲染期委托 formatMoney 逐字） =====
 const REJECT_RANGE = [
   ['R1', 'digits 非法整数 9（空 entries 末行 formatMoney(0) 仍触发）', () => renderLedgerReport([], { digits: 9 }),
     'formatMoney: digits must be an integer between 0 and 6'],
@@ -189,7 +189,7 @@ describe('D4/D5/D6 补充守卫（非钉定向量）', () => {
   });
 });
 
-// ===== 层级 2：CLI 冒烟向量 C1–C7（spawnSync 真进程 = 真实入口 E2E） =====
+// ===== 层级 2：CLI 冒烟向量 C1–C9（spawnSync 真进程 = 真实入口 E2E） =====
 // cliPath 用 import.meta.url 锚定（不依赖 cwd）；tmpdir 隔离文件；stdin 用 spawn input 传。
 const cliPath = fileURLToPath(new URL('../scripts/ledger-report.mjs', import.meta.url));
 const tmpDir = mkdtempSync(join(tmpdir(), 'ledger-report-'));
