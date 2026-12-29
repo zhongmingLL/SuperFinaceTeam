@@ -24,3 +24,4 @@ doc_kind: note
 | F013 | fix/hotfix: parseMoney 超过 MAX_SAFE_INTEGER 静默丢精度 → RangeError 安全整数门 | done | architect | docs/features/F013-hotfix-parse-money-safe-int.md |
 | F014 | 多币种换算 convertCurrency（design_gate 开放问题 → operator 拍板场景） | done | architect | docs/features/F014-currency-convert.md |
 | F015 | 账目过滤 filterLedger（acceptance rework 复测场景） | done | architect | docs/features/F015-ledger-filter.md |
+| F016 | 使用指南补全 F010–F014 新原语使用小节（docs fast lane） | done | architect | docs/features/F016-guide-completion.md |
