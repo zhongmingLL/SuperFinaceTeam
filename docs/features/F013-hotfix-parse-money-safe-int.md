@@ -3,7 +3,7 @@ feature_ids: [F013]
 related_features: [F003, F006, F008]
 topics: [utility, parsing, money, hotfix, behavior]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F013: fix/hotfix — parseMoney 安全整数范围门（方向 operator seq 302 拍板）
@@ -99,8 +99,8 @@ parseMoney: amount exceeds safe integer range in ${JSON.stringify(text)}
 
 | M | 变异 | 预期红灯 |
 |---|---|---|
-| M1 | 删安全整数门 | HR1–HR8 转绿接受 → fail 8 |
-| M2 | 阈值 `>` → `>=` | HA1–HA5 恰 MAX 接受向量红 → fail 5 |
+| M1 | 删安全整数门 | HR1–HR8 + C10 knock-on 转绿接受 → **fail 9**（设计时点估 8，未含 C10 knock-on；以实测为准，见下方实测注记） |
+| M2 | 阈值 `>` → `>=` | HA1–HA6 + C8 恰 MAX 接受向量红 → **fail 7**（设计时点估 5，未含 HA6 解析值恰 MAX 与 C8 knock-on；以实测为准，见下方实测注记） |
 | M3 | 守卫移到符号应用后、只查带符号 `result > MAX`（丢幅值语义） | HR5 / HR6 漏 → fail 2 |
 | M4 | 破坏 F001 sum（`a+b → a-b`） | 既有回归探针红 |
 | M5 | 守卫移到有限防线**之前** | 309 位 Infinity 命中新消息 → 既有 309 位向量消息断言红 → fail 1（D2 顺序守卫） |
@@ -139,26 +139,26 @@ doc 计划以实测为准；红灯数与目标向量不符时如实记录（F008
 
 ## AC
 
-- [ ] AC-1: 本 doc + BACKLOG F013 行随 hotfix 分支（status/勾选 done 留 completion 同步）
-- [ ] AC-2: `src/money.js` 落地 D1 守卫 + HM1 消息逐字；既有校验链与消息零改动
-- [ ] AC-3: `docs/features/F003-money-parse.md` 契约同步：语法第 7 步追加安全整数门 +
+- [x] AC-1: 本 doc + BACKLOG F013 行随 hotfix 分支（status/勾选 done 留 completion 同步）
+- [x] AC-2: `src/money.js` 落地 D1 守卫 + HM1 消息逐字；既有校验链与消息零改动
+- [x] AC-3: `docs/features/F003-money-parse.md` 契约同步：语法第 7 步追加安全整数门 +
        HA/HR 向量并入 + 计数 15→21 / 32→40 + 修订注记（保留历史轨迹）；**计数四处一致**
        （doc 声明 / doc 表 / test 断言 / gate 记录）
-- [ ] AC-4: `test/money.test.js` 追加 HA1–HA6 / HR1–HR8 + M5 顺序守卫断言；`npm test`
+- [x] AC-4: `test/money.test.js` 追加 HA1–HA6 / HR1–HR8 + M5 顺序守卫断言；`npm test`
        全绿含 F001–F012 全回归（**238 pass 基线**（F012 合入后 main 基线；最终通过数以 quality_gate
        实测为准）不回退；F001–F012 全回归含 C8/C10 同步（architect 对表裁决，方案 A，见修订注记））
-- [ ] AC-5: README money 段语法/错误注记同步（含安全整数界与示例）
-- [ ] AC-6: guide `docs/guides/percent-and-money.md` parseMoney 抛错规则表 + 边界注记同步，
+- [x] AC-5: README money 段语法/错误注记同步（含安全整数界与示例）
+- [x] AC-6: guide `docs/guides/percent-and-money.md` parseMoney 抛错规则表 + 边界注记同步，
        新增示例 node 直跑逐字核验（使用入口一致性，F008 rework 教训）
-- [ ] AC-7: hotfix lane 四项：分支/commit/PR title 含 `fix/hotfix`；非作者 review
+- [x] AC-7: hotfix lane 四项：分支/commit/PR title 含 `fix/hotfix`；非作者 review
        （reviewer-agent）；**非作者 merge（coder 不得 self-merge，approved 后交 acceptor 执行）**；
        2 周升级 review 任务已建（keep/tune/rollback，due = merge + 14d）
-- [ ] AC-8: diff 边界恰 **11 文件**（src/money.js、test/money.test.js、F003 doc、本 doc、README、
+- [x] AC-8: diff 边界恰 **11 文件**（src/money.js、test/money.test.js、F003 doc、本 doc、README、
        guide、BACKLOG + `docs/features/F012-ledger-report.md`、`test/ledger-report.test.js`、
        `src/ledger-report.js`（注释）、`scripts/ledger-report.mjs`（注释）；+4 = C8/C10 knock-on 同步
        （architect 对表裁决，方案 A，见修订注记））；治理面 / package.json / 其余 scripts 零改动；
        `src/ledger-report.js` / `scripts/ledger-report.mjs` 仅头注释 C1–C9→C1–C10（零逻辑）；零依赖
-- [ ] AC-9: 三命令 exit=0 ×3 + M1–M5 全部转红留证后还原复绿
+- [x] AC-9: 三命令 exit=0 ×3 + M1–M5 全部转红留证后还原复绿
 
 ## 测试设计
 
