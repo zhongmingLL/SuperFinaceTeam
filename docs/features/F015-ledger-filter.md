@@ -72,7 +72,7 @@ status: in-progress
   T21（min 先于 max）、R6（未知键先于 category 值门）、R7（整数样键枚举序）。
 - **D8 过滤语义**：三条件 AND；条件缺省（`undefined`）即跳过该条件 →
   无 options / `{}` / `undefined` / `[]` → 全量浅拷贝。`min === max` 合法
-  （单值区间，A13）；`-0` 边界按 IEEE（`0 >= -0` / `-0 >= -0` 均 true，A14 钉定）。
+  （单值区间，A8）；`-0` 边界按 IEEE（`0 >= -0` / `-0 >= -0` 均 true，A14 钉定）。
 - **D9 min > max 门**：④⑤⑥ 后判 `options.min > options.max` → RangeError MT6
   （`got` 为 `String()` 形态：小数 / 负数逐字，fresh 实测 `String(-0.5) === "-0.5"`）。
 
@@ -119,7 +119,7 @@ status: in-progress
 | A11 | `filterLedger([], {min:0})` | `[]`（空输入 + 过滤条件） |
 | A12 | `[{category:"a",amount:1}]`；`{category:""}` | `[]`（**空串 = 空查询**，D5 钉定；输入不变） |
 | A13 | amounts `[-10,-3,0]`；`{min:-5,max:-1}` | `[amount -3]`（负数区间） |
-| A14 | ① `[{c:"a",amount:-0},{c:"b",amount:0}]`；`{min:-0}` → 两条全保留（IEEE：`0>=-0`、`-0>=-0`）；② `[{c:"a",amount:-0},{c:"b",amount:0},{c:"c",amount:5}]`；`{max:0}` → `[a,b]`（`max:0` 含边界 + truthy 门判别锚点） |
+| A14 | ① `[{category:"a",amount:-0},{category:"b",amount:0}]`；`{min:-0}` → 两条全保留（IEEE：`0>=-0`、`-0>=-0`）；② `[{category:"a",amount:-0},{category:"b",amount:0},{category:"c",amount:5}]`；`{max:0}` → `[a,b]`（`max:0` 含边界 + truthy 门判别锚点） |
 | A15 | `[{category:"  ",amount:1},{category:"a",amount:2}]`；`{category:"  "}` | `[X[0]]`（纯空白类目 summarize 合法 + 不 trim 双钉定） |
 | A16 | `[{category:"x",amount:-4,extra:true},{category:"y",amount:9}]`；`{min:-5,max:0}` | `[X[0]]`（entry 额外键被谓词忽略） |
 | A17 | `filterLedger(E1, {category:"b",min:2})` 调用后 | E1 deep 快照不变、length 3（输入不被修改专项） |
@@ -241,6 +241,19 @@ Risks R2）；各接受向量内嵌输入不变断言。
 entry（浅拷贝）；不排序 / 分页 / limit / offset；不输出统计（聚合归 summarize）；
 无 i18n collation（UTF-16 原生序不属于本函数语义面——本函数不排序）；不支持自定义
 谓词函数（仅钉定三条件 AND）；`category` 空串不拒绝（D5 / R1）。
+
+## 修订注记（errata）
+
+- **errata 1（对表发现，coder seq 361；architect 裁决采纳方案 a 并落盘）**：A14 原字面
+  输入 `[{c:"a",...},...]` 误用字段名 `c`（无 `category` 字段）——按 D2（entries 校验
+  委托 `summarize` 逐字继承）该输入在进入过滤前即被 entries 门拒绝（fresh 实测：
+  `TypeError: summarize: entries[0].category must be a non-empty string`），与 A14
+  接受向量期望不可兼容。**处置：仅修正字段名 `c` → `category`**（① ② 两处输入共 3 个
+  entry 对象），**语义与期望零变化、计数保持 46 = 18/21/7、M2 / M3 / M12 红名单不变**
+  （fresh 复核：M2 经 A14 ① `-0 > -0 === false` 判别转红；M3 经 `-0<0` / `0<0` 转红；
+  M12 经 ② `max:0` falsy 锚点转红——`min:-0` 与 IEEE 结果恰同不判别，doc M12 行原注记
+  仍成立）。同轮顺手修正 D8 交叉引用笔误：`min === max` 单值区间向量实为 **A8**
+  （`{min:2,max:2}`），非 A13（负数区间 `{min:-5,max:-1}`）。
 
 ## 流程与下一棒
 
