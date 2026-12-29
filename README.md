@@ -100,6 +100,30 @@ formatMoney(-0.001);                    // "-¥0.00"（真负数舍入到零仍�
 - 舍入为 `Number.prototype.toFixed` 原生语义（`1.005 → "¥1.00"`），非十进制精确；幅值直接 `toFixed`（无 ×10^digits 缩放），千分位只作用于整数部分
 - 契约向量见 [docs/features/F008-money-format.md](docs/features/F008-money-format.md)
 
+### `src/currency.js` — 多币种换算
+
+`convertCurrency(amount, options)`：按嵌套汇率表做单跳直连换算，返回 `number`（原始 IEEE-754 乘积，无舍入）。
+
+```js
+import { convertCurrency } from './src/currency.js';
+
+convertCurrency(100, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.9 } } }); // 90
+convertCurrency(-50, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.9 } } }); // -45
+convertCurrency(123.45, { from: 'USD', to: 'USD', rates: {} }); // 123.45（恒等短路，不查表）
+convertCurrency(0.1, { from: 'USD', to: 'JPY', rates: { USD: { JPY: 3 } } }); // 0.30000000000000004
+convertCurrency(7, { from: 'USD', to: 'EUR', rates: { USD: { EUR: 0.5 } } }); // 3.5
+convertCurrency(1, { from: 'USD', to: 'JPY', rates: { USD: { JPY: 149.5 } } }); // 149.5
+```
+
+- `options = { from, to, rates }`；`rates` 为嵌套 map `rates[from][to]`（汇率 number）；严格单跳直连（无自动倒数、无中转），大小写敏感精确匹配
+- own-key 查找：两级均 `Object.hasOwn`，原型链继承键视为缺失（`RangeError`）
+- `from === to` 恒等短路直接返回 `amount`（不读 `rates`，空表合法；但不豁免 amount 类型门/范围门）
+- 校验顺序：amount 类型/有限 → 范围门（`|amount| > Number.MAX_SAFE_INTEGER`）→ options → from/to 类型 → from/to 空串 → 恒等短路 → rates → own-key 查找 → row 形状 → rate 值门 → 乘法 → 乘积范围门
+- 精度门双防线：输入 `|amount| > MAX_SAFE_INTEGER`（9007199254740991）→ `RangeError`；乘积 `result > MAX_SAFE_INTEGER`（含 `Infinity`）→ `RangeError`；恰 MAX / 恰乘积 `== MAX` 仍接受。负侧乘积不在乘积门内（按拍板字面语义返回，见 F014 doc Risks R2）
+- 错误二分：类型/形状错 → `TypeError`（MT1/MT3/MT4/MT6/MT8/MT10）；范围/缺失/内容非法 → `RangeError`（MT2/MT5/MT7/MT9）
+- 无 digits / 无输出选项：原始 IEEE 乘积直接返回（`0.1 × 3 → 0.30000000000000004`）；`-0` 按 IEEE 传播（`-0 × 正 → -0`、`-0 × 负 → +0`）
+- 契约向量见 [docs/features/F014-currency-convert.md](docs/features/F014-currency-convert.md)
+
 ### `src/csv.js` — CSV 行解析
 
 `parseCsvLine(line)`：把单行 CSV 文本解析为字段数组（RFC 4180 严格子集），返回 `string[]`。
@@ -263,7 +287,7 @@ Ledger Report
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
