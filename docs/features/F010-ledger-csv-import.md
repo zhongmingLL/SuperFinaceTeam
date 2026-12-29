@@ -50,8 +50,8 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | A3 | `"a,1\n"` | 1 条（尾随换行 → 尾空段跳过） |
 | A4 | `"a,1\n\nb,2"` | 2 条（中间空行跳过） |
 | A5 | `"\"a,b\",1"` | `[{category:"a,b", amount:1}]`（引号类目 → parseCsvLine 复用） |
-| A6 | `"文具,¥1,234.50"` | amount `1234.5`（parseMoney 复用） |
-| A7 | `"退款,-1,000"` | amount `-1000` |
+| A6 | `"文具,\"¥1,234.50\""` | amount `1234.5`（parseMoney 复用；含千分位逗号的 amount 字段需 CSV 引号包裹） |
+| A7 | `"退款,\"-1,000\""` | amount `-1000`（同上，引号包裹） |
 | A8 | `"x,(2)"` | amount `-2`（括号负数） |
 | A9 | `"x, 5 "` | amount `5`（parseMoney trim；字段内空白由 parseMoney 语义处理） |
 | A10 | `" a ,1"` | `[{category:" a ", amount:1}]`（类目字段保真不 trim） |
@@ -89,6 +89,8 @@ operator seq 210 指定：把多行 CSV 文本解析为账目条目并可直接�
 | R13 | `" "` | RangeError = MT2（line 1, got 1；空行仅指 `=== ""`，纯空白行按 1 列拒绝） |
 
 > **Errata（architect 裁决；coder seq 215 对表发现）**：R7 原钉输入 `"x,\"\""` 为设计期误读——fresh 实测 `parseCsvLine('x,""')` → `["x",""]`，category 非空、amount 为空串走 parseMoney 委托路径（同 R8）；真正的引号空类目输入是 `"\"\",1"`（`parseCsvLine('"",1')` → `["","1"]` → category `""` → MT3 line 1）。期望与计数均不变；M6 红名单仍 R5/R6/R7（`"\"\",1"` 去类目门后 category `""` 被接受 → 转红）。design_gate 记录中的同一误读为不可变历史，以本注记 + 对应 thread 消息为准。
+
+> **Errata 2（coder 对表发现 msg:thread:5b31fd4bd77066ece8aa6da3ad6f7692:1798548346264:ff8d87fe）**：A6/A7 原钉输入在 D1–D9 下不可达——fresh 实测 `parseCsvLine('文具,¥1,234.50') → ["文具","¥1","234.50"]`（len=3 → MT2），`parseCsvLine('退款,-1,000') → ["退款","-1","000"]`（len=3 → MT2）；含千分位逗号的 amount 字段按 CSV 语法必须引号包裹：`文具,"¥1,234.50"` → `["文具","¥1,234.50"]` → `parseMoney → 1234.5`；`退款,"-1,000"` → `["退款","-1,000"]` → `parseMoney → -1000`。修订后期望与计数均不变（13/3/16），M7（parseMoney→Number()）仍转红（`Number('¥1,234.50')=NaN` / `Number('-1,000')=NaN`）。
 
 计数：接受 **13**（A1–A13）+ summarize **3**（S1–S3）+ 拒绝 **16**（T×3 + R×13）= **32** 向量。doc 声明 / doc 表 / test 断言数 / gate 记录**四处一致**（F004 P2#1 教训）。
 
