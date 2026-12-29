@@ -92,9 +92,11 @@ timeout / claim 丢失 / 滞留 / nudge。
 | formatPercent（share 路径） | `formatPercent: value must be a finite number, got NaN` 等（F002/F006 契约） |
 | parseLedgerCsv（仅 CLI 侧） | `parseLedgerCsv: line ${n} expects exactly 2 columns (category,amount), got ${k}` 等（F010 契约） |
 
-## 向量表（42 条 = 函数级 33 + CLI 9；四处一致：doc 声明 / doc 表 / test count-lock / gate 记录）
+## 向量表（43 条 = 函数级 33 + CLI 10；四处一致：doc 声明 / doc 表 / test count-lock / gate 记录）
 
-**复审修订（review round @ `a95e2fe` changes_requested，5×P2 契约守卫缺口；实现行为全部正确、零逻辑改动）**：新增 T8–T11（options 原始类型 string / function / boolean + options 先于渲染期委托顺序）、R4（`{digits:null}` 不静默默认 2，交 formatMoney 校验）、C8（CLI renderLedgerReport 抛错路径 MT4）、C9（三参 usage）；计数 35 → **42**（18/11/4/9）；新增守卫变异 M12–M16。全部新向量期望值 fresh 实测。
+**复审修订（review round @ `a95e2fe` changes_requested，5×P2 契约守卫缺口；实现行为全部正确、零逻辑改动）**：新增 T8–T11（options 原始类型 string / function / boolean + options 先于渲染期委托顺序）、R4（`{digits:null}` 不静默默认 2，交 formatMoney 校验）、C8（CLI renderLedgerReport 抛错路径 MT4）、C9（三参 usage）；计数 35 → **42**（18/11/4/9）；新增守卫变异 M12–M16。全部新向量期望值 fresh 实测。（F013 knock-on 后现计数为 **43** = 18/11/4/10，见下段 F013 修订；本段保留复审修订时点计数 42。）
+
+**F013 knock-on 修订（architect 对表裁决，方案 A）**：F013 安全整数范围门合入后，`parseMoney` 对 `> Number.MAX_SAFE_INTEGER` 的金额抛 `RangeError`（HM1）；原 C8 夹具 `a,10000000000000000000\n` 经 CLI 在 **parse 期**即被拒绝（HM1），与 F013 AC-4/AC-8 冲突（coder 对表发现）→ architect 裁决方案 A → coder 落地：① **C8 输入替换**为 1111 行 `c0..c1110,9007199254740991`（每行 ≤ MAX_SAFE_INTEGER，合计原生浮点累加 `String(total) = "10006998372017240000"` ≥ 1e19）——CLI 路径下渲染期 `formatMoney` MT4 唯一可达形态 = total 溢出，C8 仍钉「渲染期错误经 D7 MT4 内嵌 + exit 1」，**M12 红名单仍为 C8**（render 移出 try → 未捕获栈 ≠ MT4 转红；C10 位于 parse 期 try 内，不受 M12 影响）；② **新增 C10**（`a,10000000000000000000\n` → parse 期 HM1 逐字内嵌 MT4，exit 1 / stdout 空）——函数级 R3（formatMoney 范围门）与 total 溢出路径保留为活契约；③ 计数 42 → **43**（18/11/4 + C10 = 10 CLI）。architect 侧 fresh 复验（Node v24.19.0）：新 C8 → exit 1 / stdout 0 字节 / stderr `ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10006998372017240000`；C10 → exit 1 / stdout 0 字节 / stderr `ledger-report: parseMoney: amount exceeds safe integer range in "10000000000000000000"`；同 C10 输入 @ main 5e2d287（pre-F013）为渲染期 MT4 `formatMoney: ... got 10000000000000000000`——stderr 变化纯由 F013 守卫引入，属 design_gate 已声明的守卫意图内行为变化。
 
 ### 接受向量 A1–A18（期望逐字，含 `\n`；fresh 实测依据见括注）
 
@@ -119,7 +121,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 | A17 | 原型污染安全（复用守卫） | `[{category:"__proto__",amount:5}]` / 默认 | `"Ledger Report\n  __proto__: ¥5.00\n  Total: ¥5.00\n"`（实测 own 键） |
 | A18 | 大数定点（< 1e19 不触发守卫） | `[{category:"a",amount:9.99e18}]` / 默认 | `"Ledger Report\n  a: ¥9,990,000,000,000,000,000.00\n  Total: ¥9,990,000,000,000,000,000.00\n"`（fm 实测） |
 
-> **Errata 1（coder 对表发现 D4 × A11 不一致，architect 裁决采纳方案 a：输入不变、修正期望）**：A11 原期望 `-25.00%` / `75.00%` 为设计期算术笔误——按 total=4 的份额（-1/4、3/4）计算，与同行 `Total: ¥2.00` 自相矛盾，且 `-25% + 75% = 50% ≠ 100%`（完整报表 total≠0 时各分类占比之和必为 1，数学上排除任何输入可满足原值）。fresh 实测（Node v24.19.0 @ main 4e83078 真实函数）：`summarize(输入) → {byCategory:{a:-1,b:3},total:2}`；按 D4 `share = byCategory[category] / total` → `-1/2 = -0.5`、`3/2 = 1.5`；`formatPercent(-0.5, 2) = "-50.00%"`、`formatPercent(1.5, 2) = "150.00%"`；修正后占比和 = 1。输入、计数（仍 18/7/3 + C7 = 35）与 M1–M11 红名单均不变（M6 仍含 A11；M7 列出的最低红名单 A7/A8/A10 仍成立）；A7（total=4 → 25%/75%）内部自洽不受影响。注：上述为 errata 1 时点计数；复审修订后现计数为 **18/11/4 + C9 = 42**、M1–M16（见上文复审修订）。
+> **Errata 1（coder 对表发现 D4 × A11 不一致，architect 裁决采纳方案 a：输入不变、修正期望）**：A11 原期望 `-25.00%` / `75.00%` 为设计期算术笔误——按 total=4 的份额（-1/4、3/4）计算，与同行 `Total: ¥2.00` 自相矛盾，且 `-25% + 75% = 50% ≠ 100%`（完整报表 total≠0 时各分类占比之和必为 1，数学上排除任何输入可满足原值）。fresh 实测（Node v24.19.0 @ main 4e83078 真实函数）：`summarize(输入) → {byCategory:{a:-1,b:3},total:2}`；按 D4 `share = byCategory[category] / total` → `-1/2 = -0.5`、`3/2 = 1.5`；`formatPercent(-0.5, 2) = "-50.00%"`、`formatPercent(1.5, 2) = "150.00%"`；修正后占比和 = 1。输入、计数（仍 18/7/3 + C7 = 35）与 M1–M11 红名单均不变（M6 仍含 A11；M7 列出的最低红名单 A7/A8/A10 仍成立）；A7（total=4 → 25%/75%）内部自洽不受影响。注：上述为 errata 1 时点计数；复审修订后为 **18/11/4 + C9 = 42**、M1–M16（见上文复审修订）；F013 knock-on 后现计数为 **18/11/4 + C10 = 43**（见上文 F013 knock-on 修订）。
 
 ### TypeError 向量 T1–T11
 
@@ -146,7 +148,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 | R3 | amount ≥ 1e19 渲染期守卫 | `renderLedgerReport([{category:"a",amount:1e19}])` | RangeError `formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000` |
 | R4 | digits: null 不静默默认 2（`!== undefined` 守卫） | `renderLedgerReport([], {digits:null})` | RangeError `formatMoney: digits must be an integer between 0 and 6` |
 
-### CLI 冒烟向量 C1–C9（spawnSync 真进程；file 指 tmpdir 隔离文件）
+### CLI 冒烟向量 C1–C10（spawnSync 真进程；file 指 tmpdir 隔离文件）
 
 | ID | 场景 | 输入 | 期望（stdout/stderr 逐字节） |
 |----|------|------|------------------------------|
@@ -157,8 +159,9 @@ timeout / claim 丢失 / 滞留 / nudge。
 | C5 | CSV 非法（委托消息内嵌 MT4） | file 内容 `a\n` | exit 1；stderr `"ledger-report: parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 1\n"` |
 | C6 | 文件不存在（MT3） | argv=[`/nonexistent/f012-nope.csv`] | exit 1；stderr 匹配 `/^ledger-report: cannot read input: .+\n$/` |
 | C7 | 多参 usage（MT2） | argv=[`a.csv`,`b.csv`] | exit 2；stderr `"usage: node scripts/ledger-report.mjs [file.csv]\n"` |
-| C8 | renderLedgerReport 抛错（D7 渲染期失败 MT4） | file 内容 `a,10000000000000000000\n` | exit 1；stdout `""`；stderr `"ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000\n"` |
+| C8 | renderLedgerReport 抛错（D7 渲染期失败 MT4；total 溢出路径，F013 knock-on 输入替换） | file 内容 = 1111 行 `c0..c1110,9007199254740991\n`（每行 ≤ MAX_SAFE_INTEGER；合计原生浮点累加 `String(total) = "10006998372017240000"` ≥ 1e19） | exit 1；stdout `""`；stderr `"ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10006998372017240000\n"` |
 | C9 | 三参 usage（>1 参非仅 2 参） | argv=[`a.csv`,`b.csv`,`c.csv`] | exit 2；stderr `"usage: node scripts/ledger-report.mjs [file.csv]\n"` |
+| C10 | parse 期拒绝（F013 HM1 经 CLI 逐字内嵌 MT4，F013 knock-on 新增） | file 内容 `a,10000000000000000000\n` | exit 1；stdout `""`；stderr `ledger-report: parseMoney: amount exceeds safe integer range in "10000000000000000000"\n` |
 
 ## Mutation 计划 M1–M16（全部必须独立转红后还原复绿，最终树 pristine）
 
@@ -176,7 +179,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 | M9 | symbol:false 不透传（恒加 ¥） | A6 / A12 |
 | M10 | digits 不透传（恒默认 2） | A5 / A12 |
 | M11 | CLI usage exit 2→1 | C7 |
-| M12 | CLI try 仅包 parseLedgerCsv、renderLedgerReport 移出 try（复审 P2#1 守卫） | C8（未捕获栈 ≠ MT4） |
+| M12 | CLI try 仅包 parseLedgerCsv、renderLedgerReport 移出 try（复审 P2#1 守卫） | C8（未捕获栈 ≠ MT4；C10 位于 parse 期 try 内不受该变异影响——F013 knock-on 后 M12 红名单仍为 C8） |
 | M13 | CLI `args.length > 1` → `=== 2`（复审 P2#2 守卫） | C9（3 参落入 stdin 分支 exit 0） |
 | M14 | options 原始类型门收窄为 `null \| number`（复审 P2#3 守卫） | T8 / T9 / T10 |
 | M15 | options 门后置到渲染之后（opts 归一化先渲染，复审 P2#4 守卫） | T11（抛 formatMoney RangeError 而非 MT1 got null） |
@@ -195,7 +198,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 - [x] AC-3 T1–T11 + R1–R4 类型 + 消息逐字（summarize/formatMoney 委托逐字 + 自产 MT1 + T7/T11 顺序 + options 原始类型类）
 - [x] AC-4 shares 语义（A7–A12 / A15 / A16）+ M6/M7/M8 守卫转红
 - [x] AC-5 options 透传（A5/A6/A12）+ M9/M10/M16 守卫 + R1/R2/R4 digits 委托校验（空 entries 仍触发；digits:null 不静默）
-- [x] AC-6 CLI C1–C9 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2；含 render 抛错 MT4 与三参 usage）
+- [x] AC-6 CLI C1–C10 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2；含 render 抛错 MT4（C8 total 溢出路径）、三参 usage（C9）与 parse 期 F013 HM1 传播（C10））
 - [x] AC-7 `npm test` 全绿含 F001–F011 全回归（188 既有 + 新增）
 - [x] AC-8 README ledger-report 模块段 + 示例 node 直跑逐字一致 + CLI 命令说明
 - [x] AC-9 diff 边界恰 6 文件：BACKLOG.md / README.md / docs/features/F012-ledger-report.md / src/ledger-report.js / scripts/ledger-report.mjs / test/ledger-report.test.js；零依赖；治理面（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts 既有文件）零改动
@@ -205,7 +208,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 
 - **层级 1 unit**（node:test）：A1–A18 / T1–T11 / R1–R4 逐字断言 + count-lock（18+11+4=33）。
 - **层级 2 CLI 集成 = 本 feature 真实入口 E2E**：spawnSync 真进程跑 `scripts/ledger-report.mjs`
-  （C1–C9），`import.meta.url` 锚定脚本路径，tmpdir 隔离文件数据，stdin 用 spawn `input` 传；
+  （C1–C10），`import.meta.url` 锚定脚本路径，tmpdir 隔离文件数据，stdin 用 spawn `input` 传；
   前端无（纯 Node CLI，无浏览器面）。
 - **层级 3 文档验证**：README 示例 node 直跑逐字比对。
 - **环境**：本机 Node v24 零依赖；隔离 tmpdir 数据；不触碰生产数据 / runtime 端口与 data。
@@ -213,7 +216,7 @@ timeout / claim 丢失 / 滞留 / nudge。
   或 M1–M16 任一不转红 → changes_requested；review 回路条款：任何向量不符或边界漏洞 →
   changes_requested。
 - **AC 覆盖映射**：AC-2←A 组；AC-3←T/R 组；AC-4←A7–A12/A15/A16+M6–M8；AC-5←A5/A6/A12+M9/M10/M16+R1/R2/R4；
-  AC-6←C1–C9（E2E）+M12/M13；AC-8←README 直跑；其余←三命令+mutation+diff 检查。
+  AC-6←C1–C10（E2E）+M12/M13；AC-8←README 直跑；其余←三命令+mutation+diff 检查。
 
 ## Risks
 
@@ -247,3 +250,4 @@ share 小数位配置 / CSV 写出。
   errata 1（A11 对表发现 → architect 裁决 @ `69044fe`）processing ~2.5min；push 遇网络抖动重试后成功；
   全程无 timeout / claim 丢失 / queued 滞留。review 回路真实触发 1 轮：changes_requested @ `a95e2fe`
   （5×P2 契约守卫缺口）→ 修复 `a93ec62`（T8–T11 / R4 / C8–C9，计数 35→42）→ 复审 approved。
+- F013 knock-on（hotfix，architect 对表裁决方案 A）：C8 输入替换（total 溢出路径，got `10006998372017240000`）+ 新增 C10（F013 HM1 经 CLI parse 期 MT4 传播）；计数 42→43（18/11/4/10）；M12 红名单仍 C8（详见向量表 F013 knock-on 修订）。

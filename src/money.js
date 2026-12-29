@@ -3,8 +3,8 @@
  * 契约（docs/features/F003-money-parse.md 钉定向量表）：
  *   类型门 → trim（内部空白拒绝）→ 括号负数 → 前缀（币种≤1 + 正负号≤1，顺序不限）
  *   → 整数（纯数字或严格千分位 \d{1,3}(,\d{3})+）→ 小数（≥1 位，原样保留不舍入）
- *   → Number 转换 → 有限防线。
- * 错误二分（Q4）：非字符串 TypeError；其余一切校验失败（含溢出）RangeError。
+ *   → Number 转换 → 有限防线 → 安全整数门（F013：非负幅值 > MAX_SAFE_INTEGER → RangeError）。
+ * 错误二分（Q4）：非字符串 TypeError；其余一切校验失败（含溢出 / 超安全整数范围）RangeError。
  */
 export function parseMoney(text) {
   if (typeof text !== 'string') {
@@ -73,6 +73,12 @@ export function parseMoney(text) {
   const value = Number(plain);
   if (!Number.isFinite(value)) {
     throw new RangeError(`parseMoney: number overflow in ${JSON.stringify(text)}`);
+  }
+  // F013 安全整数门（D1）：有限防线之后、符号应用之前——value 为剥离符号/逗号后的
+  // 非负幅值，覆盖正负两侧（负号在 return 时才应用）；> MAX_SAFE_INTEGER 拒绝，
+  // 避免 Number() 静默舍入成另一个数与输入不符（消息 HM1）。
+  if (value > Number.MAX_SAFE_INTEGER) {
+    throw new RangeError(`parseMoney: amount exceeds safe integer range in ${JSON.stringify(text)}`);
   }
   return negative || sign === -1 ? -value : value;
 }

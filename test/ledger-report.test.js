@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { renderLedgerReport } from '../src/ledger-report.js';
 
 // 钉定契约向量表（docs/features/F012-ledger-report.md @ 8c2238b + errata 1 @ 69044fe
-// + 复审修订（review round @ a95e2fe changes_requested 的 5×P2 守卫缺口））——唯一对表基准。
+// + 复审修订（review round @ a95e2fe changes_requested 的 5×P2 守卫缺口）
+// + F013 knock-on（architect 对表裁决方案 A：C8 total 溢出夹具 + C10 HM1 CLI 传播））——唯一对表基准。
 // 接受 A1–A18（18）+ TypeError T1–T11（11）+ RangeError R1–R4（4）= 33 函数级
-// + CLI 冒烟 C1–C9（9，spawnSync 真进程）= 42 向量，逐字断言（期望含 \n）。
+// + CLI 冒烟 C1–C10（10，spawnSync 真进程）= 43 向量，逐字断言（期望含 \n）。
 // 自产错误消息 = MT1–MT4 逐字；委托错误（summarize / formatMoney / formatPercent /
 // parseLedgerCsv）逐字传播，不包装。
 
@@ -154,7 +155,7 @@ describe('renderLedgerReport — RangeError 向量 R1–R4（4 条，委托 form
   }
 });
 
-// ===== 非钉定向量补充守卫（D4/D5/D6 语义细节，不计入 42 向量计数） =====
+// ===== 非钉定向量补充守卫（D4/D5/D6 语义细节，不计入 43 向量计数） =====
 describe('D4/D5/D6 补充守卫（非钉定向量）', () => {
   it('D4 shares 仅 === true 启用：{shares:1} / {shares:"true"} 不追加占比', () => {
     const expected = 'Ledger Report\n  a: ¥1.00\n  b: ¥2.00\n  Total: ¥3.00\n';
@@ -189,7 +190,7 @@ describe('D4/D5/D6 补充守卫（非钉定向量）', () => {
   });
 });
 
-// ===== 层级 2：CLI 冒烟向量 C1–C9（spawnSync 真进程 = 真实入口 E2E） =====
+// ===== 层级 2：CLI 冒烟向量 C1–C10（spawnSync 真进程 = 真实入口 E2E） =====
 // cliPath 用 import.meta.url 锚定（不依赖 cwd）；tmpdir 隔离文件；stdin 用 spawn input 传。
 const cliPath = fileURLToPath(new URL('../scripts/ledger-report.mjs', import.meta.url));
 const tmpDir = mkdtempSync(join(tmpdir(), 'ledger-report-'));
@@ -260,14 +261,20 @@ const CLI_TESTS = [
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, USAGE);
   }],
-  ['C8: renderLedgerReport 抛错（D7 渲染期失败 MT4）→ exit 1', () => {
-    const file = writeFixture('a,10000000000000000000\n');
+  // F013 knock-on（architect 对表裁决方案 A）：单 amount > MAX_SAFE_INTEGER 经 CLI 在 parse 期
+  // 即被 F013 守卫拒绝（见 C10）；渲染期 formatMoney(amount>=1e19) 在 CLI 路径唯一可达形态 =
+  // total 溢出（每行 ≤ MAX、合计 ≥ 1e19）。1111 行恰 MAX_SAFE_INTEGER，原生浮点累加得
+  // String(total) = "10006998372017240000"（fresh 实测）。
+  ['C8: renderLedgerReport 抛错（D7 渲染期失败 MT4；total 溢出路径）→ exit 1', () => {
+    const lines = [];
+    for (let i = 0; i < 1111; i += 1) lines.push(`c${i},9007199254740991`);
+    const file = writeFixture(`${lines.join('\n')}\n`);
     const result = runCli([file]);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
     assert.equal(
       result.stderr,
-      'ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000\n',
+      'ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10006998372017240000\n',
     );
   }],
   ['C9: 三参 usage（>1 参非仅 2 参）→ exit 2 + usage 单行 stderr', () => {
@@ -276,20 +283,32 @@ const CLI_TESTS = [
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, USAGE);
   }],
+  // F013 knock-on（architect 对表裁决方案 A）：F013 安全整数范围门经 CLI 的 parse 期传播；
+  // 委托消息逐字内嵌 MT4（D7），exit 1 / stdout 空。
+  ['C10: parse 期拒绝（F013 HM1 经 CLI 逐字内嵌 MT4）→ exit 1', () => {
+    const file = writeFixture('a,10000000000000000000\n');
+    const result = runCli([file]);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(
+      result.stderr,
+      'ledger-report: parseMoney: amount exceeds safe integer range in "10000000000000000000"\n',
+    );
+  }],
 ];
 
-describe('scripts/ledger-report.mjs — CLI 冒烟向量 C1–C9（9 条，spawnSync 真进程）', () => {
+describe('scripts/ledger-report.mjs — CLI 冒烟向量 C1–C10（10 条，spawnSync 真进程）', () => {
   for (const [name, fn] of CLI_TESTS) it(name, fn);
 });
 
-// ===== 计数锁：18 + 11 + 4 = 33 函数级 + 9 CLI = 42 =====
+// ===== 计数锁：18 + 11 + 4 = 33 函数级 + 10 CLI = 43 =====
 describe('钉定向量计数四处一致（F004 P2#1 / F007 教训）', () => {
-  it('接受 18 / TypeError 11 / RangeError 4 / CLI 9 = 42', () => {
+  it('接受 18 / TypeError 11 / RangeError 4 / CLI 10 = 43', () => {
     assert.equal(ACCEPT.length, 18);
     assert.equal(REJECT_TYPE.length, 11);
     assert.equal(REJECT_RANGE.length, 4);
-    assert.equal(CLI_TESTS.length, 9);
+    assert.equal(CLI_TESTS.length, 10);
     assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length, 33);
-    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length + CLI_TESTS.length, 42);
+    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length + CLI_TESTS.length, 43);
   });
 });
