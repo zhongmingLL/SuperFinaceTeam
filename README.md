@@ -38,6 +38,27 @@ formatPercent(0.01005);       // "1.00%"（经典 1.005 陷阱，向下截断）
 - 范围守卫（F006 hotfix）：`|value| ≥ 1e19`（即缩放后 `≥ 1e21`，如 `1e19` / `1e20` / `1e21` / `-1e19`）→ `RangeError`，不再返回指数形式；阈值下（如 `formatPercent(9.99e18)` → `"999000000000000000000.00%"`）仍为固定小数。校验顺序：类型/有限 → 范围 → digits
 - 舍入为 `Number.prototype.toFixed` 原生语义（IEEE-754 双精度），非十进制精确四舍五入；契约向量见 [docs/features/F002-percent-format.md](docs/features/F002-percent-format.md)
 
+### `src/percent-parse.js` — 百分比解析
+
+`parsePercent(text)`：把百分比文本解析为比例数（`formatPercent` 的逆操作），返回 `number`。
+
+```js
+import { parsePercent } from './src/percent-parse.js';
+
+parsePercent('12.34%');   // 0.1234
+parsePercent('-12.34%');  // -0.1234
+parsePercent('+12.34%');  // 0.1234
+parsePercent('(3.5%)');   // -0.035（括号负数，与 +/- 互斥）
+parsePercent(' 12.34% '); // 0.1234（首尾 trim，内部空白拒绝）
+parsePercent('-0%');      // -0（负零原生保留）
+parsePercent('12.345%');  // 0.12345（IEEE-754 原生，无舍入）
+```
+
+- 语法：类型门 → trim → 空串门 → 内部空白门 → 括号负数 `(...)`（与 `+`/`-` 互斥）→ 可选 `+`/`-` → 必须以 `%` 结尾 → 数字部分 `/^\d+(\.\d+)?$/`（≥1 位整数 + 可选小数；不接受千分位逗号 / 指数 / 全角数字）→ `Number(num) / 100` → 有限防线 → 负号 / 括号取负
+- 错误二分：非字符串 → `TypeError`；内容非法（空串 / 内部空白 / 括号不合法 / 缺 `%` / 数字格式非法 / 溢出）→ `RangeError`
+- 与 `formatPercent` 互逆仅在「百分数字符串小数位 ≤2」内保证（`"12.345%"` → `0.12345` → `formatPercent` → `"12.35%"`，原生舍入上偏，非缺陷）；解析层不做展示层范围守卫（可返回 `|value| ≥ 1e19` 的有限值，此时 `formatPercent` 会 throw，F006）
+- 契约向量见 [docs/features/F011-percent-parse.md](docs/features/F011-percent-parse.md)
+
 ### `src/money.js` — 金额字符串解析
 
 `parseMoney(text)`：把常见金额文本解析为数值（单位元），返回 `number`。
@@ -180,7 +201,7 @@ node scripts/ledger-cli.mjs data.json
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
