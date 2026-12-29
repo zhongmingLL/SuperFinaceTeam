@@ -1,8 +1,8 @@
 /**
  * F012: 账目报表渲染 —— renderLedgerReport(entries, options = {})。
- * 契约基准（docs/features/F012-ledger-report.md）：D1–D9 + 消息 MT1–MT4
- * + 接受向量 A1–A18 / TypeError T1–T7 / RangeError R1–R3（函数级 28）
- * + CLI 冒烟 C1–C7（见 scripts/ledger-report.mjs）。
+ * 契约基准（docs/features/F012-ledger-report.md @ 8c2238b + errata 1 @ 69044fe + 复审修订）：
+ * D1–D9 + 消息 MT1–MT4 + 接受向量 A1–A18 / TypeError T1–T11 / RangeError R1–R4（函数级 33）
+ * + CLI 冒烟 C1–C9（见 scripts/ledger-report.mjs）。
  *
  * 复用既有原语（不重写聚合 / 格式化逻辑）：
  *   - F007 summarize：entries 校验 / UTF-16 键序 / 输入序累加 / 原型污染安全

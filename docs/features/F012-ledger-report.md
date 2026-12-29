@@ -90,7 +90,9 @@ timeout / claim 丢失 / 滞留 / nudge。
 | formatPercent（share 路径） | `formatPercent: value must be a finite number, got NaN` 等（F002/F006 契约） |
 | parseLedgerCsv（仅 CLI 侧） | `parseLedgerCsv: line ${n} expects exactly 2 columns (category,amount), got ${k}` 等（F010 契约） |
 
-## 向量表（35 条 = 函数级 28 + CLI 7；四处一致：doc 声明 / doc 表 / test count-lock / gate 记录）
+## 向量表（42 条 = 函数级 33 + CLI 9；四处一致：doc 声明 / doc 表 / test count-lock / gate 记录）
+
+**复审修订（review round @ `a95e2fe` changes_requested，5×P2 契约守卫缺口；实现行为全部正确、零逻辑改动）**：新增 T8–T11（options 原始类型 string / function / boolean + options 先于渲染期委托顺序）、R4（`{digits:null}` 不静默默认 2，交 formatMoney 校验）、C8（CLI renderLedgerReport 抛错路径 MT4）、C9（三参 usage）；计数 35 → **42**（18/11/4/9）；新增守卫变异 M12–M16。全部新向量期望值 fresh 实测。
 
 ### 接受向量 A1–A18（期望逐字，含 `\n`；fresh 实测依据见括注）
 
@@ -117,7 +119,7 @@ timeout / claim 丢失 / 滞留 / nudge。
 
 > **Errata 1（coder 对表发现 D4 × A11 不一致，architect 裁决采纳方案 a：输入不变、修正期望）**：A11 原期望 `-25.00%` / `75.00%` 为设计期算术笔误——按 total=4 的份额（-1/4、3/4）计算，与同行 `Total: ¥2.00` 自相矛盾，且 `-25% + 75% = 50% ≠ 100%`（完整报表 total≠0 时各分类占比之和必为 1，数学上排除任何输入可满足原值）。fresh 实测（Node v24.19.0 @ main 4e83078 真实函数）：`summarize(输入) → {byCategory:{a:-1,b:3},total:2}`；按 D4 `share = byCategory[category] / total` → `-1/2 = -0.5`、`3/2 = 1.5`；`formatPercent(-0.5, 2) = "-50.00%"`、`formatPercent(1.5, 2) = "150.00%"`；修正后占比和 = 1。输入、计数（仍 18/7/3 + C7 = 35）与 M1–M11 红名单均不变（M6 仍含 A11；M7 列出的最低红名单 A7/A8/A10 仍成立）；A7（total=4 → 25%/75%）内部自洽不受影响。
 
-### TypeError 向量 T1–T7
+### TypeError 向量 T1–T11
 
 | ID | 说明 | 输入 | 期望 |
 |----|------|------|------|
@@ -128,16 +130,21 @@ timeout / claim 丢失 / 滞留 / nudge。
 | T5 | options null（自产 MT1） | `renderLedgerReport([], null)` | TypeError `renderLedgerReport: options must be an object (if provided), got null` |
 | T6 | options number（自产 MT1） | `renderLedgerReport([], 42)` | TypeError `renderLedgerReport: options must be an object (if provided), got number` |
 | T7 | 校验顺序：entries 先于 options | `renderLedgerReport("x", null)` | TypeError `summarize: entries must be an array, got string`（**非** MT1） |
+| T8 | options string（自产 MT1，原始类型门） | `renderLedgerReport([], "x")` | TypeError `renderLedgerReport: options must be an object (if provided), got string` |
+| T9 | options function（自产 MT1，原始类型门） | `renderLedgerReport([], () => {})` | TypeError `renderLedgerReport: options must be an object (if provided), got function` |
+| T10 | options boolean（自产 MT1，原始类型门） | `renderLedgerReport([], true)` | TypeError `renderLedgerReport: options must be an object (if provided), got boolean` |
+| T11 | 校验顺序：options 先于渲染期委托 | `renderLedgerReport([{category:"a",amount:1e19}], null)` | TypeError `renderLedgerReport: options must be an object (if provided), got null`（**非** formatMoney RangeError） |
 
-### RangeError 向量 R1–R3（渲染期委托逐字）
+### RangeError 向量 R1–R4（渲染期委托逐字）
 
 | ID | 说明 | 输入 | 期望 |
 |----|------|------|------|
 | R1 | digits 非法整数 9（末行 formatMoney(0) 触发） | `renderLedgerReport([], {digits:9})` | RangeError `formatMoney: digits must be an integer between 0 and 6` |
 | R2 | digits 非整数 2.5 | `renderLedgerReport([], {digits:2.5})` | RangeError `formatMoney: digits must be an integer between 0 and 6`（消息无 got，与 F008 逐字一致） |
 | R3 | amount ≥ 1e19 渲染期守卫 | `renderLedgerReport([{category:"a",amount:1e19}])` | RangeError `formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000` |
+| R4 | digits: null 不静默默认 2（`!== undefined` 守卫） | `renderLedgerReport([], {digits:null})` | RangeError `formatMoney: digits must be an integer between 0 and 6` |
 
-### CLI 冒烟向量 C1–C7（spawnSync 真进程；file 指 tmpdir 隔离文件）
+### CLI 冒烟向量 C1–C9（spawnSync 真进程；file 指 tmpdir 隔离文件）
 
 | ID | 场景 | 输入 | 期望（stdout/stderr 逐字节） |
 |----|------|------|------------------------------|
@@ -148,8 +155,10 @@ timeout / claim 丢失 / 滞留 / nudge。
 | C5 | CSV 非法（委托消息内嵌 MT4） | file 内容 `a\n` | exit 1；stderr `"ledger-report: parseLedgerCsv: line 1 expects exactly 2 columns (category,amount), got 1\n"` |
 | C6 | 文件不存在（MT3） | argv=[`/nonexistent/f012-nope.csv`] | exit 1；stderr 匹配 `/^ledger-report: cannot read input: .+\n$/` |
 | C7 | 多参 usage（MT2） | argv=[`a.csv`,`b.csv`] | exit 2；stderr `"usage: node scripts/ledger-report.mjs [file.csv]\n"` |
+| C8 | renderLedgerReport 抛错（D7 渲染期失败 MT4） | file 内容 `a,10000000000000000000\n` | exit 1；stdout `""`；stderr `"ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000\n"` |
+| C9 | 三参 usage（>1 参非仅 2 参） | argv=[`a.csv`,`b.csv`,`c.csv`] | exit 2；stderr `"usage: node scripts/ledger-report.mjs [file.csv]\n"` |
 
-## Mutation 计划 M1–M11（全部必须独立转红后还原复绿，最终树 pristine）
+## Mutation 计划 M1–M16（全部必须独立转红后还原复绿，最终树 pristine）
 
 | M | 变异 | 预期转红 |
 |---|------|----------|
@@ -164,33 +173,38 @@ timeout / claim 丢失 / 滞留 / nudge。
 | M9 | symbol:false 不透传（恒加 ¥） | A6 / A12 |
 | M10 | digits 不透传（恒默认 2） | A5 / A12 |
 | M11 | CLI usage exit 2→1 | C7 |
+| M12 | CLI try 仅包 parseLedgerCsv、renderLedgerReport 移出 try（复审 P2#1 守卫） | C8（未捕获栈 ≠ MT4） |
+| M13 | CLI `args.length > 1` → `=== 2`（复审 P2#2 守卫） | C9（3 参落入 stdin 分支 exit 0） |
+| M14 | options 原始类型门收窄为 `null \| number`（复审 P2#3 守卫） | T8 / T9 / T10 |
+| M15 | options 门后置到渲染之后（opts 归一化先渲染，复审 P2#4 守卫） | T11（抛 formatMoney RangeError 而非 MT1 got null） |
+| M16 | `options.digits !== undefined` → `options.digits != null`（复审 P2#5 守卫） | R4（digits:null 静默默认 2） |
 
 ## AC×10
 
 - [ ] AC-1 F012 doc + BACKLOG 行随分支（status in-progress；done/勾选留 completion 真相同步）
 - [ ] AC-2 接受向量 A1–A18 逐字（含 -0/污染/整数样键序/大数定点）
-- [ ] AC-3 T1–T7 + R1–R3 类型 + 消息逐字（summarize/formatMoney 委托逐字 + 自产 MT1 + T7 顺序）
+- [ ] AC-3 T1–T11 + R1–R4 类型 + 消息逐字（summarize/formatMoney 委托逐字 + 自产 MT1 + T7/T11 顺序 + options 原始类型类）
 - [ ] AC-4 shares 语义（A7–A12 / A15 / A16）+ M6/M7/M8 守卫转红
-- [ ] AC-5 options 透传（A5/A6/A12）+ M9/M10 守卫 + R1/R2 digits 委托校验（空 entries 仍触发）
-- [ ] AC-6 CLI C1–C7 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2）
+- [ ] AC-5 options 透传（A5/A6/A12）+ M9/M10/M16 守卫 + R1/R2/R4 digits 委托校验（空 entries 仍触发；digits:null 不静默）
+- [ ] AC-6 CLI C1–C9 spawnSync 真进程（stdout/stderr 逐字节、exit 0/1/2；含 render 抛错 MT4 与三参 usage）
 - [ ] AC-7 `npm test` 全绿含 F001–F011 全回归（188 既有 + 新增）
 - [ ] AC-8 README ledger-report 模块段 + 示例 node 直跑逐字一致 + CLI 命令说明
 - [ ] AC-9 diff 边界恰 6 文件：BACKLOG.md / README.md / docs/features/F012-ledger-report.md / src/ledger-report.js / scripts/ledger-report.mjs / test/ledger-report.test.js；零依赖；治理面（AGENTS.md / docs/sop / superagentteam.project.yaml / package.json / scripts 既有文件）零改动
-- [ ] AC-10 三命令 fresh（npm test / check / build）+ M1–M11 全转红留证
+- [ ] AC-10 三命令 fresh（npm test / check / build）+ M1–M16 全转红留证
 
 ## 测试设计（层级 / 真实入口 / 环境 / 失败判据 / AC 覆盖映射）
 
-- **层级 1 unit**（node:test）：A1–A18 / T1–T7 / R1–R3 逐字断言 + count-lock（18+7+3=28）。
+- **层级 1 unit**（node:test）：A1–A18 / T1–T11 / R1–R4 逐字断言 + count-lock（18+11+4=33）。
 - **层级 2 CLI 集成 = 本 feature 真实入口 E2E**：spawnSync 真进程跑 `scripts/ledger-report.mjs`
-  （C1–C7），`import.meta.url` 锚定脚本路径，tmpdir 隔离文件数据，stdin 用 spawn `input` 传；
+  （C1–C9），`import.meta.url` 锚定脚本路径，tmpdir 隔离文件数据，stdin 用 spawn `input` 传；
   前端无（纯 Node CLI，无浏览器面）。
 - **层级 3 文档验证**：README 示例 node 直跑逐字比对。
 - **环境**：本机 Node v24 零依赖；隔离 tmpdir 数据；不触碰生产数据 / runtime 端口与 data。
 - **失败判据**：任何向量输入→输出/类型/消息不符、stdout/stderr 字节不符、exit code 不符、
-  或 M1–M11 任一不转红 → changes_requested；review 回路条款：任何向量不符或边界漏洞 →
+  或 M1–M16 任一不转红 → changes_requested；review 回路条款：任何向量不符或边界漏洞 →
   changes_requested。
-- **AC 覆盖映射**：AC-2←A 组；AC-3←T/R 组；AC-4←A7–A12/A15/A16+M6–M8；AC-5←A5/A6/A12+M9/M10+R1/R2；
-  AC-6←C1–C7（E2E）；AC-8←README 直跑；其余←三命令+mutation+diff 检查。
+- **AC 覆盖映射**：AC-2←A 组；AC-3←T/R 组；AC-4←A7–A12/A15/A16+M6–M8；AC-5←A5/A6/A12+M9/M10/M16+R1/R2/R4；
+  AC-6←C1–C9（E2E）+M12/M13；AC-8←README 直跑；其余←三命令+mutation+diff 检查。
 
 ## Risks
 

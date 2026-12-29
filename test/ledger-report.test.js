@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderLedgerReport } from '../src/ledger-report.js';
 
-// 钉定契约向量表（docs/features/F012-ledger-report.md @ 8c2238b + errata 1 @ 69044fe）——唯一对表基准。
-// 接受 A1–A18（18）+ TypeError T1–T7（7）+ RangeError R1–R3（3）= 28 函数级
-// + CLI 冒烟 C1–C7（7，spawnSync 真进程）= 35 向量，逐字断言（期望含 \n）。
+// 钉定契约向量表（docs/features/F012-ledger-report.md @ 8c2238b + errata 1 @ 69044fe
+// + 复审修订（review round @ a95e2fe changes_requested 的 5×P2 守卫缺口））——唯一对表基准。
+// 接受 A1–A18（18）+ TypeError T1–T11（11）+ RangeError R1–R4（4）= 33 函数级
+// + CLI 冒烟 C1–C9（9，spawnSync 真进程）= 42 向量，逐字断言（期望含 \n）。
 // 自产错误消息 = MT1–MT4 逐字；委托错误（summarize / formatMoney / formatPercent /
 // parseLedgerCsv）逐字传播，不包装。
 
@@ -105,9 +106,18 @@ const REJECT_TYPE = [
     'renderLedgerReport: options must be an object (if provided), got number'],
   ['T7', '校验顺序：entries 先于 options（非 MT1）', () => renderLedgerReport('x', null),
     'summarize: entries must be an array, got string'],
+  ['T8', 'options string（自产 MT1，原始类型门）', () => renderLedgerReport([], 'x'),
+    'renderLedgerReport: options must be an object (if provided), got string'],
+  ['T9', 'options function（自产 MT1，原始类型门）', () => renderLedgerReport([], () => {}),
+    'renderLedgerReport: options must be an object (if provided), got function'],
+  ['T10', 'options boolean（自产 MT1，原始类型门）', () => renderLedgerReport([], true),
+    'renderLedgerReport: options must be an object (if provided), got boolean'],
+  ['T11', '校验顺序：options 先于渲染期委托（非 formatMoney RangeError）',
+    () => renderLedgerReport([{ category: 'a', amount: 1e19 }], null),
+    'renderLedgerReport: options must be an object (if provided), got null'],
 ];
 
-describe('renderLedgerReport — TypeError 向量 T1–T7（7 条，类型 + 消息逐字）', () => {
+describe('renderLedgerReport — TypeError 向量 T1–T11（11 条，类型 + 消息逐字）', () => {
   for (const [id, label, call, message] of REJECT_TYPE) {
     it(`${id}: ${label}`, () => {
       assert.throws(call, (err) => {
@@ -127,9 +137,12 @@ const REJECT_RANGE = [
     'formatMoney: digits must be an integer between 0 and 6'],
   ['R3', 'amount >= 1e19 渲染期守卫', () => renderLedgerReport([{ category: 'a', amount: 1e19 }]),
     'formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000'],
+  ['R4', 'digits: null 不静默默认 2（!== undefined 守卫，交 formatMoney 校验）',
+    () => renderLedgerReport([], { digits: null }),
+    'formatMoney: digits must be an integer between 0 and 6'],
 ];
 
-describe('renderLedgerReport — RangeError 向量 R1–R3（3 条，委托 formatMoney 消息逐字）', () => {
+describe('renderLedgerReport — RangeError 向量 R1–R4（4 条，委托 formatMoney 消息逐字）', () => {
   for (const [id, label, call, message] of REJECT_RANGE) {
     it(`${id}: ${label}`, () => {
       assert.throws(call, (err) => {
@@ -247,20 +260,36 @@ const CLI_TESTS = [
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, USAGE);
   }],
+  ['C8: renderLedgerReport 抛错（D7 渲染期失败 MT4）→ exit 1', () => {
+    const file = writeFixture('a,10000000000000000000\n');
+    const result = runCli([file]);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(
+      result.stderr,
+      'ledger-report: formatMoney: amount exceeds supported precision range (|amount| >= 1e19), got 10000000000000000000\n',
+    );
+  }],
+  ['C9: 三参 usage（>1 参非仅 2 参）→ exit 2 + usage 单行 stderr', () => {
+    const result = runCli(['a.csv', 'b.csv', 'c.csv']);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, USAGE);
+  }],
 ];
 
-describe('scripts/ledger-report.mjs — CLI 冒烟向量 C1–C7（7 条，spawnSync 真进程）', () => {
+describe('scripts/ledger-report.mjs — CLI 冒烟向量 C1–C9（9 条，spawnSync 真进程）', () => {
   for (const [name, fn] of CLI_TESTS) it(name, fn);
 });
 
-// ===== 计数锁：18 + 7 + 3 = 28 函数级 + 7 CLI = 35 =====
+// ===== 计数锁：18 + 11 + 4 = 33 函数级 + 9 CLI = 42 =====
 describe('钉定向量计数四处一致（F004 P2#1 / F007 教训）', () => {
-  it('接受 18 / TypeError 7 / RangeError 3 / CLI 7 = 35', () => {
+  it('接受 18 / TypeError 11 / RangeError 4 / CLI 9 = 42', () => {
     assert.equal(ACCEPT.length, 18);
-    assert.equal(REJECT_TYPE.length, 7);
-    assert.equal(REJECT_RANGE.length, 3);
-    assert.equal(CLI_TESTS.length, 7);
-    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length, 28);
-    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length + CLI_TESTS.length, 35);
+    assert.equal(REJECT_TYPE.length, 11);
+    assert.equal(REJECT_RANGE.length, 4);
+    assert.equal(CLI_TESTS.length, 9);
+    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length, 33);
+    assert.equal(ACCEPT.length + REJECT_TYPE.length + REJECT_RANGE.length + CLI_TESTS.length, 42);
   });
 });
