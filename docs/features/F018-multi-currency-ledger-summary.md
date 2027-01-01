@@ -13,9 +13,10 @@ status: in-progress
 > 约定面：零依赖、`node:test`、CLI 脚本、README、BACKLOG 行、本 doc。
 > 数据形状（汇率来源）、缺失/非法行为、精度舍入、旧 API 兼容、CLI 是否新增由 architect 设计钉定。
 >
-> **design_gate 开放问题（Q1–Q5，≤5 项，每项带推荐选项，停等 operator 拍板——本 doc 即停等态，
-> 未签门、未派码）**：见 §开放问题。契约钉定中标注「待拍板」的条目以 operator 决议为最终真相；
-> 其余 D 条款为 architect 拟定契约基准（impl fresh 实测后如有出入按 errata 修正，F015 先例）。
+> **design_gate 开放问题已拍板（operator seq 5：**1A 2A 3A 4A 5A 全部采纳推荐选项**，补充确认：
+> ① 旧 API 零改动保持，既有 386 测试全绿是 merge 硬条件；② CLI 按 F007/F012 先例在
+> README/使用指南给示例）。Q1–Q5 决议已回写契约（无「待拍板」残留）；本 doc 即设计真相。
+> impl fresh 实测后如有出入按 errata 修正（F015 先例）。
 
 ## Why
 
@@ -34,9 +35,12 @@ status: in-progress
   - `summarizeLedgerCurrency(entries, options)` → `{ byCategory, total, byCurrency }`
     （byCategory/total 为 base 币种口径；byCurrency 为按币种明细 `{ amount, baseAmount }`）；
   - `renderLedgerCurrencyReport(entries, options)` → 报表字符串（字节钉定）。
-- `scripts/ledger-currency-report.mjs`（新增 CLI，Q4）：CSV + base + 可选 rates.json → 报表。
+- `scripts/ledger-currency-report.mjs`（新增 CLI，Q4 = 4A）：CSV + base + 可选 rates.json → 报表。
 - `test/ledger-currency.test.js`（新增）：钉定向量逐字 + count-lock + CLI spawnSync 真进程冒烟。
-- `README.md`：multi-currency 模块段（示例 node 直跑核验）+ 目录结构行更新。
+- `README.md`：multi-currency 模块段（示例 node 直跑核验）+ `scripts/` CLI 段 + 目录结构行更新
+  （F012 先例）。
+- `docs/guides/percent-and-money.md`：多币种汇总/CLI 使用小节 + 顶部覆盖原语列表更新
+  （operator seq 5 补充确认；F007/F012/F016 先例）。
 - 本 doc + `BACKLOG.md` F018 行。
 - **范围外（non-goals，显式钉定）**：不改任何既有模块/函数（parseLedgerCsv 保持严格 2 列、
   summarize/renderLedgerReport/convertCurrency/filterLedger 行为逐字节不变）；币种 ISO 校验
@@ -44,14 +48,14 @@ status: in-progress
   记入 Risks，本 feature 不改 formatMoney）；汇率获取/缓存/历史汇率；报表 shares 占比列；
   CRLF 支持；网络/文件 IO（CLI 读文件除外）。
 
-## 契约钉定（D1–D12，kickoff 拟定基准；「待拍板 Q#」以 operator 决议为准）
+## 契约钉定（D1–D12，design_gate 定稿 @ 327a81f；Q1–Q5 决议已回写，无「待拍板」残留）
 
 ### summarizeLedgerCurrency(entries, options)
 
 - **D1 API 形状**：`summarizeLedgerCurrency(entries, options)`；`options = { base, rates? }`；
   返回 `{ byCategory, total, byCurrency }`：`byCategory` = 分类 → base 口径小计（F007 键序与
   污染安全同构）；`total` = base 口径总计；`byCurrency` = 币种 → `{ amount: 原币小计,
-  baseAmount: base 口径小计 }`（Q5 待拍板，推荐 5A）。
+  baseAmount: base 口径小计 }`（Q5 = 5A operator 拍板）。
 - **D2 校验顺序（7 步钉定，impl 附顺序守卫向量）**：
   1. `summarize(entries)` 委托校验（category/amount，逐字继承 F007 错误与 1-based 索引，
      首错即抛）——与 F012/F015「①先委托」一致；
@@ -63,15 +67,15 @@ status: in-progress
   5. base 空串门：`""` → RangeError MT4；
   6. rates 门：undefined → 按 `{}` 处理（缺失汇率走第 7 步委托报错）；已定义但 null/非
      object → TypeError MT5；
-  7. 逐条 currency 门（首个非法索引即抛）：`undefined`/键缺失 → 视为 base（Q1 待拍板，
-     推荐 1A）；非 string（含 null）→ TypeError MT6；`""` → RangeError MT7。
+  7. 逐条 currency 门（首个非法索引即抛）：`undefined`/键缺失 → 视为 base（Q1 = 1A
+     operator 拍板）；非 string（含 null）→ TypeError MT6；`""` → RangeError MT7。
 - **D3 转换委托（复用不重写）**：每条 `convertCurrency(amount, { from: currency ?? base,
   to: base, rates })` 逐字委托：`currency === base` 命中 F014 恒等短路（不查 rates）；缺失
   汇率 → F014 MT7 RangeError 逐字传播；rate 非法 → F014 MT8 TypeError 逐字传播；乘积超
   MAX_SAFE_INTEGER → F014 MT9 逐字。**同 entry 内校验序 = category → amount → currency**
   （步骤 1 先行所致）；**跨 entry 序 = 全数组 category/amount（步骤1）先于 currency 门**
   （顺序守卫向量钉定）。
-- **D4 聚合（精度，Q3 待拍板，推荐 3A）**：不舍入——转换取 convertCurrency 原始 IEEE 乘积
+- **D4 聚合（精度，Q3 = 3A operator 拍板）**：不舍入——转换取 convertCurrency 原始 IEEE 乘积
   （F014 D8），累加按输入序（F007 浮点确定性语义，无结合律重排）；展示层舍入仅发生在
   formatMoney digits（renderer）。负数金额合法（parseMoney 括号负/-号）；`-0` 按 IEEE 传播，
   测试用 `Object.is` 断言。
@@ -111,7 +115,7 @@ status: in-progress
   `digits` 0–6 透传，默认 2；非法 digits 由 formatMoney RangeError 逐字触发——空 entries 时
   由 Total 行触发，F012 D1 同构）。shares 占比不在本报表（non-goal）。
 
-### CLI（scripts/ledger-currency-report.mjs，Q4 待拍板，推荐 4A）
+### CLI（scripts/ledger-currency-report.mjs，Q4 = 4A operator 拍板）
 
 - **D12 契约**：`node scripts/ledger-currency-report.mjs <file.csv> <base> [rates.json]`。
   参数 ≠2 且 ≠3 → usage 单行 stderr + exit 2；CSV 读失败 → `cannot read file` + exit 1；
@@ -265,7 +269,8 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
   `npm run build` OK。
 - **AC 覆盖映射**：AC-1←A3/A5；AC-2←A2/A5/RA1；AC-3←A4/RA5；AC-4←A13/R5/C7；AC-5←T9/R4/
   PR5；AC-6←T5–T8/R1–R3/RR1；AC-7←A6/A7/A8；AC-8←RA1–RA6/C5/C8；AC-9←PA1–PA8/PR1–PR7；
-  AC-10←C1–C9；AC-11←全量回归 386 + 零改动声明。
+  AC-10←C1–C9；AC-11←全量回归 386 + 零改动声明；AC-12←README/guide 示例 fresh 直跑核验
+  （quality_gate 层验证，不进 count-lock）。
 - **变异计划（M1–M10，impl 实测红→修复后绿）**：M1 去未知键门→R2/R3/RR1 红；M2 currency
   门改 trim→PA7 红；M3 转换不走委托（手写乘法）→A13/R5/T10 红（缺 F014 门）；M4 聚合
   reorder/重排序键→A5/A6/A9 红；M5 缺 currency 抛错（Q1 决议反例）→A4 红；M6 rates
@@ -277,33 +282,28 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
 
 - [ ] AC-1: 混币种 entries + rates 汇总：`byCategory`/`total` 为 base 口径（换算正确）
 - [ ] AC-2: `byCurrency` 给出每币种 `{amount, baseAmount}`（含 base 币种自身）
-- [ ] AC-3: 无 currency 条目视为 base（与 parseLedgerCsv 输出组合可用）（待 Q1 拍板）
+- [ ] AC-3: 无 currency 条目视为 base（与 parseLedgerCsv 输出组合可用）（Q1 = 1A）
 - [ ] AC-4: 缺失/非法汇率 → RangeError/TypeError 逐字委托，无静默错值
 - [ ] AC-5: 非法 currency（非 string/空串）→ 钉定 TypeError/RangeError 消息
 - [ ] AC-6: options 门（对象/未知键/base/rates）按 D2 序钉定
-- [ ] AC-7: 聚合无舍入（IEEE + 输入序）；负数与 -0 语义钉定（待 Q3 拍板）
+- [ ] AC-7: 聚合无舍入（IEEE + 输入序）；负数与 -0 语义钉定（Q3 = 3A）
 - [ ] AC-8: 报表字节钉定（含空输入最小报表；原币行无 ¥）
 - [ ] AC-9: parseLedgerCurrencyCsv 3 列严格 + 委托逐字 + 行号语义
-- [ ] AC-10: CLI 真实入口 C1–C9（exit 0/1/2 + stderr 逐字）（待 Q4 拍板）
-- [ ] AC-11: 旧 API 零改动；既有 386 测试全绿
+- [ ] AC-10: CLI 真实入口 C1–C9（exit 0/1/2 + stderr 逐字）（Q4 = 4A）
+- [ ] AC-11: 旧 API 零改动；既有 386 测试全绿（operator seq 5 确认为 merge 硬条件）
+- [ ] AC-12: README（模块段 + scripts 段）与使用指南多币种小节有可核验示例（operator seq 5
+  补充确认；示例 node 直跑或 CLI 真跑输出与钉定契约一致）
 
-## 开放问题（design_gate 停等 operator；每项推荐选项加粗）
+## 开放问题处置（design_gate 已过——operator seq 5 拍板 **1A 2A 3A 4A 5A 全部采纳推荐选项**）
 
-- **Q1 旧数据/缺币种条目语义**：**A. 缺 currency 视为 base（推荐——旧数据零迁移可与
-  parseLedgerCsv 直接组合；base 由调用方显式传入，非静默默认）** / B. 强制每条必须带
-  currency（更严格，但旧数据与 2 列 CSV 组合面断裂）。
-- **Q2 汇率来源**：**A. 调用方传入 rates（F014 嵌套 map 形状，推荐——零依赖、确定性、可测，
-  与 F014 契约无缝复用）** / B. 内置静态汇率表（引入需维护的数据 + 时效失真风险）/
-  C. 运行时拉取（违反零依赖与确定性）。
-- **Q3 精度与舍入**：**A. 聚合不舍入（IEEE 原始乘积 + 输入序累加；展示层 formatMoney
-  digits 舍入；推荐——与 F007/F014 契约一致，无半 cent 歧义）** / B. 每笔换算即舍入到 2 位
-  再累加（会计风格，但与 F014 无舍入契约冲突且引入 .005 舍入方向歧义）。
-- **Q4 CLI 入口**：**A. 新增 `ledger-currency-report.mjs`（3 列 CSV + base + 可选 rates.json；
-  推荐——多币种报表是用户可见结果，按 SOP 应有真实入口，F007/F012 先例）** / B. 不加 CLI
-  纯库原语（F014/F015 先例，但报表无真实入口）。
-- **Q5 按币种明细形状**：**A. `byCurrency: { <CUR>: { amount: 原币小计, baseAmount:
-  base 口径小计 } }`（推荐——报表两列直接可渲染，信息完整）** / B. 仅原币小计
-  `{ USD: 123.45 }`（报表无法显示折算贡献）/ C. 仅 base 口径明细（丢失原币信息）。
+- **Q1 = 1A**：缺 currency 视为 base（旧数据零迁移，可与 parseLedgerCsv 直接组合；base 由
+  调用方显式传入，非静默默认）。
+- **Q2 = 2A**：汇率由调用方传入 rates（F014 嵌套 map 形状；零依赖、确定性、可测）。
+- **Q3 = 3A**：聚合不舍入（IEEE 原始乘积 + 输入序累加；展示层 formatMoney digits 舍入）。
+- **Q4 = 4A**：新增 CLI `ledger-currency-report.mjs`（3 列 CSV + base + 可选 rates.json；
+  按 F007/F012 先例在 README/使用指南给示例——operator seq 5 补充确认）。
+- **Q5 = 5A**：`byCurrency: { <CUR>: { amount: 原币小计, baseAmount: base 口径小计 } }`。
+- **补充确认（operator seq 5）**：旧 API 零改动保持，既有 386 测试全绿是 merge 硬条件。
 
 ## Risks
 
@@ -321,6 +321,7 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
 
 ## 交付流程
 
-spec（本 doc + BACKLOG 行）→ **design_gate（operator 拍板 Q1–Q5 → architect 契约定稿并签门）**
-→ impl（worktree `feature/F018-multi-currency-summary`，TDD RED→GREEN）→ quality_gate →
-review（非作者，本地 peer）→ merge（PR → main）→ acceptance → completion。
+spec（本 doc + BACKLOG 行）→ ~~design_gate 停等~~ **design_gate 已过**（operator seq 5 拍板
+1A–5A，architect 定稿本 doc 并签门）→ impl（worktree `feature/F018-multi-currency-summary`，
+TDD RED→GREEN）→ quality_gate → review（非作者，本地 peer）→ merge（PR → main）→
+acceptance → completion。
