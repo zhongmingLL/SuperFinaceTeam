@@ -17,8 +17,8 @@ status: in-progress
 > **前后端联调 + 浏览器页面验证**（留证据）。技术选型如与「零运行时依赖 pure JS
 > Node >= 20」现状冲突，列为开放问题由 operator 拍板。
 >
-> **design_gate 状态：待 operator 拍板 Q1–Q5（每个问题带推荐选项）。**
-> 拍板后决议回写本文（无「待拍板」残留），design_gate 方可签发；impl fresh 实测
+> **design_gate 已过：operator seq 4 拍板 1A 2A 3A 4A 5A（全部采纳推荐选项）。**
+> 决议已回写本文（无「待拍板」残留）；本 doc 即设计真相。impl fresh 实测后如有
 > 出入按 errata 修正（F015/F018/F019 先例）。
 
 ## Why
@@ -52,8 +52,8 @@ CORS 头；多数据文件与热重载（重载 = 重启）；i18n；图表库�
 
 ## 契约钉定（D1–D10）
 
-> Q1–Q5 拍板后决议回写本节（无「待拍板」残留）。自决点（非开放问题）见
-> 「自决点记录」小节。
+> Q1–Q5 决议（operator seq 4：全部采纳推荐 1A/2A/3A/4A/5A）已回写本节。
+> 自决点（非开放问题）见「自决点记录」小节。
 
 ### D1 组件与零依赖边界
 
@@ -71,7 +71,7 @@ CORS 头；多数据文件与热重载（重载 = 重启）；i18n；图表库�
 - flags（全可选，顺序任意，重复即错）：
   `--data <csv>` / `--base <CUR>` / `--rates <rates.json>` / `--port <n>` /
   `--host <addr>`。
-- 缺省值：`--data` = `examples/web-sample-ledger.csv`（Q3=3A 时）；`--rates` 缺省
+- 缺省值：`--data` = `examples/web-sample-ledger.csv`（Q3=3A 决议）；`--rates` 缺省
   `{}`；`--base` 缺省 = 首条 entry 的 `currency`（空数据 → `"USD"`）；`--port` 缺省
   `3000`；`--host` 缺省 `127.0.0.1`。
 - 参数错误（exit 2，stderr，单行）：
@@ -196,27 +196,31 @@ CORS 头；多数据文件与热重载（重载 = 重启）；i18n；图表库�
 会得到 500；这是**有意**的：开箱即见 meta/entries/空态，summary 的错误态演示
 `--rates` 的必要性。README 示例命令带 `--rates`。）测试断言以本节内容逐字节为夹具。
 
-## 开放问题（Q1–Q5，待 operator 拍板；均带推荐）
+## 开放问题决议（operator seq 4 拍板：1A 2A 3A 4A 5A —— 全部采纳推荐）
 
 - **Q1 服务端技术**
   - **1A 零依赖 `node:http`（推荐）**：与「零运行时依赖」现状零冲突；Node ≥ 20
     内置 http/URL/fetch 全稳定；代价 = 路由与解析自写（本面板面积小，单模块可控）。
   - 1B 引入 express 等框架：开发快，但破坏零依赖现状、新增 supply-chain 面
     （安全轴），为只读面板不值。
+  - **决议：1A**（operator seq 4）
 - **Q2 前端形态**
   - **2A 零构建 vanilla ES module + 静态文件（推荐）**：同一服务直接托管、完全离线、
     无构建链；代价 = 手写 DOM 渲染（面板规模可控）。
   - 2B Vite/React 构建链：引入 devDependencies + 构建产物 + CI 面积，与现状冲突大。
+  - **决议：2A**（operator seq 4）
 - **Q3 数据来源**
   - **3A `--data <csv>`（3 列，`parseLedgerCurrencyCsv`）+ 缺省回落内置示例数据（推荐）**：
     与 F018 CLI 数据面一致；示例数据支撑「开箱即见」与演示。
   - 3B 仅内置示例：无法看真实数据，面板价值减半。
   - 3C UI 上传：需写端点 + multipart + 持久化边界，超出只读面板范围（non-goal）。
+  - **决议：3A**（operator seq 4）
 - **Q4 base / rates 配置**
   - **4A CLI flag `--base` + `--rates <rates.json>`（推荐）**：配置属服务级而非请求级；
     rates 形状与 F018 CLI 第三位置参数一致（`rates[from][to]`）。
   - 4B 数据伴随配置文件（`base`/`rates` 与数据同文件）：多钉一个文件格式。
   - 4C query 每次传 rates：URL 塞 JSON 编码烂、注入面大、每请求语义漂移。不推荐。
+  - **决议：4A**（operator seq 4）
 - **Q5 浏览器验证证据方式**
   - **5A 真实浏览器截图 + 操作记录（推荐）**：本机 chromium
     （`~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`）headless 截图通路
@@ -224,6 +228,7 @@ CORS 头；多数据文件与热重载（重载 = 重启）；i18n；图表库�
     可直达截图；点击驱动用 playwright（若可用）或 CDP（Node 全局 WebSocket）尽力而为。
   - 5B 仅 Hub preview_open + HTTP 层证据：无渲染像素证据，仅作工具不可用时的降级兜底
     （并如实标注降级）。
+  - **决议：5A**（operator seq 4；本机 chromium headless 截图通路已 fresh probe 验证）
 
 ### 自决点记录（非开放问题，architect 直接钉定）
 
