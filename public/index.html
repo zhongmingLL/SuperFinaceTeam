@@ -13,7 +13,7 @@
         <h1>账目汇总面板</h1>
         <p id="meta-line" class="meta-line">正在读取数据概览…</p>
       </div>
-      <span class="badge">仅本机 · 只读</span>
+      <span class="badge">仅本机 · 可写入</span>
     </header>
 
     <form id="filter-form" class="controls" autocomplete="off">
@@ -45,6 +45,39 @@
     </form>
 
     <p class="hint">金额过滤（min / max）按<b>原币金额</b>比较，混币种时请谨慎使用。页面展示最多 2 位小数，API 始终返回库原始数值。</p>
+
+    <section class="add-entry-card" id="add-entry-card" aria-labelledby="add-entry-title">
+      <h2 id="add-entry-title">新增账目</h2>
+      <form id="add-form" class="add-form" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="add-category">类别 *</label>
+          <input id="add-category" name="category" list="add-category-list" placeholder="如：餐饮">
+          <datalist id="add-category-list"></datalist>
+          <p class="field-error" id="err-category" hidden></p>
+        </div>
+        <div class="field">
+          <label for="add-amount">金额 *</label>
+          <input id="add-amount" name="amount" placeholder="如：35.5 / ¥35 / 1,234.56">
+          <p class="field-error" id="err-amount" hidden></p>
+        </div>
+        <div class="field">
+          <label for="add-currency">币种 *</label>
+          <input id="add-currency" name="currency" list="add-currency-list" placeholder="如：CNY">
+          <datalist id="add-currency-list"></datalist>
+          <p class="field-error" id="err-currency" hidden></p>
+        </div>
+        <div class="field field-note">
+          <label for="add-note">备注（可选）</label>
+          <input id="add-note" name="note" placeholder="如：打车">
+          <p class="field-error" id="err-note" hidden></p>
+        </div>
+        <div class="add-actions">
+          <button type="submit" id="add-submit" class="primary">提交</button>
+        </div>
+      </form>
+      <p id="add-status" class="status-line" role="status" hidden></p>
+      <p class="add-note-persist">新增仅保存在当前服务进程内，重启后需从 CSV 重新录入。</p>
+    </section>
 
     <div id="error-banner" class="banner error" role="alert" hidden>
       <div class="banner-text">

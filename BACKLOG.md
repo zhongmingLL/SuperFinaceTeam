@@ -29,3 +29,4 @@ doc_kind: note
 | F018 | 多币种账目汇总 summarizeLedgerCurrency / renderLedgerCurrencyReport / parseLedgerCurrencyCsv（operator 拍板 1A–5A；review approved，PR #34 merged，acceptance 通过） | done | architect | docs/features/F018-multi-currency-ledger-summary.md |
 | F019 | 多币种账目汇总的过滤与排序（filterLedger 组合 + sortLedgerCurrency + sort 选项 + CLI --category/--sort；operator 拍板 1A–5A；review approved 无 P1/P2，PR #36 merged，acceptance 通过） | done | architect | docs/features/F019-multi-currency-filter-sort.md |
 | F020 | 账目汇总 Web 面板（零依赖 HTTP API + 静态前端；复用 F018/F019 原语；operator 拍板 1A–5A；review approved 无 P1/P2，PR #38 merged，acceptance 通过） | done | architect | docs/features/F020-web-panel.md |
+| F021 | 账目 Web 面板 · 新增账目（表单 + parseMoney 校验 + 实时刷新；POST /api/entries + /money.js 前端复用；Q1 持久化 / Q2 表单形态待 operator 拍板） | in-progress | architect | docs/features/F021-web-panel-add-entry.md |
