@@ -54,7 +54,7 @@ summarize 委托），因此 `filterLedger(entries, { category })` → F018 各�
   文档警示混币种陷阱）；按 currency 维度过滤；多排序键 / locale 感知比较（一律数值 +
   UTF-16）；`--sort=desc` 等号语法；`--` 终止符；stdin 模式；汇率来源扩展。
 
-## 契约钉定（D1–D9，design_gate 定稿 @ F019-SHA-BACKFILL；Q1–Q5 决议已回写，无「待拍板」残留）
+## 契约钉定（D1–D9，design_gate 定稿 @ f405e04；Q1–Q5 决议已回写，无「待拍板」残留）
 
 ### sortLedgerCurrency(entries, options)
 
