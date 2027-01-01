@@ -493,7 +493,7 @@ node scripts/ledger-currency-report.mjs data.csv
 | 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
 |---|---|---|
 | entries 非法（委托 summarize） | `TypeError` | `summarize: entries must be an array, got …` / `summarize: entries[i] must be a non-null object …` / `summarize: entries[i].category must be a non-empty string` / `summarize: entries[i].amount must be a finite number` |
-| options 非 null 对象（SLC-MT1） | `TypeError` | `summarizeLedgerCurrency: options must be an object (if provided), got ${options === null ? 'null' : typeof options}`（`got null` / `got string`） |
+| options null / 非对象（SLC-MT1） | `TypeError` | `summarizeLedgerCurrency: options must be an object (if provided), got ${options === null ? 'null' : typeof options}`（`got null` / `got string`） |
 | options 含未知键（SLC-MT2） | `RangeError` | `summarizeLedgerCurrency: unknown option key(s): ${keys.map(JSON.stringify).join(', ')}`（允许键 summarize = `base` / `rates`；render 额外 `symbol` / `digits`；按 `Object.keys` 插入序列出全部） |
 | base 非 string（SLC-MT3） | `TypeError` | `summarizeLedgerCurrency: options.base must be a string`（含缺省 `undefined`） |
 | base 空串（SLC-MT4） | `RangeError` | `summarizeLedgerCurrency: options.base must be a non-empty string` |
