@@ -3,7 +3,7 @@ feature_ids: [F020]
 related_features: [F007, F010, F014, F015, F018, F019]
 topics: [web, http-api, frontend, server, panel, zero-dependency]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F020: 账目汇总 Web 面板（零依赖 HTTP API + 静态前端页面）
@@ -363,16 +363,16 @@ scripts/ledger-cli.mjs scripts/ledger-report.mjs scripts/ledger-currency-report.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `npm run web`（= `node scripts/ledger-web.mjs`）零依赖启动；缺省监听 `127.0.0.1:3000`；`GET /` 返回页面 HTML（C6/S1/S5）
-- [ ] AC-2: `/api/summary` / `/api/entries` / `/api/meta` 响应与既有库组合输出**逐字节一致**（W1–W9）
-- [ ] AC-3: 过滤/排序/换算/汇总业务语义全数委托 F015/F019/F018/F014；API 层零业务重复实现；库错误逐字传播为 400（W10–W14、M1）
-- [ ] AC-4: HTTP 错误面完备：400/404/405/500 + 统一 JSON 错误体；畸形/恶意请求不崩服务（W17–W18、S4、M2）
-- [ ] AC-5: 安全面：默认仅绑 127.0.0.1；静态资产白名单无穿越面；无 secret；GET-only（S1–S5）
-- [ ] AC-6: 数据面：`--data` 3 列 CSV fail-fast（坏数据不监听）；空数据 → 空态路径；缺省示例数据开箱即用（C5、W19）
-- [ ] AC-7: 页面：合计 + 按币种明细（原币/折算）+ 分类小计 + 条目表；类别过滤与排序交互可用；loading/empty/error 三态齐备（B1–B6）
-- [ ] AC-8: E2E 前后端联调证据留档：URL、操作、结果、截图（按 Q5 拍板方式），空态/错态被真实触发
-- [ ] AC-9: README「Web 面板」段：启动命令、flags、API 端点表、手动 smoke 步骤，全部真实实测一致
-- [ ] AC-10: `npm test` / `npm run check` / `npm run build` 全绿；既有 lib/CLI/测试零 diff；package.json 仅 additive（`web` script；零依赖）
+- [x] AC-1: `npm run web`（= `node scripts/ledger-web.mjs`）零依赖启动；缺省监听 `127.0.0.1:3000`；`GET /` 返回页面 HTML（C6/S1/S5）
+- [x] AC-2: `/api/summary` / `/api/entries` / `/api/meta` 响应与既有库组合输出**逐字节一致**（W1–W9）
+- [x] AC-3: 过滤/排序/换算/汇总业务语义全数委托 F015/F019/F018/F014；API 层零业务重复实现；库错误逐字传播为 400（W10–W14、M1）
+- [x] AC-4: HTTP 错误面完备：400/404/405/500 + 统一 JSON 错误体；畸形/恶意请求不崩服务（W17–W18、S4、M2）
+- [x] AC-5: 安全面：默认仅绑 127.0.0.1；静态资产白名单无穿越面；无 secret；GET-only（S1–S5）
+- [x] AC-6: 数据面：`--data` 3 列 CSV fail-fast（坏数据不监听）；空数据 → 空态路径；缺省示例数据开箱即用（C5、W19）
+- [x] AC-7: 页面：合计 + 按币种明细（原币/折算）+ 分类小计 + 条目表；类别过滤与排序交互可用；loading/empty/error 三态齐备（B1–B6）
+- [x] AC-8: E2E 前后端联调证据留档：URL、操作、结果、截图（按 Q5 拍板方式），空态/错态被真实触发
+- [x] AC-9: README「Web 面板」段：启动命令、flags、API 端点表、手动 smoke 步骤，全部真实实测一致
+- [x] AC-10: `npm test` / `npm run check` / `npm run build` 全绿；既有 lib/CLI/测试零 diff；package.json 仅 additive（`web` script；零依赖）
 
 ## AC-E2E
 
@@ -391,3 +391,39 @@ scripts/ledger-cli.mjs scripts/ledger-report.mjs scripts/ledger-currency-report.
 - R4 headless chromium 在无 dbus 环境输出 ERROR 日志噪声（probe 已见）→ 截图产物
   已验证可用，噪声不影响证据有效性。
 - R5 端口 3000 常被占用 → `--port` 覆盖 + EADDRINUSE 明确报错（C6）。
+
+## Acceptance Record（completion）
+
+结果：**通过**。环境：隔离 fresh clone `/home/ming/agent/SuperFinaceTeam-accept-f020`（HEAD
+`d442d9b835906c8129a24907ecfae5c5f0640f2d` = origin/main = PR #38 merge commit），acceptor
+独立于实现 coder 执行；全部命令 fresh 实测（2027-01-01）。
+
+| 验证面 | 命令 / 操作 | 结果 |
+|---|---|---|
+| 全量回归 | 隔离环境 `npm test` / `npm run check` / `npm run build` @ `d442d9b` | exit 0：**563/563**（40 suites；0 fail）、34 文件 OK、build OK；`git diff --check` clean |
+| 零 diff 判据 | `git diff c7f9357 HEAD --name-status` | 恰 25 文件，src/scripts/test 下仅新增 3 文件（src/ledger-web.js / scripts/ledger-web.mjs / test/ledger-web.test.js），既有 12 src + 3 CLI + 14 旧测试零修改；`package.json` diff 仅 additive `"web"` script，零依赖 |
+| 逐字节 API 对照（独立 harness，不取自测试文件） | 11 个 200 向量 + meta 独立形状计算（无 sort 库默认 asc / E1、asc/desc、category、min/max、组合、空值缺省、同名键首值），期望值 = 本 clone 内 `filterLedger → summarize/sortLedgerCurrency` 直调 | **24/24 PASS**：200 向量全部 byte-equal；4 个 400 向量库逐字消息（`sort=xyz` / `min=abc` / `min=Infinity` × summary/entries）+ 404 `not found` / 405 + `Allow: GET` / `//` 与 `/../etc/passwd` → 404/500 统一 JSON；3 静态资产与磁盘 byte-equal + headers 正确；前端零外部引用（`https?://` 匹配 0） |
+| 真实入口 CLI + 信号 | 默认无 flag 启动 → `ss` 实证绑定 `127.0.0.1:3000`，stdout 单行 `ledger-web: serving http://127.0.0.1:3000 (entries=12, base=CNY)`；SIGINT/SIGTERM（独立 harness 记 exitcode） | 默认绑定/输出逐字符合 D2/D8；SIGINT exit 0、SIGTERM exit 0；文法错全中（unknown/duplicate/requires value/invalid port → exit 2；cannot read data → exit 1；EADDRINUSE fail-fast 实测见 cannot listen 消息） |
+| E2/空数据/同币种（亲测复现） | 无 `--rates` 夹具：meta 200 + summary/entries 500 `convertCurrency: missing exchange rate "USD" -> "CNY"`；空 CSV：三端点 200（`base=USD`）；同币种无 rates：200 | 与 Errata E2 / D3 / D10 逐字一致 |
+| 浏览器全旅程（playwright + chromium-1255 headless，隔离端口 3420/3425/3430，不碰 SAT runtime/Alpha 端口） | 总览 → 过滤 Apply → sort desc → hash 深链（`#category=餐饮&sort=desc`、仅 `#sort=desc`）→ 空过滤/空数据集 → 缺汇率错误横幅 + 换 healthy 实例后 Retry 恢复 → 路由延迟 loading skeleton → Reset | **19 checks 全 PASS** + 10 截图（acceptor 会话留档，不入仓）；DOM↔API 逐项一致（合计卡 30,477.27 = API 30477.268 展示层 ≤2 位；币种/分类/条目行数与值 = API）；hash 深链初始态与 Apply 一致；错误横幅库逐字消息 + Retry 恢复 12 行 |
+| README smoke（AC-9，愿景守护③） | 启动命令 / flags 表 / API 端点表 / 手动 smoke curl / 空数据文案「数据集为空（0 条账目）…」/ 深链示例，逐项对照实测 | 全部一致，无漂移 |
+| 独立变异抽测（隔离副本 /tmp，非被审分支） | M4 丢 sort、M2 400→500，逐个应用 → 跑 `test/ledger-web.test.js` → 还原 | M4 → **W4/W7 红**（34/36 绿）；M2 → **W10/W11/W12/W14 红**（30/36 绿）；还原后 36/36 复绿、副本 byte-identical —— 测试检测力独立证实 |
+| 既有证据完整性 | `docs/evidence/F020/`（coder @ `60f9ea9` 入仓）：11 PNG magic bytes + `e2e-results.json` | 全部真实有效 |
+
+愿景守护（acceptor 独立核验）：① 「API 响应 = 库组合输出逐字节 JSON，不重复实现业务逻辑」
+由独立 harness 24/24 byte-equal 证实（operator 原始诉求的核心）；② 打开 URL 即见完整面板
+（合计 + 按币种明细原币/折算 + 分类小计 + 条目表 + 过滤/排序交互 + 三态），真实浏览器全旅程
+截图为证；③ README 真实入口逐项可核验。用户可见旅程：`npm run web -- --rates …` → 浏览器
+打开 `http://127.0.0.1:3000/` → 合计/明细/过滤/排序/深链/三态全可用。
+
+P3 处置（reviewer 3 条，全部 stance=accept 不阻断，acceptance 亲测）：① `src/ledger-web.js:89`
+sort 枚举探针二次调库 —— 错误优先级差异仅在「非法 sort + 非法 config 同现」且真实 CLI 路径不可达；
+② `public/app.js:157` 错误态 meta 行占位文案 —— D9 只要求横幅 + Retry（已满足，亲测错误态渲染正常）；
+③ `src/ledger-web.js:168` 畸形 target `//` → D6 顶层 500 JSON 兜底（acceptance 亲测：`{"error":{"message":"Invalid URL","code":"server_error"}}`，后续请求正常，服务存活）。
+
+Gap：无未处置 gap。acceptor 浏览器截图（10 张）为会话留档不入仓；入仓证据以
+coder `docs/evidence/F020/`（11 张 + e2e-results.json）为准，acceptance 已独立验证其真实性。
+
+**状态链**：implemented → verified locally（coder quality_gate @ `60f9ea9`）→ merged
+（PR #38 @ `d442d9b`）→ **accepted（本 record）**；不声称 live（无 runtime 激活面，
+`main` ≠ live，本面板为按需手动启动的本地进程）。
