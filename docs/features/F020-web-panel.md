@@ -193,8 +193,15 @@ CORS 头；多数据文件与热重载（重载 = 重启）；i18n；图表库�
 
 示例运行路径：`--data examples/web-sample-ledger.csv --rates examples/web-sample-rates.json`
 （`--rates` 文件不在缺省加载路径内 —— 缺省 rates = `{}`，跨币种示例数据 + 空 rates
-会得到 500；这是**有意**的：开箱即见 meta/entries/空态，summary 的错误态演示
+会得到 500；这是**有意**的：开箱即见 meta/空态，summary/entries 的错误态演示
 `--rates` 的必要性。README 示例命令带 `--rates`。）测试断言以本节内容逐字节为夹具。
+
+> **Errata E2（impl fresh 实测，coder 2027-01-01）**：D10 原句「开箱即见 meta/entries/空态」
+> 在跨币种示例数据 + 空 `--rates` 下不完全成立：`/api/meta` 200；`/api/summary` 与
+> `/api/entries` 都返回 500 `convertCurrency: missing exchange rate "USD" -> "CNY"`
+> （entries 无 sort 也走 `sortLedgerCurrency` 库默认 asc → 需折算；由 D4/D5 + Errata E1 管道钉定，
+> 实现按契约委托库，正确）。空数据 CSV 不触发折算：`/api/meta`、`/api/entries`（`{"entries":[]}`）、
+> `/api/summary` 均 200；同币种数据（恒等短路）同样无需 rates。文档与 README 按 fresh 实测修正。
 
 ## 开放问题决议（operator seq 4 拍板：1A 2A 3A 4A 5A —— 全部采纳推荐）
 

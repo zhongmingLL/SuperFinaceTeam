@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账目汇总面板 · SuperFinaceTeam</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>账目汇总面板</h1>
+        <p id="meta-line" class="meta-line">正在读取数据概览…</p>
+      </div>
+      <span class="badge">仅本机 · 只读</span>
+    </header>
+
+    <form id="filter-form" class="controls" autocomplete="off">
+      <div class="field">
+        <label for="category-input">类别</label>
+        <input id="category-input" name="category" list="category-list" placeholder="全部类别">
+        <datalist id="category-list"></datalist>
+      </div>
+      <div class="field">
+        <label for="min-input">最小金额（原币）</label>
+        <input id="min-input" name="min" type="number" step="any" placeholder="不限">
+      </div>
+      <div class="field">
+        <label for="max-input">最大金额（原币）</label>
+        <input id="max-input" name="max" type="number" step="any" placeholder="不限">
+      </div>
+      <div class="field">
+        <label for="sort-select">排序</label>
+        <select id="sort-select" name="sort">
+          <option value="">默认键序</option>
+          <option value="asc">金额升序</option>
+          <option value="desc">金额降序</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button type="submit" id="apply-button" class="primary">Apply</button>
+        <button type="button" id="reset-button">Reset</button>
+      </div>
+    </form>
+
+    <p class="hint">金额过滤（min / max）按<b>原币金额</b>比较，混币种时请谨慎使用。页面展示最多 2 位小数，API 始终返回库原始数值。</p>
+
+    <div id="error-banner" class="banner error" role="alert" hidden>
+      <div class="banner-text">
+        <strong>加载失败</strong>
+        <span id="error-message"></span>
+      </div>
+      <button type="button" id="retry-button" class="retry">Retry</button>
+    </div>
+
+    <div id="loading-state" class="state loading" data-state="loading">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-row"></div>
+      <div class="skeleton skeleton-row"></div>
+      <div class="skeleton skeleton-row"></div>
+      <p class="state-text">加载中…</p>
+    </div>
+
+    <div id="empty-state" class="state empty" data-state="empty" hidden>
+      <p id="empty-message" class="empty-message">没有可显示的账目条目。</p>
+    </div>
+
+    <main id="content" class="content" hidden>
+      <section class="summary-grid">
+        <article class="card total-card">
+          <h2>合计</h2>
+          <p id="total-value" class="total-value">—</p>
+          <p id="total-base" class="muted"></p>
+        </article>
+        <article class="card">
+          <h2>按币种明细</h2>
+          <table>
+            <thead>
+              <tr><th>币种</th><th>原币小计</th><th>折算小计</th></tr>
+            </thead>
+            <tbody id="by-currency-body"></tbody>
+          </table>
+        </article>
+        <article class="card">
+          <h2>分类小计</h2>
+          <table>
+            <thead>
+              <tr><th>类别</th><th>小计</th></tr>
+            </thead>
+            <tbody id="by-category-body"></tbody>
+          </table>
+        </article>
+      </section>
+      <section class="card entries-card">
+        <h2>明细条目</h2>
+        <table>
+          <thead>
+            <tr><th>类别</th><th>金额</th><th>币种</th></tr>
+          </thead>
+          <tbody id="entries-body"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

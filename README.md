@@ -13,6 +13,7 @@ SuperFinaceTeam 项目仓库。当前为最小可运行骨架（F001）：零运
 npm test        # node --test —— 运行 node:test 测试（test/ 目录自动发现）
 npm run check   # 全仓 JS 语法门：遍历 src/ test/ scripts/ 逐个 node --check
 npm run build   # 包完整性验证：package.json 可解析 + main 入口文件存在
+npm run web     # 启动账目汇总 Web 面板（默认 127.0.0.1:3000；flags 见「Web 面板（F020）」）
 ```
 
 > `npm run build` 是**完整性验证**而非产物构建：本项目是纯 JS（无编译步骤），不产出构建物。
@@ -436,18 +437,78 @@ node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
 
+## Web 面板（F020）
+
+零依赖本地只读面板：`src/ledger-web.js`（HTTP 适配层：路由 + query 解析 + 错误映射，业务全部委托 `filterLedger` → `summarizeLedgerCurrency` / `sortLedgerCurrency`；API 响应 = 库组合输出的逐字节 JSON）+ `public/`（零构建 vanilla ES module 前端，无外部资产）+ `scripts/ledger-web.mjs`（CLI）。**仅本机使用**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS / 写入端点，不读取请求体。
+
+### 启动
+
+```bash
+# 推荐：内置示例数据 + 汇率（跨币种汇总正常）
+npm run web -- --rates examples/web-sample-rates.json
+
+# 等价于
+node scripts/ledger-web.mjs --data examples/web-sample-ledger.csv --rates examples/web-sample-rates.json --base CNY --port 3000 --host 127.0.0.1
+```
+
+缺省 `npm run web`（无 `--rates`）也能启动：`/api/meta` 正常返回；示例数据含 USD / JPY，`/api/summary` 与 `/api/entries` 都会返回 500 缺失汇率错误（entries 无 sort 也走库默认 asc 折算），页面显示错误横幅 + Retry——这是有意演示 `--rates` 必要性的错误态。换成同币种 CSV 或空 CSV（空数据）时无需 rates 即可看到正常/空态视图。
+
+| flag | 缺省 | 说明 |
+|---|---|---|
+| `--data <csv>` | `examples/web-sample-ledger.csv` | 3 列 CSV：`category,amount,currency`（`parseLedgerCurrencyCsv`）；读取/解析失败 fail-fast 不监听 |
+| `--base <CUR>` | 首条 entry 的 `currency`（空数据 → `USD`） | 基准币种 |
+| `--rates <rates.json>` | `{}`（无汇率） | 汇率表，形状 `{ "FROM": { "TO": multiplier } }`（同 F014） |
+| `--port <n>` | `3000` | 1–65535 整数 |
+| `--host <addr>` | `127.0.0.1` | 仅本机使用，不建议暴露 |
+
+flags 顺序任意、重复即错（exit 2）；启动失败 exit 1；`SIGINT` / `SIGTERM` 优雅退出（exit 0）。成功启动 stdout 单行：`ledger-web: serving http://127.0.0.1:3000 (entries=12, base=CNY)`。
+
+### API 端点（GET-only）
+
+JSON 响应统一 `JSON.stringify(body) + "\n"` + `Content-Type: application/json; charset=utf-8` + `Cache-Control: no-store`。
+
+| 端点 | 说明 |
+|---|---|
+| `GET /api/meta` | `{"base","entryCount","categories","currencies"}`（categories / currencies 去重 UTF-16 升序，currencies 含 base） |
+| `GET /api/entries?category=&min=&max=&sort=` | `{"entries":[…]}` = `sortLedgerCurrency(filterLedger(entries, q), { base, rates, sort })`；无 `sort` 走库默认（asc，按 base 折算额升序） |
+| `GET /api/summary?category=&min=&max=&sort=` | `summarizeLedgerCurrency(filterLedger(entries, q), { base, rates, sort })` 的精确 JSON（数字不加工、不四舍五入） |
+| `GET /` · `GET /app.js` · `GET /styles.css` | 固定白名单静态资产（无路径穿越面），`Cache-Control: no-store` |
+
+- query：`category` / `sort` 原样传库；`min` / `max` 为 `Number(value)`；空值视为缺省、同名键取首值；`min` / `max` 是**原币金额**语义（混币种跨币种比较无意义，页面有警示文案）。
+- 错误统一 JSON `{"error":{"message":…,"code":…}}`：query 组装触发的库校验错 → 400 `bad_request`；缺失汇率等配置错 → 500 `server_error`；未知路径 → 404 `not_found`；非 GET → 405 `method_not_allowed` + `Allow: GET`。库错误消息逐字传播，API 层零业务校验。
+- 页面：合计卡 + 按币种明细（原币/折算两列）+ 分类小计 + 明细条目；类别输入（`<datalist>` 来自 `/api/meta`）/ min / max / 排序选择 + Apply / Reset；hash 深链 `#category=<v>&min=<v>&max=<v>&sort=<asc|desc>`（Apply 后 `history.replaceState` 同步）；loading（skeleton）/ empty / error（横幅 + Retry）三态；展示层 `Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })`，API 原始值不变。
+
+### 手动 smoke 步骤
+
+```bash
+# 终端 1：启动（示例数据 + 汇率）
+npm run web -- --rates examples/web-sample-rates.json
+
+# 终端 2：对照 API
+curl -s http://127.0.0.1:3000/api/meta
+curl -s http://127.0.0.1:3000/api/summary
+curl -s 'http://127.0.0.1:3000/api/entries?category=%E9%A4%90%E9%A5%AE&sort=desc'
+```
+
+浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
+
+E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)。
+
 ## 目录结构
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport/sortLedgerCurrency）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport/sortLedgerCurrency；ledger-web.js createLedgerWebServer/handle）
+├── public/               # Web 面板静态前端（index.html / app.js / styles.css，零构建零外部资产）
+├── examples/             # Web 面板内置示例数据（web-sample-ledger.csv / web-sample-rates.json）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
 │   ├── build.mjs         # 包完整性验证脚本
 │   ├── ledger-cli.mjs    # 财务汇总 CLI（F007）
 │   ├── ledger-report.mjs # 账目报表 CLI（F012）
-│   └── ledger-currency-report.mjs # 多币种账目报表 CLI（F018/F019）
+│   ├── ledger-currency-report.mjs # 多币种账目报表 CLI（F018/F019）
+│   └── ledger-web.mjs    # 账目汇总 Web 面板 CLI（F020）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束
