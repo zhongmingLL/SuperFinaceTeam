@@ -258,7 +258,7 @@ base=CNY；「逐字节」指 `JSON.stringify` 全等）
 - W3 `?min=10&max=100` → filter+summarize 组合（min/max 原币语义）
 - W4 `?sort=desc` → summarize 组合（含 sort）
 - W5 `?category=餐饮&min=10&max=100&sort=asc` 全参组合
-- W6 `GET /api/entries` → `{"entries":…}` === 原始条目序
+- W6 `GET /api/entries` → `{"entries":…}` === `JSON.stringify({entries: sortLedgerCurrency(entries, {base:'CNY', rates:R})})`（无 sort 键 = 库默认 asc，按 base 折算额升序；见 Errata E1）
 - W7 `GET /api/entries?sort=desc` → sortLedgerCurrency 组合
 - W8 `GET /api/entries?category=交通&sort=asc` → filter+sort 组合
 - W9 `GET /api/meta` → `{base:'CNY',entryCount:12,categories:[…去重升序],currencies:[含 base 升序]}` 逐字节
@@ -275,6 +275,15 @@ base=CNY；「逐字节」指 `JSON.stringify` 全等）
 - W18 畸形查询 fuzz ≥ 20 组（烂 % 编码 / 超长串 / 多 `&` / `--` 后缀）→ 每组 2xx/4xx、
   响应恒为合法 JSON、进程存活
 - W19 空数据集（0 条 + 显式 base）→ `/api/summary` === `{"byCategory":{},"total":0,"byCurrency":{}}`；`/api/meta` entryCount 0
+
+> **Errata E1（design_gate 后勘误，architect 2027-01-01）**：W6 原文「=== 原始条目序」与 D4 管道钉定
+> `sortLedgerCurrency(filterLedger(entries, q), { base, rates, sort })`（q 无 sort 时 sort 键省略 =
+> 库默认路径）矛盾：F019 S-A12 实测库默认 `sort='asc'`（`src/ledger-currency.js` sortLedgerCurrency
+> `?? 'asc'`），D10 示例数据折算后非升序，两者不可同时成立。**裁定：按 D4/库默认路径实现**
+> —— 无 sort 时输出按 base 折算额升序（tie 保持原相对序），W6 期望改为上述组合逐字节全等。
+> 理由：D4 管道句 + D5「API 层零业务校验/不绕过库」+ operator「不重复实现业务逻辑」共同钉定
+> thin-composition 契约；「无 sort 时跳过排序」需在 API 层加条件分支，违反该契约。W7/W8
+> （显式 sort）及其余 W/S/C/B/M 向量不受影响。
 
 **S 系列 —— 静态与安全面**
 
