@@ -28,4 +28,4 @@ doc_kind: note
 | F017 | 机械改写 F012 doc frontmatter 键序规范化（mechanical fast lane） | done | architect | docs/features/F017-f012-frontmatter-keyorder.md |
 | F018 | 多币种账目汇总 summarizeLedgerCurrency / renderLedgerCurrencyReport / parseLedgerCurrencyCsv（operator 拍板 1A–5A；review approved，PR #34 merged，acceptance 通过） | done | architect | docs/features/F018-multi-currency-ledger-summary.md |
 | F019 | 多币种账目汇总的过滤与排序（filterLedger 组合 + sortLedgerCurrency + sort 选项 + CLI --category/--sort；operator 拍板 1A–5A；review approved 无 P1/P2，PR #36 merged，acceptance 通过） | done | architect | docs/features/F019-multi-currency-filter-sort.md |
-| F020 | 账目汇总 Web 面板（零依赖 HTTP API + 静态前端；复用 F018/F019 原语；operator 拍板 1A–5A，design_gate 已过） | in-progress | architect | docs/features/F020-web-panel.md |
+| F020 | 账目汇总 Web 面板（零依赖 HTTP API + 静态前端；复用 F018/F019 原语；operator 拍板 1A–5A；review approved 无 P1/P2，PR #38 merged，acceptance 通过） | done | architect | docs/features/F020-web-panel.md |
