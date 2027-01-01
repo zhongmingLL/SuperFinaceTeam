@@ -249,6 +249,43 @@ filterLedger(entries, {}); // [{ category: 'b', amount: 1 }, { category: 'a', am
 - 输出与输入同序（不排序）、命中的 entry 为同一对象引用（浅拷贝）、不修改输入；`-0` 边界按 IEEE（`0 >= -0`、`-0 >= -0` 均 true）
 - 契约向量见 [docs/features/F015-ledger-filter.md](docs/features/F015-ledger-filter.md)
 
+### `src/ledger-currency.js` — 多币种账目汇总
+
+`parseLedgerCurrencyCsv(text)` / `summarizeLedgerCurrency(entries, options)` / `renderLedgerCurrencyReport(entries, options = {})`：把带币种的账目条目 `[{ category, amount, currency }]` 按 base 币种折算汇总并渲染报表。折算逐字委托 `convertCurrency`，entries 校验复用 `summarize`，金额渲染复用 `formatMoney`。钉定契约见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)。
+
+```js
+import {
+  parseLedgerCurrencyCsv,
+  summarizeLedgerCurrency,
+  renderLedgerCurrencyReport,
+} from './src/ledger-currency.js';
+
+const rates = { USD: { CNY: 7.0 } };
+
+parseLedgerCurrencyCsv('a,1,USD\nb,2,CNY'); // [{ category: 'a', amount: 1, currency: 'USD' }, { category: 'b', amount: 2, currency: 'CNY' }]（3 列严格）
+parseLedgerCurrencyCsv('x,"¥1,234.50",CNY'); // [{ category: 'x', amount: 1234.5, currency: 'CNY' }]（parseMoney 复用）
+parseLedgerCurrencyCsv('');                 // []（空输入）
+
+summarizeLedgerCurrency([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates });
+// { byCategory: { a: 700 }, total: 700, byCurrency: { USD: { amount: 100, baseAmount: 700 } } }
+summarizeLedgerCurrency([{ category: 'a', amount: 10 }], { base: 'CNY' });
+// { byCategory: { a: 10 }, total: 10, byCurrency: { CNY: { amount: 10, baseAmount: 10 } } }（缺 currency 视为 base）
+
+renderLedgerCurrencyReport([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates });
+// "Ledger Currency Report\n  a: ¥700.00\n  Total: ¥700.00\nBy Currency\n  USD: 100.00 (¥700.00)\n"
+renderLedgerCurrencyReport([], { base: 'CNY' });
+// "Ledger Currency Report\n  Total: ¥0.00\nBy Currency\n"（空 entries 最小报表）
+renderLedgerCurrencyReport([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates, symbol: false, digits: 0 });
+// "Ledger Currency Report\n  a: 700\n  Total: 700\nBy Currency\n  USD: 100 (700)\n"
+```
+
+- `parseLedgerCurrencyCsv`：每行恰好 3 列 `category,amount,currency`（1-based 原文行号；列数 → category 空串 → currency 空串 → `parseMoney` 委托）；currency 不 trim、大小写敏感、空串拒绝；2 列旧 CSV 不被接受（组合路径：`summarizeLedgerCurrency(parseLedgerCsv(text), { base })`）
+- `summarizeLedgerCurrency`：`options = { base, rates? }`；`base` 必填非空 string；`rates` 为 F014 嵌套汇率表（缺省按 `{}`；缺失汇率 → `convertCurrency: missing exchange rate …` `RangeError`）；未知键严格拒绝；缺 `currency` / `undefined` 视为 `base`（Q1 = 1A）
+- 返回 `{ byCategory, total, byCurrency }`：`byCategory` / `total` 为 base 口径（逐笔委托 `convertCurrency` 后按输入序累加，无舍入；负数与 `-0` 按 IEEE）；`byCurrency[CUR] = { amount: 原币小计, baseAmount: base 口径小计 }`（Q5 = 5A）；键序 UTF-16 + `fromEntries`（`__proto__` 为 own 键）
+- `renderLedgerCurrencyReport`：输出字节钉定——`Ledger Currency Report` / `  <category>: ¥<base 口径>` / `  Total: ¥<total>` / `By Currency`（恒存在）/ `  <CUR>: <原币金额无 ¥> (¥<base 口径>)`；options 额外支持 `symbol`（仅 `=== false` 关闭 ¥）与 `digits`（0–6，透传 `formatMoney`，默认 2）
+- 错误：entries / 类型金额非法 → `summarize` `TypeError` 逐字传播；options / currency 门 → 自产 `summarizeLedgerCurrency:` 消息（SLC-MT1–MT7）；`parseLedgerCurrencyCsv` 自产 `PLC-MT1–MT4`；汇率 / 解析 / 格式化委托错误逐字传播（不 re-prefix）
+- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)
+
 ### `scripts/ledger-cli.mjs` — 财务汇总命令行
 
 读 entries JSON 文件 → stdout 打印 pretty JSON 汇总。
@@ -309,6 +346,45 @@ Ledger Report
 - 退出码：`0` 成功（空输入 → 最小报表 `Ledger Report` + `  Total: ¥0.00`）；`1` 读失败（stderr `ledger-report: cannot read input: …`）或解析 / 渲染失败（stderr `ledger-report: <委托消息逐字>`，如 `parseLedgerCsv:` / `formatMoney:` 错误）；`2` 多于 1 个参数（stderr 打印 usage 单行）
 - 契约向量见 [docs/features/F012-ledger-report.md](docs/features/F012-ledger-report.md)
 
+### `scripts/ledger-currency-report.mjs` — 多币种账目报表命令行
+
+读 3 列 CSV（`category,amount,currency`）+ base 币种（+ 可选 rates.json）→ stdout 打印多币种文本报表。
+
+```bash
+node scripts/ledger-currency-report.mjs data.csv CNY             # 全 base / 无外币：无需 rates
+node scripts/ledger-currency-report.mjs data.csv CNY rates.json  # 含外币：提供 F014 嵌套汇率表
+```
+
+示例 `data.csv`：
+
+```csv
+a,1,USD
+b,2,CNY
+a,3,USD
+```
+
+示例 `rates.json`：
+
+```json
+{ "USD": { "CNY": 7.0 } }
+```
+
+输出（stdout，逐字节）：
+
+```text
+Ledger Currency Report
+  a: ¥28.00
+  b: ¥2.00
+  Total: ¥30.00
+By Currency
+  CNY: 2.00 (¥2.00)
+  USD: 4.00 (¥28.00)
+```
+
+- 参数：`<file.csv> <base> [rates.json]`（恰 2 或 3 个位置参数；无 stdin 模式）
+- 退出码：`0` 成功（空 CSV → 最小报表 `Ledger Currency Report` + `  Total: ¥0.00` + `By Currency`）；`1` 读 CSV 失败（stderr `ledger-currency-report: cannot read file: …`）、读 rates 失败（`cannot read rates`）、rates JSON 非法（`invalid rates JSON`）或解析 / 渲染失败（stderr `ledger-currency-report: <委托消息逐字>`，如 `parseLedgerCurrencyCsv:` / `convertCurrency:` / `formatMoney:` 错误）；`2` 参数数非 2 且非 3（stderr 打印 usage 单行）
+- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)
+
 ### 使用指南 — 百分比与金额
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
@@ -317,13 +393,14 @@ Ledger Report
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
 │   ├── build.mjs         # 包完整性验证脚本
 │   ├── ledger-cli.mjs    # 财务汇总 CLI（F007）
-│   └── ledger-report.mjs # 账目报表 CLI（F012）
+│   ├── ledger-report.mjs # 账目报表 CLI（F012）
+│   └── ledger-currency-report.mjs # 多币种账目报表 CLI（F018）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束

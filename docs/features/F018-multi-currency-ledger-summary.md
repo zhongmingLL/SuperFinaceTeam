@@ -280,19 +280,31 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
 
 ## Acceptance Criteria
 
-- [ ] AC-1: 混币种 entries + rates 汇总：`byCategory`/`total` 为 base 口径（换算正确）
-- [ ] AC-2: `byCurrency` 给出每币种 `{amount, baseAmount}`（含 base 币种自身）
-- [ ] AC-3: 无 currency 条目视为 base（与 parseLedgerCsv 输出组合可用）（Q1 = 1A）
-- [ ] AC-4: 缺失/非法汇率 → RangeError/TypeError 逐字委托，无静默错值
-- [ ] AC-5: 非法 currency（非 string/空串）→ 钉定 TypeError/RangeError 消息
-- [ ] AC-6: options 门（对象/未知键/base/rates）按 D2 序钉定
-- [ ] AC-7: 聚合无舍入（IEEE + 输入序）；负数与 -0 语义钉定（Q3 = 3A）
-- [ ] AC-8: 报表字节钉定（含空输入最小报表；原币行无 ¥）
-- [ ] AC-9: parseLedgerCurrencyCsv 3 列严格 + 委托逐字 + 行号语义
-- [ ] AC-10: CLI 真实入口 C1–C9（exit 0/1/2 + stderr 逐字）（Q4 = 4A）
-- [ ] AC-11: 旧 API 零改动；既有 386 测试全绿（operator seq 5 确认为 merge 硬条件）
-- [ ] AC-12: README（模块段 + scripts 段）与使用指南多币种小节有可核验示例（operator seq 5
+- [x] AC-1: 混币种 entries + rates 汇总：`byCategory`/`total` 为 base 口径（换算正确）
+  —— A3/A5/A6/A7 逐字；M3（手写乘法）/ M4b（聚合原币）转红。
+- [x] AC-2: `byCurrency` 给出每币种 `{amount, baseAmount}`（含 base 币种自身）
+  —— A2/A5/A11；RA1/RA5 币种行字节。
+- [x] AC-3: 无 currency 条目视为 base（与 parseLedgerCsv 输出组合可用）（Q1 = 1A）
+  —— A4/A12/RA5 + 补充守卫（`{category:'food',amount:10}` → CNY 条目）；M5 转红。
+- [x] AC-4: 缺失/非法汇率 → RangeError/TypeError 逐字委托，无静默错值
+  —— A13/T10/R5/R6 + C7；M3/M6 转红。
+- [x] AC-5: 非法 currency（非 string/空串）→ 钉定 TypeError/RangeError 消息
+  —— T9（SLC-MT6）/ R4（SLC-MT7）/ PR4–PR6（PLC-MT3/MT4）。
+- [x] AC-6: options 门（对象/未知键/base/rates）按 D2 序钉定
+  —— T5–T8/R1–R3/RR1 + OG1–OG3 顺序守卫；M1 转红。
+- [x] AC-7: 聚合无舍入（IEEE + 输入序）；负数与 -0 语义钉定（Q3 = 3A）
+  —— A6（fresh 2.1 vs 2.1000000000000005）/A7/A8（Object.is）；M10 转红。
+- [x] AC-8: 报表字节钉定（含空输入最小报表；原币行无 ¥）
+  —— RA1–RA6/RT1–RT2/RR1–RR2 + C5/C6/C8；M7 转红。
+- [x] AC-9: parseLedgerCurrencyCsv 3 列严格 + 委托逐字 + 行号语义
+  —— PA1–PA8/PT1–PT2/PR1–PR7；M2（trim）/ M8（currency 门后置）转红。
+- [x] AC-10: CLI 真实入口 C1–C9（exit 0/1/2 + stderr 逐字）（Q4 = 4A）
+  —— `scripts/ledger-currency-report.mjs` spawnSync 真进程 9 向量；M9 转红。
+- [x] AC-11: 旧 API 零改动；既有 386 测试全绿（operator seq 5 确认为 merge 硬条件）
+  —— `git diff 8847894 -- src/ledger.js src/ledger-csv.js src/ledger-report.js src/currency.js src/ledger-filter.js src/money-format.js` 为空；`npm test` 461/461 全绿（386 旧 + 75 新）。
+- [x] AC-12: README（模块段 + scripts 段）与使用指南多币种小节有可核验示例（operator seq 5
   补充确认；示例 node 直跑或 CLI 真跑输出与钉定契约一致）
+  —— README + `docs/guides/percent-and-money.md` 新增多币种小节与顶部覆盖列表；示例经 node 直跑与 CLI 真跑逐字核验。
 
 ## 开放问题处置（design_gate 已过——operator seq 5 拍板 **1A 2A 3A 4A 5A 全部采纳推荐选项**）
 
@@ -318,6 +330,46 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
   `ledger-currency-report: ` 前缀内嵌——三层前缀规则在 C7/C9 向量钉定。
 - **R5 整数样键/污染键**：currency `'123'`、`'__proto__'` 合法串走 Map + fromEntries
   （F007 同构）即可安全；向量 A10/A11 守卫。
+
+## 实施记录（impl / quality_gate）
+
+- **工位**：worktree `/home/ming/agent/SuperFinaceTeam-f018`，分支 `feature/F018-multi-currency-summary`，base main `8847894`，spec `69bce2c` + impl errata（本 doc）。
+- **TDD RED**：先落 `test/ledger-currency.test.js`（69 向量 + 补充守卫 + count-lock 四处一致）→ `node --test` 新文件因 `src/ledger-currency.js` 不存在失败（既有 386 仍绿）。
+- **GREEN**：`npm test` 461/461 全绿（cwd `/home/ming/agent/SuperFinaceTeam-f018`）；`npm run check` OK（全仓 JS 语法门）；`npm run build` OK。
+- **变异实测（M1–M10 全部转红）**：M1 去未知键门 → R2/R3/RR1/OG2；M2 parse currency trim → PA7；M3 手写乘法替代委托 → A13/R5/T10/C7；M4 键序反转 → A9/RA1/RA3/C5/C6；M4b 聚合用原币 → A5/A6/RA1/RA3/C5；M5 缺 currency 抛错 → A4/A12/RA5；M6 rates undefined 不兜底 → A13/C7；M7 原币行带 ¥ → RA1/RA3/RA4/RA5/C5/C6；M8 currency 门后置 → PR6；M9 CLI 参数门放宽 → C1；M10 -0 归一化 0+首值 → A8（Object.is）。
+- **旧 API 零改动**：`git diff 8847894 -- src/ledger.js src/ledger-csv.js src/ledger-report.js src/currency.js src/ledger-filter.js src/money-format.js` 为空。
+- **文档示例核验**：README 与 guide 的示例用 node 直跑（含 CLI 真进程）逐字比对通过。
+
+## 修订注记（errata）
+
+- **errata 1（impl 对表发现：PR6 / D7 守卫输入笔误）**：PR6 原字面 `"a,\"\",USD"`
+  （D7 行内示例 `"a,\"\",x"`）的 currency 列分别为 `USD` / `x`（非空），按 D7 规范
+  行内序 currency 门通过、随后 parseMoney 抛错，无法判别「currency 门先于 parseMoney」。
+  **处置：按 D7 规范语义改用判别输入 `a,"",`（金额引号空 + currency 空）→ PLC-MT4**
+  `parseLedgerCurrencyCsv: line 1 currency must be a non-empty string`；PR6 ID 与计数 69
+  不变（M8 行内门后置变异转红 = 判别有效）。
+- **errata 2（PR7 类型标签笔误）**：PR7 表记「parseMoney TypeError 逐字」；fresh 实测
+  `parseMoney('x')` 抛 `RangeError: parseMoney: invalid numeric format in "x"`（F003
+  错误二分：非字符串才 TypeError）。**处置：按 F003 逐字钉定 RangeError + 原消息**。
+- **errata 3（RA1 行数笔误）**：RA1 表记「5 行」；按 D11 实际输出 7 行（首行 + 2 分类行
+  + Total + By Currency + 2 币种行），fresh 字节已钉入测试：
+  `Ledger Currency Report\n  a: ¥28.00\n  b: ¥2.00\n  Total: ¥30.00\nBy Currency\n  CNY: 2.00 (¥2.00)\n  USD: 4.00 (¥28.00)\n`。
+- **errata 4（RA5 示例字面省略小数）**：RA5 表记币种行 `CNY: 107 (¥107.00)`；fresh 实测
+  默认 digits=2 同时作用于原币金额（D11），实际字节为 `CNY: 107.00 (¥107.00)`，测试钉定
+  实际字节。RA4 向量具体输入取 A3（`[{a,100,USD}]`）以匹配表内 `¥700` / `100` 示例。
+- **errata 5（A6 / R6 fresh 字面值钉定，R3 要求）**：`0.1*7.0 = 0.7000000000000001`、
+  `0.2*7.0 = 1.4000000000000001`、输入序和 = `2.1`（对比先聚合再换算
+  `(0.1+0.2)*7.0 = 2.1000000000000005`）；`byCurrency.USD.amount = 0.30000000000000004`；
+  `MAX * 7.0 = 63050394783186936`（F014 MT9 消息字面值）。
+- **errata 6（M6 预期红名单修正）**：spec 变异计划 M6 预期「rates undefined 传 undefined
+  → A12 红（恒等不豁免时 F014 MT6 提前触发）」。fresh 变异实测：F014 恒等短路先于 rates
+  门（F014 A15 钉定 `rates:null` 同币种仍返回 amount），故 A12 仍绿；该变异由 **A13 / C7**
+  转红（非恒等路径收到 `rates: undefined` → F014 MT6 而非 MT7）。M4 键序反转实测红
+  A9/RA1/RA3/C5/C6（deepEqual 不比较对象键序，A5/A6 保持绿）；另以聚合用原币变异 M4b
+  实测红 A5/A6/RA1/RA3/C5。
+- **errata 7（编辑性）**：拒绝表标题 `TypeError T1–T8` 为笔误，实际向量为 T1–T10
+  （count-lock 计 10）；T7 用 `{}` 覆盖 base undefined（SLC-MT3），T8 另以补充守卫钉
+  `rates: []` 按 object 合法落 F014 MT7。
 
 ## 交付流程
 
