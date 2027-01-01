@@ -1,7 +1,7 @@
 # 百分比与金额工具使用指南
 
 > 本文是 SuperFinaceTeam 金融工具原语的使用入口：输入 → 输出示例、抛错规则与边界注记。契约基准为各 feature doc 的钉定向量表；本文全部示例均经 `node` 直跑真实函数核验（Node v24.19.0）。
-> 覆盖原语：`formatPercent`（[F002](../features/F002-percent-format.md)）、`parseMoney`（[F003](../features/F003-money-parse.md)）、`formatMoney`（[F008](../features/F008-money-format.md)）、`parseLedgerCsv` / `summarizeLedgerCsv`（[F010](../features/F010-ledger-csv-import.md)）、`parsePercent`（[F011](../features/F011-percent-parse.md)）、`renderLedgerReport` + `ledger-report` CLI（[F012](../features/F012-ledger-report.md)）、`convertCurrency`（[F014](../features/F014-currency-convert.md)）与 `filterLedger`（[F015](../features/F015-ledger-filter.md)）——后四组新原语（`parsePercent` / `convertCurrency` / `parseLedgerCsv` + `summarizeLedgerCsv` / `renderLedgerReport` + CLI）见下文 `formatMoney` 与 `filterLedger` 之间的对应小节。
+> 覆盖原语：`formatPercent`（[F002](../features/F002-percent-format.md)）、`parseMoney`（[F003](../features/F003-money-parse.md)）、`formatMoney`（[F008](../features/F008-money-format.md)）、`parseLedgerCsv` / `summarizeLedgerCsv`（[F010](../features/F010-ledger-csv-import.md)）、`parsePercent`（[F011](../features/F011-percent-parse.md)）、`renderLedgerReport` + `ledger-report` CLI（[F012](../features/F012-ledger-report.md)）、`convertCurrency`（[F014](../features/F014-currency-convert.md)）、`filterLedger`（[F015](../features/F015-ledger-filter.md)）与 `parseLedgerCurrencyCsv` / `summarizeLedgerCurrency` / `renderLedgerCurrencyReport` + `ledger-currency-report` CLI（[F018](../features/F018-multi-currency-ledger-summary.md)）——各组原语见下文对应小节。
 
 ## `formatPercent(value, digits = 2)` — 百分比格式化
 
@@ -431,6 +431,95 @@ entries.length;                                           // 3（输入不被修
 - 显式 `undefined` 值键 = 条件缺省（`{ category: undefined }` / `{ min: undefined }` / `{ max: undefined }` → 全量浅拷贝，混合如 `{ min: undefined, max: 2 }` 仅 `max` 生效）；`options` 省略 / `undefined` / `{}` / `[]` 均全量浅拷贝
 - 返回新数组（保序、不 re-sort、浅拷贝同 entry 引用）；entry 额外键被谓词忽略；输入不被修改
 
+## `parseLedgerCurrencyCsv` / `summarizeLedgerCurrency` / `renderLedgerCurrencyReport` + `ledger-currency-report` CLI — 多币种账目汇总
+
+`src/ledger-currency.js`：把带币种的账目条目 `[{ category, amount, currency }]`（3 列 CSV）按 base 币种折算汇总为 `{ byCategory, total, byCurrency }`，并渲染字节钉定的多币种报表；`scripts/ledger-currency-report.mjs` 提供 CSV + base + 可选 rates.json 的真实 CLI 入口。折算逐字委托 `convertCurrency`（F014），entries 校验委托 `summarize`（F007），金额渲染复用 `formatMoney`（F008）。钉定契约见 [F018 多币种账目汇总](../features/F018-multi-currency-ledger-summary.md)。
+
+```js
+import {
+  parseLedgerCurrencyCsv,
+  summarizeLedgerCurrency,
+  renderLedgerCurrencyReport,
+} from '../../src/ledger-currency.js';
+
+const rates = { USD: { CNY: 7.0 } };
+
+parseLedgerCurrencyCsv('a,1,USD\nb,2,CNY'); // [{ category: 'a', amount: 1, currency: 'USD' }, { category: 'b', amount: 2, currency: 'CNY' }]
+parseLedgerCurrencyCsv('x,"¥1,234.50",CNY'); // [{ category: 'x', amount: 1234.5, currency: 'CNY' }]（parseMoney 复用）
+parseLedgerCurrencyCsv('');                 // []（空输入）
+
+summarizeLedgerCurrency([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates });
+// { byCategory: { a: 700 }, total: 700, byCurrency: { USD: { amount: 100, baseAmount: 700 } } }
+summarizeLedgerCurrency([{ category: 'a', amount: 10 }], { base: 'CNY' });
+// { byCategory: { a: 10 }, total: 10, byCurrency: { CNY: { amount: 10, baseAmount: 10 } } }（缺 currency 视为 base）
+summarizeLedgerCurrency([{ category: 'a', amount: 1, currency: 'USD' }, { category: 'b', amount: 2, currency: 'CNY' }], { base: 'CNY', rates });
+// { byCategory: { a: 7, b: 2 }, total: 9, byCurrency: { CNY: { amount: 2, baseAmount: 2 }, USD: { amount: 1, baseAmount: 7 } } }
+
+renderLedgerCurrencyReport([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates });
+// "Ledger Currency Report\n  a: ¥700.00\n  Total: ¥700.00\nBy Currency\n  USD: 100.00 (¥700.00)\n"
+renderLedgerCurrencyReport([], { base: 'CNY' });
+// "Ledger Currency Report\n  Total: ¥0.00\nBy Currency\n"（空 entries 最小报表）
+renderLedgerCurrencyReport([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates, symbol: false, digits: 0 });
+// "Ledger Currency Report\n  a: 700\n  Total: 700\nBy Currency\n  USD: 100 (700)\n"
+```
+
+CLI 真实运行（2 / 3 参数 + exit 0 / 1 / 2）：
+
+```bash
+# data.csv = "a,1,USD\nb,2,CNY\na,3,USD\n"；rates.json = {"USD":{"CNY":7.0}}
+node scripts/ledger-currency-report.mjs data.csv CNY rates.json
+# stdout（逐字节）：
+# Ledger Currency Report
+#   a: ¥28.00
+#   b: ¥2.00
+#   Total: ¥30.00
+# By Currency
+#   CNY: 2.00 (¥2.00)
+#   USD: 4.00 (¥28.00)
+
+# 无 rates.json：全 base 币种成功（恒等不查表）；含外币则 exit 1：
+# ledger-currency-report: convertCurrency: missing exchange rate "USD" -> "CNY"
+node scripts/ledger-currency-report.mjs data.csv CNY
+
+# 参数数非 2 且非 3（exit 2，usage 单行 stderr）：
+node scripts/ledger-currency-report.mjs data.csv
+# usage: node scripts/ledger-currency-report.mjs <file.csv> <base> [rates.json]
+```
+
+### 抛错规则
+
+错误三分：**entries 形状 / category / amount 非法 → 委托 `summarize` 逐字继承**；**options / currency 门 → 自产 `summarizeLedgerCurrency:`（SLC-MT1–MT7）或 `parseLedgerCurrencyCsv:`（PLC-MT1–MT4）**；**换算 / CSV 行 / 金额解析 / 格式化错误 → 对应委托消息逐字传播（不 re-prefix）**。
+
+| 条件（消息 ID） | 错误类型 | 消息（逐字） / 示例输入 |
+|---|---|---|
+| entries 非法（委托 summarize） | `TypeError` | `summarize: entries must be an array, got …` / `summarize: entries[i] must be a non-null object …` / `summarize: entries[i].category must be a non-empty string` / `summarize: entries[i].amount must be a finite number` |
+| options 非 null 对象（SLC-MT1） | `TypeError` | `summarizeLedgerCurrency: options must be an object (if provided), got ${options === null ? 'null' : typeof options}`（`got null` / `got string`） |
+| options 含未知键（SLC-MT2） | `RangeError` | `summarizeLedgerCurrency: unknown option key(s): ${keys.map(JSON.stringify).join(', ')}`（允许键 summarize = `base` / `rates`；render 额外 `symbol` / `digits`；按 `Object.keys` 插入序列出全部） |
+| base 非 string（SLC-MT3） | `TypeError` | `summarizeLedgerCurrency: options.base must be a string`（含缺省 `undefined`） |
+| base 空串（SLC-MT4） | `RangeError` | `summarizeLedgerCurrency: options.base must be a non-empty string` |
+| rates 非 object（SLC-MT5） | `TypeError` | `summarizeLedgerCurrency: options.rates must be an object`（`null` / `'x'`；数组按 object 合法；`undefined` 按 `{}`） |
+| currency 非 string（SLC-MT6） | `TypeError` | `summarizeLedgerCurrency: entries[${i}].currency must be a string (got ${String(currency)})`（`got 123` / `got null`） |
+| currency 空串（SLC-MT7） | `RangeError` | `summarizeLedgerCurrency: entries[${i}].currency must be a non-empty string` |
+| 汇率缺失 / 非法 / 乘积超界（委托 F014） | `RangeError` / `TypeError` | `convertCurrency: missing exchange rate "USD" -> "CNY"` / `convertCurrency: rate … must be a finite number (got …)` / `convertCurrency: converted amount exceeds safe integer range (result > 9007199254740991), got …` |
+| text 非 string（PLC-MT1） | `TypeError` | `parseLedgerCurrencyCsv: text must be a string, got ${String(text)}` |
+| 列数 ≠ 3（PLC-MT2） | `RangeError` | `parseLedgerCurrencyCsv: line ${n} expects exactly 3 columns (category,amount,currency), got ${fields.length}`（`n` = 1-based 原文行号，空行占行） |
+| category 空串（PLC-MT3） | `RangeError` | `parseLedgerCurrencyCsv: line ${n} category must be a non-empty string` |
+| currency 空串（PLC-MT4） | `RangeError` | `parseLedgerCurrencyCsv: line ${n} currency must be a non-empty string`（currency 门先于 `parseMoney`） |
+| 委托 parseCsvLine / parseMoney | 原类型 | 逐字传播、不包装行号（如 `parseCsvLine: unclosed quoted field` / `parseMoney: invalid numeric format in "x"`） |
+| 渲染期 digits / 金额范围（委托 formatMoney） | `RangeError` | `formatMoney: digits must be an integer between 0 and 6` / `formatMoney: amount exceeds supported precision range …`（空 entries 仍由 Total 行触发 digits 校验） |
+
+- 校验顺序（D2 七步）：**`summarize(entries)` 委托校验（步骤 1）→ options 对象门 → 未知键门 → base 类型门 → base 空串门 → rates 门 → 逐条 currency 门**；跨条目 `summarize` 校验先于 currency 门（`[{category:'a',amount:1,currency:123},{category:'',amount:1}]` → `summarize: entries[1].category …`）；未知键门先于 currency 门
+- `parseLedgerCurrencyCsv` 行内序（D7）：**列数 → category 空串门 → currency 空串门 → `parseMoney` 委托**（`a,"",` → PLC-MT4，非 parseMoney 错误）
+
+### 边界注记
+
+- **Q1 = 1A 缺 currency 视为 base**：`{ category, amount }` 旧数据与 `parseLedgerCsv` 输出可直接进 `summarizeLedgerCurrency`（`base` 仍由调用方显式传入）；`currency` 不 trim、大小写敏感（`' USD '` 与 `'usd'` 均按字面查找汇率）
+- **Q2 = 2A 汇率调用方传入**：`rates` 为 F014 嵌套 map `rates[from][to]`（严格直连、无自动倒数；own-key 查找）；缺省 `{}` 时恒等短路条目正常、外币条目报 F014 MT7
+- **Q3 = 3A 聚合无舍入**：逐笔 `convertCurrency` 原始 IEEE 乘积后按输入序累加（`0.1*7.0 + 0.2*7.0 = 2.1`，非 `(0.1+0.2)*7.0 = 2.1000000000000005`）；负数合法；`-0` 按 IEEE 传播（`Object.is` 才能区分）
+- **Q5 = 5A `byCurrency` 形状**：`byCurrency[CUR] = { amount: 原币小计, baseAmount: base 口径小计 }`（含 base 币种自身）；`byCategory` / `byCurrency` 键序 UTF-16 + `Object.fromEntries`（整数样键按 JS 枚举规则前置；`__proto__` 成为 own 键，污染安全）
+- **报表字节钉定（D11）**：`Ledger Currency Report` / 分类行 `  <category>: ¥<金额>` / `  Total: ¥<总额>`（永不带占比）/ `By Currency`（恒存在，空 entries 也输出）/ 币种行 `  <CUR>: <原币金额无 ¥> (¥<base 口径>)`；`symbol: false` 关闭全部 ¥（含括号内）；`digits` 0–6 透传两类金额；shares 占比不在本报表（未知键 `shares` 被 SLC-MT2 拒绝）
+- **旧 API 零改动**：`summarize` / `parseLedgerCsv` / `renderLedgerReport` / `convertCurrency` / `filterLedger` / `formatMoney` 行为不变；2 列 CSV 仍由 `parseLedgerCsv` 处理；多币种能力全部走 `src/ledger-currency.js` 新模块 + 新 CLI
+
 ## 配合使用：展示 / 解析闭环
 
 ```js
@@ -464,4 +553,5 @@ renderLedgerReport(filterLedger(entries, { category: 'food' }), { shares: true }
 - [F012：账目报表渲染 renderLedgerReport + ledger-report CLI](../features/F012-ledger-report.md)
 - [F014：多币种换算 convertCurrency](../features/F014-currency-convert.md)
 - [F015：账目过滤 filterLedger](../features/F015-ledger-filter.md)
+- [F018：多币种账目汇总 parseLedgerCurrencyCsv + summarizeLedgerCurrency + renderLedgerCurrencyReport + ledger-currency-report CLI](../features/F018-multi-currency-ledger-summary.md)
 - [README](../../README.md)
