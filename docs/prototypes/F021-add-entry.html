@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账目汇总面板 · F021 新增账目 原型</title>
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --border: #d9e0ec; --text: #1c2434;
+  --muted: #5c6880; --accent: #2f5fd0; --accent-soft: #e8efff;
+  --danger: #b42318; --danger-soft: #fdecea; --success: #067647; --success-soft: #e6f4ea;
+  --skeleton: #e4e9f2; --radius: 12px; --highlight: #ecf7ee;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.5; }
+.app-shell { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+.app-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.app-header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.01em; }
+.meta-line { margin: 0; color: var(--muted); font-size: 14px; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft);
+  color: var(--accent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+input, select, button { font: inherit; }
+input, select { height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; color: var(--text); }
+input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.actions { display: flex; gap: 8px; }
+button { height: 36px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: #244bb0; color: #fff; }
+button.primary:disabled { background: #9db4e6; border-color: #9db4e6; color: #fff; cursor: default; }
+.hint { margin: 12px 2px 18px; color: var(--muted); font-size: 13px; }
+
+/* F021 新增：新增账目常驻卡片 */
+.add-entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04); margin-bottom: 18px; }
+.add-entry-card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+.add-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.add-form .field { min-width: 160px; }
+.add-form .field-note { min-width: 200px; flex: 1; }
+.add-form .field input.invalid { border-color: var(--danger); }
+.field-error { margin: 0; color: var(--danger); font-size: 12px; min-height: 0; word-break: break-all; }
+.add-actions { display: flex; align-items: center; gap: 10px; }
+.status-line { margin: 12px 2px 0; font-size: 13px; font-weight: 600; word-break: break-word; }
+.status-line.ok { color: var(--success); }
+.status-line.bad { color: var(--danger); }
+.add-note-persist { margin: 8px 2px 0; color: var(--muted); font-size: 12px; }
+
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px;
+  border-radius: var(--radius); margin-bottom: 18px; }
+.banner.error { background: var(--danger-soft); border: 1px solid #f5c2bd; color: var(--danger); }
+.banner-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; word-break: break-word; }
+.banner .retry { border-color: var(--danger); color: var(--danger); background: #fff; font-weight: 600; }
+.content { }
+.summary-grid { display: grid; grid-template-columns: minmax(200px,1fr) minmax(300px,1.4fr) minmax(260px,1.2fr);
+  gap: 16px; margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+.total-card { display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(160deg,#2f5fd0 0%,#2447a8 100%); border-color: transparent; color: #fff; }
+.total-card h2, .total-card .muted { color: #dbe5ff; }
+.total-value { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.01em; word-break: break-all; }
+.total-card .muted { margin: 6px 0 0; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; font-weight: 600; color: var(--muted); background: #f8fafd; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #f8fafd; }
+td:nth-child(2), td:nth-child(3) { font-variant-numeric: tabular-nums; }
+tr.row-new td { background: var(--highlight); font-weight: 600; }
+tr.row-new td:first-child { position: relative; }
+tr.row-new td:first-child::before { content: "新"; font-size: 11px; color: var(--success);
+  border: 1px solid var(--success); border-radius: 4px; padding: 0 4px; margin-right: 6px; vertical-align: 1px; }
+@media (max-width: 900px) { .summary-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .app-shell { padding: 20px 12px 40px; }
+  .app-header h1 { font-size: 21px; }
+  .add-form .field, .add-form .field-note { min-width: 100%; }
+  .controls .field { min-width: calc(50% - 8px); }
+  .total-value { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+<div id="app" class="app-shell">
+  <header class="app-header">
+    <div>
+      <h1>账目汇总面板</h1>
+      <p id="meta-line" class="meta-line">基准币种 CNY · 共 12 条账目 · 3 种币种</p>
+    </div>
+    <span class="badge">仅本机 · 可写入</span>
+  </header>
+
+  <form id="filter-form" class="controls" autocomplete="off">
+    <div class="field">
+      <label for="category-input">类别</label>
+      <input id="category-input" name="category" list="category-list" placeholder="全部类别">
+      <datalist id="category-list"></datalist>
+    </div>
+    <div class="field">
+      <label for="min-input">最小金额（原币）</label>
+      <input id="min-input" name="min" type="number" step="any" placeholder="不限">
+    </div>
+    <div class="field">
+      <label for="max-input">最大金额（原币）</label>
+      <input id="max-input" name="max" type="number" step="any" placeholder="不限">
+    </div>
+    <div class="field">
+      <label for="sort-select">排序</label>
+      <select id="sort-select" name="sort">
+        <option value="">默认键序</option>
+        <option value="asc">金额升序</option>
+        <option value="desc">金额降序</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button type="submit" id="apply-button" class="primary">Apply</button>
+      <button type="button" id="reset-button">Reset</button>
+    </div>
+  </form>
+
+  <p class="hint">金额过滤（min / max）按<b>原币金额</b>比较，混币种时请谨慎使用。页面展示最多 2 位小数，API 始终返回库原始数值。</p>
+
+  <!-- F021 新增账目常驻卡片（Q2 推荐形态 2A） -->
+  <section class="add-entry-card" id="add-entry-card" aria-labelledby="add-entry-title">
+    <h2 id="add-entry-title">新增账目</h2>
+    <form id="add-form" class="add-form" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="add-category">类别 *</label>
+        <input id="add-category" name="category" list="add-category-list" placeholder="如：餐饮">
+        <datalist id="add-category-list"></datalist>
+        <p class="field-error" id="err-category" hidden></p>
+      </div>
+      <div class="field">
+        <label for="add-amount">金额 *</label>
+        <input id="add-amount" name="amount" placeholder="如：35.5 / ¥35 / 1,234.56" class="">
+        <p class="field-error" id="err-amount" hidden></p>
+      </div>
+      <div class="field">
+        <label for="add-currency">币种 *</label>
+        <input id="add-currency" name="currency" list="add-currency-list" placeholder="如：CNY">
+        <datalist id="add-currency-list"></datalist>
+        <p class="field-error" id="err-currency" hidden></p>
+      </div>
+      <div class="field field-note">
+        <label for="add-note">备注（可选）</label>
+        <input id="add-note" name="note" placeholder="如：打车">
+        <p class="field-error" id="err-note" hidden></p>
+      </div>
+      <div class="add-actions">
+        <button type="submit" id="add-submit" class="primary">提交</button>
+      </div>
+    </form>
+    <p id="add-status" class="status-line" hidden></p>
+    <p class="add-note-persist">新增仅保存在当前服务进程内（重启后从 CSV 重新装载；持久化方式见面板文档）。</p>
+  </section>
+
+  <div id="error-banner" class="banner error" role="alert" hidden>
+    <div class="banner-text">
+      <strong>加载失败</strong>
+      <span id="error-message"></span>
+    </div>
+    <button type="button" id="retry-button" class="retry">Retry</button>
+  </div>
+
+  <div id="empty-state" class="card" style="text-align:center;padding:36px 24px;" hidden>
+    <p style="margin:0;color:var(--muted);font-size:16px;">没有符合当前过滤条件的账目条目。</p>
+  </div>
+
+  <main id="content" class="content">
+    <section class="summary-grid">
+      <article class="card total-card">
+        <h2>合计</h2>
+        <p id="total-value" class="total-value">—</p>
+        <p class="muted">基准币种：CNY</p>
+      </article>
+      <article class="card">
+        <h2>按币种明细</h2>
+        <table>
+          <thead><tr><th>币种</th><th>原币小计</th><th>折算小计</th></tr></thead>
+          <tbody id="by-currency-body"></tbody>
+        </table>
+      </article>
+      <article class="card">
+        <h2>分类小计</h2>
+        <table>
+          <thead><tr><th>类别</th><th>小计</th></tr></thead>
+          <tbody id="by-category-body"></tbody>
+        </table>
+      </article>
+    </section>
+    <section class="card entries-card">
+      <h2>明细条目</h2>
+      <table>
+        <thead><tr><th>类别</th><th>金额</th><th>币种</th></tr></thead>
+        <tbody id="entries-body"></tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<script>
+// F021 design prototype：自包含 mock，无 fetch。状态由 URL hash 驱动：
+//   #s=default   默认态（面板加载完成，表单空）
+//   #s=filtered  过滤态（类别=餐饮）
+//   #s=filled    表单已填写合法值（交通 / 45.5 / CNY / 打车）
+//   #s=error     非法金额提交后的内联错误态
+//   #s=success   提交成功态（汇总实时刷新 + 新行高亮）
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const fmt = (v) => nf.format(v);
+
+const BASE_ENTRIES = [
+  ['交通', 12, 'CNY'], ['餐饮', 18, 'CNY'], ['交通', 3.2, 'USD'], ['餐饮', 35.5, 'CNY'],
+  ['餐饮', 800, 'JPY'], ['娱乐', 45, 'CNY'], ['餐饮', 6.5, 'USD'], ['娱乐', 9.99, 'USD'],
+  ['娱乐', 1500, 'JPY'], ['交通', 2200, 'JPY'], ['工资', 12000, 'CNY'], ['工资', 2500, 'USD'],
+];
+const RATES = { USD: { CNY: 7.2 }, JPY: { CNY: 0.05 } };
+const toBase = (amount, currency) => currency === 'CNY' ? amount : amount * RATES[currency][CURRENCY_BASE];
+const CURRENCY_BASE = 'CNY';
+
+const VIEW = {
+  default: { entries: BASE_ENTRIES, filterCategory: '', count: 12 },
+  filtered: {
+    entries: [['餐饮', 18, 'CNY'], ['餐饮', 35.5, 'CNY'], ['餐饮', 800, 'JPY'], ['餐饮', 6.5, 'USD']],
+    filterCategory: '餐饮', count: 12,
+  },
+  filled: { entries: BASE_ENTRIES, filterCategory: '', count: 12 },
+  error: { entries: BASE_ENTRIES, filterCategory: '', count: 12 },
+  success: {
+    entries: [...BASE_ENTRIES, ['交通', 45.5, 'CNY']],
+    filterCategory: '', count: 13,
+  },
+};
+
+function summarize(entries) {
+  const byCurrency = {}; const byCategory = {}; let total = 0;
+  for (const [category, amount, currency] of entries) {
+    const b = toBase(amount, currency);
+    const c = byCurrency[currency] ?? (byCurrency[currency] = { amount: 0, baseAmount: 0 });
+    c.amount += amount; c.baseAmount += b;
+    byCategory[category] = (byCategory[category] ?? 0) + b;
+    total += b;
+  }
+  const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+  return { byCurrency: sorted(byCurrency), byCategory: sorted(byCategory), total };
+}
+
+function row(cells, cls) {
+  const tr = document.createElement('tr');
+  if (cls) tr.className = cls;
+  for (const text of cells) { const td = document.createElement('td'); td.textContent = text; tr.appendChild(td); }
+  return tr;
+}
+
+function render(view) {
+  const { byCurrency, byCategory, total } = summarize(view.entries);
+  document.getElementById('meta-line').textContent =
+    `基准币种 CNY · 共 ${view.count} 条账目 · 3 种币种`;
+  document.getElementById('total-value').textContent = fmt(total);
+  const curBody = document.getElementById('by-currency-body'); curBody.textContent = '';
+  for (const [currency, bucket] of Object.entries(byCurrency)) {
+    curBody.appendChild(row([currency, fmt(bucket.amount), fmt(bucket.baseAmount)]));
+  }
+  const catBody = document.getElementById('by-category-body'); catBody.textContent = '';
+  for (const [category, subtotal] of Object.entries(byCategory)) {
+    catBody.appendChild(row([category, fmt(subtotal)]));
+  }
+  const entBody = document.getElementById('entries-body'); entBody.textContent = '';
+  const sortedEntries = [...view.entries].sort((a, b) => toBase(a[1], a[2]) - toBase(b[1], b[2]));
+  const isNew = view.count === 13;
+  for (const [category, amount, currency] of sortedEntries) {
+    entBody.appendChild(row([category, fmt(amount), currency],
+      isNew && category === '交通' && amount === 45.5 ? 'row-new' : ''));
+  }
+  // 控件与 datalist
+  document.getElementById('category-input').value = view.filterCategory;
+  const cats = ['工资', '娱乐', '交通', '餐饮'];
+  const catList = document.getElementById('category-list');
+  const addCatList = document.getElementById('add-category-list');
+  catList.textContent = ''; addCatList.textContent = '';
+  for (const c of cats) {
+    for (const list of [catList, addCatList]) {
+      const opt = document.createElement('option'); opt.value = c; list.appendChild(opt);
+    }
+  }
+  const curList = document.getElementById('add-currency-list'); curList.textContent = '';
+  for (const c of ['CNY', 'JPY', 'USD']) {
+    const opt = document.createElement('option'); opt.value = c; curList.appendChild(opt);
+  }
+}
+
+function applyState(name) {
+  const view = VIEW[name] ?? VIEW.default;
+  render(view);
+  const category = document.getElementById('add-category');
+  const amount = document.getElementById('add-amount');
+  const currency = document.getElementById('add-currency');
+  const note = document.getElementById('add-note');
+  const errAmount = document.getElementById('err-amount');
+  const status = document.getElementById('add-status');
+  const submit = document.getElementById('add-submit');
+  [errAmount, document.getElementById('err-category'),
+    document.getElementById('err-currency'), document.getElementById('err-note')]
+    .forEach((el) => { el.hidden = true; el.textContent = ''; });
+  amount.classList.remove('invalid');
+  status.hidden = true; status.className = 'status-line'; status.textContent = '';
+  submit.disabled = false; submit.textContent = '提交';
+
+  if (name === 'filled') {
+    category.value = '交通'; amount.value = '45.5'; currency.value = 'CNY'; note.value = '打车';
+  } else if (name === 'error') {
+    category.value = '交通'; amount.value = 'abc'; currency.value = 'CNY'; note.value = '打车';
+    errAmount.textContent = 'parseMoney: invalid numeric format in "abc"';
+    errAmount.hidden = false;
+    amount.classList.add('invalid');
+  } else if (name === 'success') {
+    category.value = ''; amount.value = ''; currency.value = ''; note.value = '';
+    status.textContent = '已新增：交通 45.5 CNY（备注：打车）';
+    status.className = 'status-line ok'; status.hidden = false;
+  } else {
+    category.value = ''; amount.value = ''; currency.value = ''; note.value = '';
+  }
+}
+
+const stateFromHash = () => (location.hash.match(/s=([a-z]+)/) || [])[1] || 'default';
+applyState(stateFromHash());
+window.addEventListener('hashchange', () => applyState(stateFromHash()));
+</script>
+</body>
+</html>
