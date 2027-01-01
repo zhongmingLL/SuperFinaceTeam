@@ -3,7 +3,7 @@ feature_ids: [F019]
 related_features: [F007, F008, F014, F015, F018]
 topics: [ledger, currency, multi-currency, filter, sort, cli]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F019: 多币种账目汇总的过滤与排序 sortLedgerCurrency + sort 选项 + CLI --category/--sort
@@ -340,7 +340,7 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 
 - **工位**：worktree `/home/ming/agent/SuperFinaceTeam-f019`，分支 `feature/F019-multi-currency-filter-sort`，base main `7835db8`，spec `f405e04` + 指针回填 `a129107`。
 - **TDD RED**：先落 `test/ledger-currency-sort.test.js`（60 向量 + 5 补充守卫 + count-lock）→ `node --test test/ledger-currency-sort.test.js` 因缺 `sortLedgerCurrency` export 失败（exit 1；既有 461 仍绿）。
-- **GREEN**：`node --test test/ledger-currency-sort.test.js` → 66/66 pass（60 向量 + 5 守卫 + 1 count-lock）；`npm test` → **527/527** pass（36 suites，461 既有 + 66 新增）；`npm run check` → 30 file(s) OK；`npm run build` → OK；`git diff --check` clean。
+- **GREEN**：`node --test test/ledger-currency-sort.test.js` → 66/66 pass（60 向量 + 5 守卫 + 1 count-lock）；`npm test` → **527/527** pass（36 suites，461 既有 + 66 新增）；`npm run check` → 31 file(s) OK（acceptance 修正：实施记录原记 30，新增测试文件后实为 31，reviewer P3①）；`npm run build` → OK；`git diff --check` clean。
 - **兼容硬条件实测**：`git diff 7835db8 -- test/ledger-currency.test.js src/ledger.js src/ledger-csv.js src/ledger-report.js src/currency.js src/ledger-filter.js src/money-format.js` = 0 行；`src/ledger-currency.js` 仅 additive（新导出 + 新可选键 `sort`；既有导出行为/消息不变）。
 - **向量数据（验收可独立复算）**：库向量用 `R = { USD:{CNY:7}, EUR:{CNY:8}, JPY:{CNY:0.5} }`；S-A 用 4 条混币种条目（u7/e16/j5/c9）与稳定组（first/second/third 均 7，big 21）；SA/RA 用 MIX（b7/a14/c8/d8，total 37；byCurrency USD{3,21}/CNY{8,8}/EUR{1,8}）；K 管道用 food/travel 5 条（food 过滤集 total 36，byCurrency USD{4,28}/CNY{7,7}/JPY{2,1}）；CLI 夹具与 C1–C13 字节见测试文件。
 - **文档示例核验**：README 与 guide 新增/更新示例（sortLedgerCurrency、summarize/render sort、K 管道、CLI flags 与错误）均经 node 直跑与 CLI 真进程逐字比对通过。
@@ -366,3 +366,38 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 - **errata 3（MT14 `${flag}` 实参形态钉定）**：CLI 重复 flag 消息中 `${flag}` 取带 `--`
   前缀的 token（`ledger-currency-report: duplicate option: --category` / `--sort`），
   与 MT12/MT13/MT14 措辞一致；C10 逐字断言。
+- **errata 4（reviewer P3② 边界记录，stance=accept，不改代码）**：病态输入「数组 options
+  带自有 `base` 属性」（如 `const opts = []; opts.base = 'CNY'`）→ 未知键门通过（自有键
+  合法）→ base/rates 门通过 → **sort 值门报 `sortLedgerCurrency: options.sort must be a
+  string`（TypeError MT6）**：数组继承的 `Array.prototype.sort` 方法使 `options.sort`
+  解析为 function 非 string。纯 `[]`（无自有键）行为不变：base 门先行报 MT3。无现实
+  调用者，acceptance 亲测复现（隔离 clone @ `9ad70c0`），记录在案不修。
+
+## Acceptance Record（completion）
+
+结果：**通过**。环境：隔离 fresh clone `/tmp/f019-acceptance`（HEAD
+`9ad70c007d5312eede6df1102d63c44eefca22de` = origin/main = PR #36 merge commit），acceptor
+独立于实现 coder 执行。
+
+| 验证面 | 命令 / 操作 | 结果 |
+|---|---|---|
+| 全量回归 | 隔离环境 `npm test` @ `9ad70c0` | exit 0，**527/527**（36 suites；F018 测试文件零 diff ⇒ 461 既有 + 66 新增）；`npm run check` 31 文件 OK；`npm run build` OK；`git diff --check` clean |
+| D9 兼容硬条件 | `git diff 7835db8 HEAD -- 旧 6 模块 + test/ledger-currency.test.js` | 0 行；`src/ledger-currency.js` 4 导出（3 既有 + sortLedgerCurrency，仅 additive） |
+| 真实入口 CLI 旅程（fresh fixtures） | `ledger-currency-report.mjs`：C1 无 flag = F018 字节一致；C2 `--category a`（过滤集 Total ¥28.00）；C3 `--category ""` 空集最小报表；C4/C5 `--sort asc/desc` 双区行序（手算 2<28 / 28>2）；C6 过滤+desc 组合（a=7+16=23，byCurrency EUR16>USD7）；C13 `--sort ASC` exit 1 逐字 | C1–C6/C13 全部逐字节符合契约 |
+| CLI 文法错 | C7 `--foo` / C8 `--sort=desc` → `unknown option: <token>` exit 2；C9 缺值 / C10 重复 → MT13/MT14 exit 2；C11 flag 前置 / C12 杂散 token / 1 参数 → usage 行逐字节不变 exit 2 | 文法/语义分层（D6/D7）成立 |
+| 独立库向量抽检 | 39 项自算断言（期望值取自本 doc 契约 + errata，不取自测试文件）：S-A1–A12（含 -Infinity 对 tie、纯度、默认=asc）、S-T/S-R 拒绝（MT1–MT9 逐字 + S-R10 三向门序探针）、SA/RA（MIX 手算 total 37、tie UTF-16 desc 不反转、整数样键前置、render 前缀不 re-prefix、SA-R5 RA1 字节）、K-A1–A4（food 过滤集 total 36 手算） | **39/39 PASS** |
+| 文档示例核验（愿景守护③） | README `data2.csv --sort desc` 字节 diff + guide 管道示例 / sortEntries asc/desc / F018 回归示例 node 直跑 | README 逐字节一致；guide 7/7 MATCH（含 F018 三例不变） |
+| 独立变异抽测 | MS3/MS7/MS9 隔离副本逐个应用，跑新测试文件后还原 | MS3 红名单 **S-A4/S-A5/S-A6/SA-A2/SA-A3/RA-A1/K-A4 与 errata 2 精确一致**（7 红/59 绿）；MS7 核心 C2/C3/C6 红（另 2 条补充守卫红，patch 形态差异，MS1 先例已钉定该依赖）；MS9 核心 S-A1/S-A11/K-A2 红（9 红，同 patch 形态超集）。还原后 66/66 复绿、`git diff` 空 |
+| AC×12 | 逐条对照 Acceptance Criteria 勾选与向量映射 | 全部满足，无 gap |
+
+愿景守护（acceptor 独立核验）：① 旧 API 零改动（D9-①② diff 空）；② 既有 461 测试全绿
+（隔离环境 527/527 fresh）；③ README/使用指南 F019 示例真实可核验（逐字节/逐字比对通过）。
+用户可见旅程：混币种 CSV → `--category` 过滤 / `--sort` 排序 → 一条命令得到按金额行序的
+base 总额与币种明细，真实入口全旅程走通。
+
+P3 处置：① doc `30→31 file(s)` 已随本 truth sync 修正（:343）；② errata 4 记录在案
+（acceptance 亲测复现），不改代码。
+
+**状态链**：implemented → verified locally（coder quality_gate @ `da7961c`）→ merged
+（PR #36 @ `9ad70c0`）→ **accepted（本 record）**；不声称 live（无 runtime 激活面，
+`main` ≠ live）。
