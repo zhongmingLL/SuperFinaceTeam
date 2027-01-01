@@ -3,7 +3,7 @@ feature_ids: [F021]
 related_features: [F003, F014, F015, F018, F019, F020]
 topics: [web, http-api, frontend, form, validation, write-path, zero-dependency]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F021: 账目 Web 面板 · 新增账目（表单 + 校验 + 实时刷新）
@@ -284,25 +284,25 @@ diff 非空；`git diff main --stat` 中出现下列白名单之外的 src/scrip
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `POST /api/entries` 按 D2/D3 契约工作：字段门、未知键严格拒绝、64 KiB 上限、
+- [x] AC-1: `POST /api/entries` 按 D2/D3 契约工作：字段门、未知键严格拒绝、64 KiB 上限、
   201 响应形状、错误消息逐字（含 parseMoney 逐字传播）（H1–H3, H7–H15, N1, N5–N6）
-- [ ] AC-2: 写入后 `GET /api/entries` / `/api/summary` / `/api/meta` 与既有库组合输出逐字节
+- [x] AC-2: 写入后 `GET /api/entries` / `/api/summary` / `/api/meta` 与既有库组合输出逐字节
   一致（含新条目；过滤 / 排序视图可读到）（H4–H6, H16–H17）
-- [ ] AC-3: 金额校验唯一真相 = parseMoney：前端 `/money.js` 复用 + 服务端直调，两端消息
+- [x] AC-3: 金额校验唯一真相 = parseMoney：前端 `/money.js` 复用 + 服务端直调，两端消息
   逐字一致，零重复实现（H14, M1, S1–S2）
-- [ ] AC-4: HTTP 面完备：405（Allow 头按路径正确）/ 404 / 413 / 400 / 500 统一 JSON；
+- [x] AC-4: HTTP 面完备：405（Allow 头按路径正确）/ 404 / 413 / 400 / 500 统一 JSON；
   畸形与超限请求不崩服务（N2–N5, M5）
-- [ ] AC-5: F020 零破坏：既有测试文件零 diff 全绿；GET 路径行为逐字节不变；CLI /
+- [x] AC-5: F020 零破坏：既有测试文件零 diff 全绿；GET 路径行为逐字节不变；CLI /
   package.json / examples 零 diff（Q1=1A）（H17, S1, S3 + 失败判据）
-- [ ] AC-6: 表单：必填 + 金额内联即时校验（首次提交尝试后激活）、提交中防重、成功 /
+- [x] AC-6: 表单：必填 + 金额内联即时校验（首次提交尝试后激活）、提交中防重、成功 /
   失败反馈明确，页面加载 / 空 / 错误三态保持（B1, B4, S4）
-- [ ] AC-7: 提交成功后列表与汇总（按币种明细 + 分类小计 + 合计）实时刷新，无整页刷新；
+- [x] AC-7: 提交成功后列表与汇总（按币种明细 + 分类小计 + 合计）实时刷新，无整页刷新；
   被过滤视图排除时给出明确提示（B5–B6）
-- [ ] AC-8: 真实浏览器 E2E 全旅程证据留档：加载 → 过滤 → 填写 → 非法输入错误态 →
+- [x] AC-8: 真实浏览器 E2E 全旅程证据留档：加载 → 过滤 → 填写 → 非法输入错误态 →
   提交成功 → 汇总刷新（截图 + curl 对照，docs/evidence/F021/）（B1–B7）
-- [ ] AC-9: README / 指南补「新增账目」用法：API 表、curl 示例、持久化语义（按 Q1 决议）、
+- [x] AC-9: README / 指南补「新增账目」用法：API 表、curl 示例、持久化语义（按 Q1 决议）、
   本机使用边界，逐项实测一致
-- [ ] AC-10: `npm test` / `npm run check` / `npm run build` 全绿；失败判据 diff 清单成立
+- [x] AC-10: `npm test` / `npm run check` / `npm run build` 全绿；失败判据 diff 清单成立
 
 ## AC-E2E
 
@@ -333,8 +333,47 @@ amount 走金额文本 + 双端 parseMoney（D2/D6）；note 可选、空串省�
 
 ## Impl Errata
 
-- **E1（coder，2027-01-02，待 review 确认）**：H14 列表含 `""` 与 D3 #8/H13 存在措辞重叠。按
+- **E1（coder，2027-01-02；reviewer 已采纳确认 @ 3506275）**：H14 列表含 `""` 与 D3 #8/H13 存在措辞重叠。按
   D3 确定性顺序 #8（amount 字段门，先于 #9 parseMoney），`amount: ""` 返回 400
   `POST /api/entries: amount must be a non-empty string`（与 H13 一致）；H14 的 `""` 向量断言
   400 且消息同 H13，parseMoney 逐字消息由 `"abc"` / `"1.2.3"` / `"   "`（`parseMoney: text is
   empty or whitespace-only`）覆盖。实现与测试按 D3 顺序。
+
+## Acceptance Record（completion）
+
+结果：**通过**。环境：隔离 fresh clone `/home/ming/agent/SuperFinaceTeam-accept-f021`（HEAD
+`d8d4bdb52d4f2f51216221b689d63fccb5e7af3a` = origin/main = PR #40 merge commit，工作树干净），
+acceptor 独立于实现 coder 执行；全部命令与浏览器旅程 fresh 实测（2027-01-01）。
+
+| 验证面 | 命令 / 操作 | 结果 |
+|---|---|---|
+| 全量回归 | 隔离环境 `npm test` / `npm run check` / `npm run build` @ `d8d4bdb` | exit 0：**590/590**（43 suites：既有 563 + 新增 27；0 fail）、check 35 文件 OK、build OK；`git diff --check` clean |
+| 白名单 diff 判据 | `git diff 8f49f57 HEAD --name-status` | 恰 30 文件：src 仅 `src/ledger-web.js`；public 仅 index.html/app.js/styles.css；新增 `test/ledger-web-write.test.js` + docs/evidence/README/BACKLOG/prototype；既有 src/CLI/测试零修改；`package.json` 零 diff（零新增依赖） |
+| 定向向量套件 | `test/ledger-web-write.test.js` 27 向量（H1–H17/N1–N6/S1–S4，含于 590 全绿内） | 与 coder/reviewer 独立复跑结论交叉一致 |
+| 真实入口 + 浏览器全旅程（Playwright MCP + chromium headless，隔离端口 **3117**，避开 3005/3014/3007/3016/3113/3114） | 启动 `node scripts/ledger-web.mjs --data examples/web-sample-ledger.csv --rates examples/web-sample-rates.json --base CNY --host 127.0.0.1 --port 3117` → 打开 `http://127.0.0.1:3117/`：默认态（Q2=2A 常驻表单卡片 + 持久化提示 + badge「仅本机 · 可写入」+ 合计 30,477.27 + 12 行）→ 过滤餐饮（合计 140.3、4 行、hash `#category=餐饮` 同步）→ 非法金额 `abc` 提交 → 首提后 live 校验（`1.2.3` / `45.5`）→ 合法提交（交通 45.5 CNY 备注「验收测试」） | 内联红字逐字 `parseMoney: invalid numeric format in "abc"` 且 meta 仍 12（**0 POST**）；状态行 `已新增：交通 45.5 CNY（备注：验收测试）`（status-line ok）；**无整页刷新**（提交前植入 `window.__f021_accept_marker` 提交后存活）；合计 30,477.27 → **30,522.77**（API 30522.768 一致）；明细 12 → 13 行、新行高亮、表单清空、常驻提示保持 |
+| 写后读 API 对照 | POST 后 `GET /api/meta` / `/api/summary` / `/api/entries` | entryCount=13；total=30522.768、交通 190.54=145.04+45.5；新条目 `{category:交通, amount:45.5, currency:CNY, note:验收测试}` 可读 |
+| parseMoney 唯一真相（AC-3） | `curl -s :3117/money.js \| cmp - src/money.js`（验收 clone 内文件） | byte-equal；服务端 400 与前端内联错误消息逐字同源 |
+| HTTP 错误面（AC-4） | 独立 curl 探针 | 405 `POST /`（`Allow: GET`）/ 404 `POST /nope` / 400 malformed JSON / 400 未知键 `unknown field(s): "extra"` / 400 `amount:""` 字段门（Errata E1：D3 #8 先于 #9，与 H13 同消息）/ 413 >64 KiB（进程存活，meta 仍 200） |
+| 500 缺汇率态（B6 语义） | 无 `--rates` 夹具 @ 3118 | meta 200；summary 500 逐字 `convertCurrency: missing exchange rate "USD" -> "CNY"` |
+| Q1=1A 重启语义（AC-9） | SIGTERM 后同命令重启 3117 → meta + 页面 reload | stdout `entries=12`；entryCount=12；「验收测试」条目零残留；合计回到 30,477.27 —— 内存写入、CSV 真相源实测成立 |
+| 窄屏 390px（B7 语义） | viewport 390×844 | scrollWidth=390 无横向溢出；表单 + 常驻提示可见；提交按钮滚动可达 |
+
+愿景守护（acceptor 独立核验）：① 浏览器真实入口全旅程（加载 → 过滤 → 非法输入内联错误 →
+合法提交 → 汇总实时刷新 → 重启回归）亲测通过，operator 原始诉求「在面板上补录、不用回
+命令行改文件重启」成立；② Q1=1A（重启即失）在 UI 常驻提示与 README 双面可核验，期望管理
+到位；③ 零重复实现：parseMoney 双端复用（`/money.js` byte-equal + 服务端直调）。acceptor
+截图 5 张为会话/线程留档不入仓；入仓证据以 coder `docs/evidence/F021/`（B1–B7 + M1–M5 +
+curl + readme smoke）为准，acceptance 已独立复核其关键结论。
+
+P3 处置（reviewer 3 条，全部 stance=accept，由 truth sync PR 同步）：① README.md:446 成功
+状态行措辞 → 「卡片下方常驻提示（成功状态行仅显示『已新增：…』）」，与 `public/app.js:402` /
+`public/index.html:79` 实现一致；② BACKLOG.md:32 F021 行 → 已拍板 Q1=1A / Q2=2A，状态 done；
+③ docs/evidence/F021/README.md:16 记录时间 → e2e-results.json.environment 实际值
+`18:19:20.990Z – 18:19:23.356Z`。
+
+Gap：无未处置 gap。favicon.ico 404 console 噪声为 F020 起既有现象（页面未提供 favicon），
+不属 F021 AC 面，记录不处置。
+
+**状态链**：implemented → verified locally（coder quality_gate @ `3506275`）→ merged
+（PR #40 @ `d8d4bdb`）→ **accepted（本 record）**；不声称 live（本面板为按需手动启动的
+本地进程，`main` ≠ live）。

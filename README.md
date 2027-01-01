@@ -443,7 +443,7 @@ node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc
 
 **仅本机使用（含写入）**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS，不提供 `0.0.0.0` 推荐路径；`POST /api/entries` 请求体上限 64 KiB。
 
-**持久化语义（F021 Q1=1A）**：`POST /api/entries` 仅把新条目追加到当前服务进程内存（`config.entries`），**不落盘**；CSV 与启动装载路径不变，数据真相源仍是 CSV。重启服务后内存新增条目消失，需要保留的条目请自行写回 CSV 再启动；页面「新增账目」卡片下方与成功状态行均有提示。
+**持久化语义（F021 Q1=1A）**：`POST /api/entries` 仅把新条目追加到当前服务进程内存（`config.entries`），**不落盘**；CSV 与启动装载路径不变，数据真相源仍是 CSV。重启服务后内存新增条目消失，需要保留的条目请自行写回 CSV 再启动；页面「新增账目」卡片下方有常驻提示（成功状态行仅显示「已新增：…」条目摘要）。
 
 ### 启动
 

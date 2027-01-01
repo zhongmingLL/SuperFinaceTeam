@@ -13,7 +13,7 @@
 - 浏览器：`~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`（Google Chrome for Testing 159.0.8154.6，`--headless=new --no-sandbox --disable-gpu`）
 - 驱动方式：DevTools Protocol（Node 全局 WebSocket）；`Runtime.evaluate`（输入事件 + DOM 断言）、`Page.navigate`、`Page.captureScreenshot`、`Network.*`（POST 计数 / 状态码）、B4 等用真实页面点击与输入事件。
 - 端口：固定 `127.0.0.1:3114`（避开 SAT runtime 3005/3014、Alpha 3007/3016 与 F020 的 3113；不触碰 runtime 数据）
-- 记录时间：`2027-01-01T18:15:35Z` – `2027-01-01T18:15:37Z`（`e2e-results.json.environment`）
+- 记录时间：`2027-01-01T18:19:20.990Z` – `2027-01-01T18:19:23.356Z`（`e2e-results.json.environment`）
 
 ## 三夹具（顺序复用 3114 端口，各自 SIGINT 后 exit 0）
 
