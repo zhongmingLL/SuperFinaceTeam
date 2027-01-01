@@ -3,7 +3,7 @@ feature_ids: [F018]
 related_features: [F007, F008, F010, F012, F014, F015]
 topics: [ledger, currency, multi-currency, summary, report, cli]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F018: 多币种账目汇总 summarizeLedgerCurrency + renderLedgerCurrencyReport + parseLedgerCurrencyCsv
@@ -48,7 +48,7 @@ status: in-progress
   记入 Risks，本 feature 不改 formatMoney）；汇率获取/缓存/历史汇率；报表 shares 占比列；
   CRLF 支持；网络/文件 IO（CLI 读文件除外）。
 
-## 契约钉定（D1–D12，design_gate 定稿 @ 327a81f；Q1–Q5 决议已回写，无「待拍板」残留）
+## 契约钉定（D1–D12，design_gate 定稿 @ 69bce2c；Q1–Q5 决议已回写，无「待拍板」残留）
 
 ### summarizeLedgerCurrency(entries, options)
 
@@ -89,7 +89,7 @@ status: in-progress
 
 - **D7 3 列严格**：每行恰好 `category,amount,currency`；列数 ≠ 3 → RangeError（1-based
   原文行号，空行占行——F010 D3 同构）。行内序：列数 → category 空串门 → currency 空串门 →
-  parseMoney 委托（currency 门先于 parseMoney，守卫向量 `"a,\"\",x"` → currency MT 而非
+  parseMoney 委托（currency 门先于 parseMoney，守卫向量 `a,"",`（errata 1 判别输入）→ currency MT 而非
   parseMoney 错）。currency 不 trim、大小写敏感、`""` 拒绝（F010 D4 / F014 D7 同语义）。
 - **D8 委托传播**：parseCsvLine / parseMoney 错误逐字传播不包装行号（F010 D5/D6 同构）。
 - **D9 输出形状**：每行精确 `{ category, amount, currency }` 无额外键；`""`/仅空行 → `[]`。
@@ -154,7 +154,7 @@ status: in-progress
 | A2 | `[{a,100,CNY}], {base:'CNY'}` | byCategory `{a:100}`；total `100`；byCurrency `{CNY:{amount:100, baseAmount:100}}`（恒等短路） |
 | A3 | `[{a,100,USD}], {base:'CNY', rates:R}` | byCategory `{a:700}`；total `700`；byCurrency `{USD:{amount:100, baseAmount:700}}` |
 | A4 | `[{a,100},{a,7,CNY}], {base:'CNY'}` | 无 currency 视为 base：byCurrency `{CNY:{amount:107, baseAmount:107}}`（Q1 1A 判别） |
-| A5 | 混合 `[{a,1,USD},{b,2,CNY},{a,3,USD}]`, base CNY | byCategory `{a:16,b:2}`；byCurrency `{CNY:{amount:2,baseAmount:2}, USD:{amount:4,baseAmount:28}}` |
+| A5 | 混合 `[{a,1,USD},{b,2,CNY},{a,3,USD}]`, base CNY | byCategory `{a:28,b:2}`（acceptance fresh 实测修正，errata 8）；byCurrency `{CNY:{amount:2,baseAmount:2}, USD:{amount:4,baseAmount:28}}` |
 | A6 | 浮点确定性 `[{a,0.1,USD},{a,0.2,USD}]` ×7.0 | byCurrency.USD.baseAmount 为输入序 IEEE 累加字面值（fresh 实测钉定，不用 2.1 假设值） |
 | A7 | 负数 `[{a,-5,USD}], ×7.0` | baseAmount `-35`（负数合法；F014 负侧乘积不在乘积门，A14 语义继承） |
 | A8 | `-0` 恒等 `[{a,-0,CNY}], base CNY` | byCurrency.CNY.amount `Object.is(-0)`；baseAmount `Object.is(-0)` |
@@ -370,6 +370,34 @@ RA6 + RT2 + RR2 + C9 = **69**（拟定；分布 impl 时四处一致断言：doc
 - **errata 7（编辑性）**：拒绝表标题 `TypeError T1–T8` 为笔误，实际向量为 T1–T10
   （count-lock 计 10）；T7 用 `{}` 覆盖 base undefined（SLC-MT3），T8 另以补充守卫钉
   `rates: []` 按 object 合法落 F014 MT7。
+- **errata 8（acceptance 对表发现：A5 行 byCategory 设计期陈旧字面值）**：A5 行原表记
+  `byCategory {a:16,b:2}`；acceptance 隔离环境 fresh 实测、测试 L75 断言、errata 3
+  （RA1 字节 `a: ¥28.00`）三方一致为 `{a:28,b:2}`（a 类两条 USD 1+3 × 7.0 = 28；原表记与
+  同 doc byCurrency 列 `USD.baseAmount=28` 自相矛盾）。**处置：按 fresh 实测修正为
+  `{a:28,b:2}`**；A5 ID 与计数 69 不变，非契约变更。
+
+## Acceptance Record（completion）
+
+结果：**通过**。环境：隔离 clone `/tmp/f018-acceptance`（fresh `git clone`，HEAD
+`a95c457e5449ff8a6ba8f23b89f0dbad5c98724c` = origin/main = PR #34 merge commit），acceptor
+独立于实现 coder 执行。
+
+| 验证面 | 命令 / 操作 | 结果 |
+|---|---|---|
+| 全量回归 | 隔离环境 `npm test` @ `a95c457` | exit 0，**461/461**（旧测试文件 0 diff ⇒ 386 既有 + 75 新增）；`npm run check` 30 文件 OK；`npm run build` OK；`git diff --check` clean |
+| 旧 API 零改动 | `git diff 8847894 HEAD -- src/ledger.js src/ledger-csv.js src/ledger-report.js src/currency.js src/ledger-filter.js src/money-format.js` | 空（0 字节）；全仓改动恰 7 文件 |
+| 真实入口 CLI 旅程（fresh 数据，非测试夹具） | `node scripts/ledger-currency-report.mjs`：混币种 CSV + rates.json → exit 0 报表（金额独立手算核验：145 / 27.19 / -¥45.00 / 128.50 / Total ¥255.69 / CNY 83.50 / USD 23.75 (¥172.19)，UTF-16 键序）；外币无 rates → exit 1 `ledger-currency-report: convertCurrency: missing exchange rate "USD" -> "CNY"` 逐字；1 参数 → exit 2 usage 单行；文件不存在 → exit 1 cannot read file；rates 非法 JSON → exit 1 invalid rates JSON | 5/5 场景符合 D12 / C1–C9 |
+| 独立向量抽测 | 59 项（A/T/R/OG/PA/PT/PR/RA/RT/RR + 旧 2 列 CSV 经 `parseLedgerCsv` 组合进新汇总的零迁移旅程），期望值取自本 doc 消息表 + errata 1–7 + 委托模块钉定消息（不取自测试文件） | **59/59 PASS**；发现 A5 行设计期陈旧字面值 → errata 8 |
+| 独立变异抽测 | M1/M5/M6/M7/M8 五变异（隔离副本逐个应用，跑 `node --test test/ledger-currency.test.js` 后还原） | **5/5 转红且红名单与契约一致**：M1→R2/R3/OG2/RR1；M5→A4/A12/RA5（含下游）；M6→A13/C7 红且 A12 绿（errata 6）；M7→RA1/RA3/RA4/RA5/D11 守卫/C5/C6；M8→恰好 PR6 红（errata 1 判别输入 `a,"",` 有效）。还原后 75/75 复绿、`git diff` 空 |
+| AC-12 / 愿景守护示例 | README/guide 全部 9 个 JS 示例 node 直跑逐字比对；guide CLI 示例（data.csv + rates.json）stdout 逐字节 `diff` | 9/9 PASS + 字节一致 |
+| AC×12 | 逐条对照 Acceptance Criteria 勾选与向量映射 | 全部满足，无 gap |
+
+愿景守护（operator seq 5 补充确认，acceptor 独立核验）：① 旧 API 零改动（上表 diff 空）；
+② 既有 386 测试全绿；③ README/guide CLI 示例真实可核验（逐字/逐字节比对通过）。用户可见
+旅程：混币种 CSV + 汇率表 → 一条命令得到 base 总额与按币种明细，真实入口全旅程走通。
+
+**状态链**：implemented → verified locally（coder quality_gate）→ merged（PR #34 @
+`a95c457`）→ **accepted（本 record）**；不声称 live（无 runtime 激活面，`main` ≠ live）。
 
 ## 交付流程
 
