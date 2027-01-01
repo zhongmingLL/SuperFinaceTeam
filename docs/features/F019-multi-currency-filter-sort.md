@@ -13,8 +13,8 @@ status: in-progress
 > 稳定排序）。库 API 与 CLI `ledger-currency-report.mjs` 选项形状由 architect 设计；
 > **不破坏 F018 既有默认输出与既有测试**；新增行为写清契约 + 向量 + 测试 + README/guide。
 >
-> **design_gate 状态：开放问题 Q1–Q5 已拟定（本文「开放问题」节），停等 operator 拍板。**
-> 拍板后决议回写本 doc（无「待拍板」残留），architect 签 design_gate 再派 coder。
+> **design_gate 已过：operator seq 32 拍板 1A 2A 3A 4A 5A（全部采纳推荐选项）。**
+> 决议已回写契约（无「待拍板」残留）；本 doc 即设计真相。
 > impl fresh 实测后如有出入按 errata 修正（F015/F018 先例）。
 
 ## Why
@@ -54,7 +54,7 @@ summarize 委托），因此 `filterLedger(entries, { category })` → F018 各�
   文档警示混币种陷阱）；按 currency 维度过滤；多排序键 / locale 感知比较（一律数值 +
   UTF-16）；`--sort=desc` 等号语法；`--` 终止符；stdin 模式；汇率来源扩展。
 
-## 契约钉定（D1–D9，design_gate 定稿 @ 待回写；以下为拟定稿，拍板后成稿）
+## 契约钉定（D1–D9，design_gate 定稿 @ F019-SHA-BACKFILL；Q1–Q5 决议已回写，无「待拍板」残留）
 
 ### sortLedgerCurrency(entries, options)
 
@@ -92,8 +92,8 @@ summarize 委托），因此 `filterLedger(entries, { category })` → F018 各�
   `summarizeLedgerCurrency`（共享 core；render 携带 summarize 前缀 = F018 D10 既有先例，
   不 re-prefix）。sort 已定义时：
   - byCategory 键序 = 分类小计（base 口径）按数值升/降序；**并列 tie → UTF-16 键序升序**
-    （Q4=推荐 A：即 F018 默认序，与「无 sort」心智连续；desc 的 tie **不反转**）；
-  - byCurrency 键序 = 按 `baseAmount` 同规则（Q3=推荐 A）；tie → 币种码 UTF-16 升序；
+    （Q4=4A 拍板：即 F018 默认序，与「无 sort」心智连续；desc 的 tie **不反转**）；
+  - byCurrency 键序 = 按 `baseAmount` 同规则（Q3=3A 拍板）；tie → 币种码 UTF-16 升序；
   - `total` 与全部数值**不变**——sort 只影响键序（行序）。
   实现 = 聚合后对键数组排序再 `Object.fromEntries`（非整数样键插入序即枚举序）。
 - **D5 默认路径字节兼容 + 整数样键约束**：sort 缺省 → 键序 = F018 D5 UTF-16 排序，
@@ -281,30 +281,22 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
   值语义错 exit 1 逐字。
 - **AC-12** 兼容硬条件全部成立（D9 五条，fresh 命令取证）。
 
-## 开放问题（design_gate，≤5；停等 operator 拍板）
+## 开放问题处置（design_gate 已过——operator seq 32 拍板 **1A 2A 3A 4A 5A 全部采纳推荐选项**）
 
-- **Q1 排序口径**：
-  - **A（推荐）**：按 **base 折算额**排序——混币种可比（先 convertCurrency 折算再比）；
-    同币种条目走 F014 恒等短路，折算额 = 原币额（行为退化为原币序）；缺 currency 视为
-    base（F018 Q1=1A 延续）。
-  - B：按原币 `amount` 排序——实现最简，但混币种下「100 JPY > 10 USD」语义误导。
-- **Q2 交付面**：
-  - **A（推荐）**：三面齐做——① 条目级新原语 `sortLedgerCurrency`（库面可组合，稳定排序
-    最可测）② summarize/render 的 `sort` 选项（聚合行/明细行按金额排序）③ CLI `--sort`。
-  - B：只做报表行排序（无库面原语，无法组合自定义视图）。
-  - C：只做条目级原语（报表行序不变，「报表按金额排序」用户不可见）。
-- **Q3 byCurrency 明细行是否参与排序**：
-  - **A（推荐）**：参与——按 `baseAmount` 同规则（tie → 币种码 UTF-16），报表两个区
-    一致按金额序，一眼看出哪个币种占大头。
-  - B：不参与（保持 UTF-16 币种码序），仅 byCategory 排序。
-- **Q4 并列 tie-break 兜底序**：
-  - **A（推荐）**：UTF-16 键序升序——即 F018 默认序：「无 sort = 默认序，有 sort 且并列
-    = 回到默认序」心智连续，且确定性不依赖输入序（聚合行的「输入序」本无自然定义）。
-  - B：分类/币种首现输入序——需额外记录首现序，契约与实现都更重，且与 F018 默认序断裂。
-- **Q5 CLI 过滤面**：
-  - **A（推荐）**：CLI 只加 `--category`（operator 点名 category）；min/max 留在库面
-    组合，文档警示「F015 min/max = 原币金额口径，混币种下比较需先自行折算」。
-  - B：CLI 同时加 `--min/--max`——顺手但把原币口径陷阱暴露给 CLI 用户，误导风险高。
+- **Q1 排序口径 → 1A**：按 **base 折算额**排序——混币种可比（先 convertCurrency 折算
+  再比）；同币种条目走 F014 恒等短路，折算额 = 原币额（行为退化为原币序）；缺 currency
+  视为 base（F018 Q1=1A 延续）。
+- **Q2 交付面 → 2A**：三面齐做——① 条目级新原语 `sortLedgerCurrency`（库面可组合，
+  稳定排序最可测）② summarize/render 的 `sort` 选项（聚合行/明细行按金额排序）
+  ③ CLI `--sort`。
+- **Q3 byCurrency 明细行 → 3A**：参与排序——按 `baseAmount` 同规则（tie → 币种码
+  UTF-16），报表两个区一致按金额序。
+- **Q4 并列 tie-break → 4A**：UTF-16 键序升序兜底——即 F018 默认序：「无 sort = 默认序，
+  有 sort 且并列 = 回到默认序」心智连续，确定性不依赖输入序；desc 的 tie 不反转。
+- **Q5 CLI 过滤面 → 5A**：CLI 只加 `--category`；min/max 留库面组合 + 文档警示
+  「F015 min/max = 原币金额口径，混币种下比较需先自行折算」（Risks R5）。
+
+决议已回写 D1–D9 / What / 消息表 / 向量表（无「待拍板」残留）；impl 由 coder 按本契约 TDD 实现。
 
 ## Risks
 
