@@ -153,9 +153,9 @@ summarize 委托），因此 `filterLedger(entries, { category })` → F018 各�
 `convertCurrency: …`（折算）、`filterLedger: …`（CLI `--category` 理论面，实际不可触发）。
 CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 
-## 向量表（拟定 ~58 条；impl fresh 实测后按 errata 修正并同步 count-lock 四处一致）
+## 向量表（定稿 60 条 = S-A 12 / S-T 8 / S-R 10 / SA-A 5 / SA-R 5 / RA-A 3 / K-A 4 / CLI 13；impl fresh 实测见 errata 1–3）
 
-### sortLedgerCurrency 接受 S-A1–A12（拟）
+### sortLedgerCurrency 接受 S-A1–A12（12 条）
 
 - S-A1 混币种 asc：CNY/USD/JPY + rates → 折算额升序（手算值逐字）
 - S-A2 同数据 desc：精确逆序
@@ -170,7 +170,7 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 - S-A11 新数组 + 同引用 + 输入 deep 快照不变（前后对照）
 - S-A12 默认 sort 缺省 = asc（与显式 `'asc'` 逐字同结果）
 
-### sortLedgerCurrency 拒绝 S-T1–T8 / S-R1–R10（拟）
+### sortLedgerCurrency 拒绝 S-T1–T8 / S-R1–R10（8 + 10 条）
 
 - S-T1 entries 非数组（summarize 逐字）；S-T2 entry 非 object；S-T3 category 非法；
   S-T4 amount 非有限（summarize 逐字，含 NaN/Infinity）；S-T5 options null；
@@ -183,7 +183,7 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
   S-R9 convertCurrency rate 非法逐字；S-R10 门序守卫：①→②（entries 先于 options）、
   ③→⑧（未知键先于 currency）、⑦→⑧（sort 门先于 currency 门）
 
-### summarize / render sort 选项（拟）
+### summarize / render sort 选项（SA-A 5 / SA-R 5 / RA-A 3 条）
 
 - SA-A1 byCategory asc 值序（含并列 tie → UTF-16）；SA-A2 desc 主序反转 + tie 不反转；
   SA-A3 byCurrency 按 baseAmount 同规则（Q3=A）+ tie 币种码 UTF-16；SA-A4 total 与数值
@@ -196,7 +196,7 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 - RA-A1 render sort asc/desc 行序（分类区 + 币种区，字节钉定）；RA-A2 render + 整数样
   键前置字节钉定；RA-A3 render + symbol/digits 与 sort 正交组合字节钉定
 
-### 组合面 K-A1–A4（拟）
+### 组合面 K-A1–A4（4 条）
 
 - K-A1 `filterLedger(entries, {category}) → summarizeLedgerCurrency`（过滤集聚合正确）
 - K-A2 `filterLedger → sortLedgerCurrency`（稳定性以过滤后序为准）
@@ -204,7 +204,7 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 - K-A4 `filterLedger → sortLedgerCurrency → renderLedgerCurrencyReport` 全管道
   （README/guide 示例同源，node 直跑逐字）
 
-### CLI C1–C13（拟，spawnSync 真进程）
+### CLI C1–C13（13 条，spawnSync 真进程）
 
 - C1 无 flag 默认路径 = F018 输出**逐字节**（兼容锚）
 - C2 `--category` 过滤生效（报表 = 过滤集，exit 0）；C3 `--category ""` 空查询 →
@@ -220,7 +220,9 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 
 ### 变异拟定 MS1–MS10（隔离副本逐个应用 → 红名单核对 → 还原复绿）
 
-| ID | 变异 | 预期红名单（拟） |
+> 实测红名单与拟定差异见 errata 2（隔离 `/tmp` 副本逐个应用、跑新测试文件后还原，66/66 复绿）。
+
+| ID | 变异 | 预期红名单（拟定；实测见 errata 2） |
 |----|------|------------------|
 | MS1 | 条目排序用原币 amount（跳过折算） | S-A1/S-A2/S-A3/C4/C5 |
 | MS2 | 排序不稳定（tie 反转输入序） | S-A3/S-A4/S-A5/S-A6 |
@@ -253,11 +255,12 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 - **数据与环境**：临时目录 fresh CSV/rates fixtures（每用例独立，不复用全局夹具）；
   worktree `/home/ming/agent/SuperFinaceTeam-f019` 隔离；不碰 runtime 端口（3005/3014）
   与 data；变异测试在隔离 `/tmp` 副本逐个应用（reviewer F018 先例），不动被审分支。
-- **失败判据**：任一向量红；count-lock 四处不一致（doc 向量表 / 新测试文件 count-lock
-  测试 / README·guide 提及数 / 本 doc 计数段）；F018 兼容锚（C1 字节、默认路径）红；
+- **失败判据**：任一向量红；count-lock 四处不一致（本 doc 向量表标题与计数 / 新测试文件头注 /
+  新测试文件 count-lock 测试 / README 模块段提及数）；F018 兼容锚（C1 字节、默认路径）红；
   变异红名单与契约不符（多红 / 少红 / 错位）；既有 461 任一红。
-- **count-lock**：新测试文件内置 count-lock 测试（F018 先例）：向量总数、分组计数
-  （S-A/S-T/S-R/SA-A/SA-R/RA-A/K-A/C）与本文档向量表四处一致；impl 定稿时同步。
+- **count-lock（定稿 60）**：新测试文件内置 count-lock 测试（F018 先例）：向量总数、分组计数
+  **60 = 12 + 8 + 10 + 5 + 5 + 3 + 4 + 13**（S-A/S-T/S-R/SA-A/SA-R/RA-A/K-A/C）与本文档
+  向量表标题四处一致；impl 定稿已同步（errata 1）。
 - **AC 覆盖映射**：AC-1←S-A1/A2；AC-2←S-A3/A4/A5/A6（MS2/MS3 红）；AC-3←S-A9/A10/A11；
   AC-4←S-T1–T8/S-R1–R10（含门序守卫）；AC-5←SA-A1/A2（MS5 红）；AC-6←SA-A3（MS6 红）；
   AC-7←SA-R5/RA-A3 兼容锚 + C1（MS10 红）；AC-8←SA-A5/RA-A2；AC-9←RA-A1/SA-R3；
@@ -266,20 +269,32 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
 
 ## Acceptance Criteria（验收即按此逐条取证）
 
-- **AC-1** sortLedgerCurrency 混币种按 base 折算额升/降序正确（期望值手算逐字钉定）。
-- **AC-2** 稳定排序：等折算额（含 `-0`/`+0`、`-Infinity` 对）在 asc/desc 下均保持输入序。
-- **AC-3** 纯度：新数组、同引用、不改输入、空输入 → `[]`。
-- **AC-4** sortLedgerCurrency 九步门序唯一，summarize/convertCurrency 错误逐字传播。
-- **AC-5** summarize `sort` 选项：byCategory 值序 + tie UTF-16（desc tie 不反转）。
-- **AC-6** byCurrency 按 baseAmount 同规则排序（Q3 决议）。
-- **AC-7** 默认路径字节兼容：无 sort 的 summarize/render 输出 = F018 既有向量逐字节。
-- **AC-8** 整数样键 JS 前置约束钉定且有专钉向量。
-- **AC-9** render 行序生效；render 的 sort 门消息携带 `summarizeLedgerCurrency` 前缀。
-- **AC-10** 组合面：filterLedger → (sortLedgerCurrency) → summarize/render 管道向量 +
-  README/guide 示例 node 直跑 / CLI 真跑逐字一致。
-- **AC-11** CLI：`--category`/`--sort` 生效；flag 文法错逐字 exit 2（usage 行字节不变）；
-  值语义错 exit 1 逐字。
-- **AC-12** 兼容硬条件全部成立（D9 五条，fresh 命令取证）。
+- [x] **AC-1** sortLedgerCurrency 混币种按 base 折算额升/降序正确（期望值手算逐字钉定）
+  —— S-A1（asc：j5/u7/c9/e16）/ S-A2（desc 精确逆序）。
+- [x] **AC-2** 稳定排序：等折算额（含 `-0`/`+0`、`-Infinity` 对）在 asc/desc 下均保持输入序
+  —— S-A3/S-A4/S-A5/S-A6（关系比较器，无 NaN）；MS1/MS2/MS3 实测转红。
+- [x] **AC-3** 纯度：新数组、同引用、不改输入、空输入 → `[]`
+  —— S-A9/S-A10/S-A11；MS9（原地修改）实测转红。
+- [x] **AC-4** sortLedgerCurrency 九步门序唯一，summarize/convertCurrency 错误逐字传播
+  —— S-T1–T8/S-R1–R10（含 S-R10 三向门序守卫）；MS4 → S-R10 等转红。
+- [x] **AC-5** summarize `sort` 选项：byCategory 值序 + tie UTF-16（desc tie 不反转）
+  —— SA-A1/SA-A2；MS5（tie 反转）实测转红。
+- [x] **AC-6** byCurrency 按 baseAmount 同规则排序（Q3 决议）
+  —— SA-A3（asc/desc + tie 币种码 UTF-16）；MS6（byCurrency 不排序）实测转红。
+- [x] **AC-7** 默认路径字节兼容：无 sort 的 summarize/render 输出 = F018 既有向量逐字节
+  —— SA-R5（F018 RA1 字节 + UTF-16 键序；含 `sort: undefined`）/ K-A1 / K-A3 / C1；MS10 实测转红（含 F018 旧测试文件 A9/RA1/RA3/C5/C6）。
+- [x] **AC-8** 整数样键 JS 前置约束钉定且有专钉向量
+  —— SA-A5（category `"123"` desc/asc 恒前置）/ RA-A2（category 与 currency `"123"` render 字节钉定）。
+- [x] **AC-9** render 行序生效；render 的 sort 门消息携带 `summarizeLedgerCurrency` 前缀
+  —— RA-A1/RA-A3；SA-R3（类型 MT10 + 值 MT11 两门均 `summarizeLedgerCurrency:` 前缀不 re-prefix）。
+- [x] **AC-10** 组合面：filterLedger → (sortLedgerCurrency) → summarize/render 管道向量 +
+  README/guide 示例 node 直跑 / CLI 真跑逐字一致
+  —— K-A1–K-A4；README/guide 示例本轮 fresh node 直跑与 CLI 真跑逐字核验（见实施记录）。
+- [x] **AC-11** CLI：`--category`/`--sort` 生效；flag 文法错逐字 exit 2（usage 行字节不变）；
+  值语义错 exit 1 逐字
+  —— C1–C13（C1 兼容锚；C2–C6 功能；C7–C12 文法；C13 值语义）；MS7/MS8 实测转红。
+- [x] **AC-12** 兼容硬条件全部成立（D9 五条，fresh 命令取证）
+  —— 旧 6 模块零 diff；`test/ledger-currency.test.js` 零 diff；`npm test` 527/527（461 既有 + 66 新增）；`src/ledger-currency.js` 仅 additive；无 flag 路径字节不变（C1/SA-R5）。
 
 ## 开放问题处置（design_gate 已过——operator seq 32 拍板 **1A 2A 3A 4A 5A 全部采纳推荐选项**）
 
@@ -320,3 +335,34 @@ CLI 包装前缀 `ledger-currency-report: ` 仅一层（F018 D12 先例）。
   `feature/F019-multi-currency-filter-sort`（base main `7835db8`）。
 - Node v24.19.0（稳定 sort 保证 ≥ ES2019）。
 - 兼容预检：既有 F018 测试/CLI 无 `sort`/`order` options 键占用（grep 核对，安全 additive）。
+
+## 实施记录（impl / quality_gate）
+
+- **工位**：worktree `/home/ming/agent/SuperFinaceTeam-f019`，分支 `feature/F019-multi-currency-filter-sort`，base main `7835db8`，spec `f405e04` + 指针回填 `a129107`。
+- **TDD RED**：先落 `test/ledger-currency-sort.test.js`（60 向量 + 5 补充守卫 + count-lock）→ `node --test test/ledger-currency-sort.test.js` 因缺 `sortLedgerCurrency` export 失败（exit 1；既有 461 仍绿）。
+- **GREEN**：`node --test test/ledger-currency-sort.test.js` → 66/66 pass（60 向量 + 5 守卫 + 1 count-lock）；`npm test` → **527/527** pass（36 suites，461 既有 + 66 新增）；`npm run check` → 30 file(s) OK；`npm run build` → OK；`git diff --check` clean。
+- **兼容硬条件实测**：`git diff 7835db8 -- test/ledger-currency.test.js src/ledger.js src/ledger-csv.js src/ledger-report.js src/currency.js src/ledger-filter.js src/money-format.js` = 0 行；`src/ledger-currency.js` 仅 additive（新导出 + 新可选键 `sort`；既有导出行为/消息不变）。
+- **向量数据（验收可独立复算）**：库向量用 `R = { USD:{CNY:7}, EUR:{CNY:8}, JPY:{CNY:0.5} }`；S-A 用 4 条混币种条目（u7/e16/j5/c9）与稳定组（first/second/third 均 7，big 21）；SA/RA 用 MIX（b7/a14/c8/d8，total 37；byCurrency USD{3,21}/CNY{8,8}/EUR{1,8}）；K 管道用 food/travel 5 条（food 过滤集 total 36，byCurrency USD{4,28}/CNY{7,7}/JPY{2,1}）；CLI 夹具与 C1–C13 字节见测试文件。
+- **文档示例核验**：README 与 guide 新增/更新示例（sortLedgerCurrency、summarize/render sort、K 管道、CLI flags 与错误）均经 node 直跑与 CLI 真进程逐字比对通过。
+- **变异实测（MS1–MS10 全部转红，隔离 `/tmp/f019-mut` 副本；逐条红名单见 errata 2）**：还原后 66/66 复绿；MS10 另在隔离副本跑 F018 旧测试文件确认 A9/RA1/RA3/C5/C6 红。
+
+## 修订注记（errata）
+
+- **errata 1（向量计数定稿 60，拟定 ~58）**：kickoff/定稿向量表标题记「拟定 ~58 条」，
+  按实际枚举定稿 **60 = S-A 12 + S-T 8 + S-R 10 + SA-A 5 + SA-R 5 + RA-A 3 + K-A 4 + CLI 13**；
+  count-lock 四处同步（本 doc 向量表标题 / 测试文件头注 / 测试 count-lock / README 模块段提及）。
+  各向量 ID 与分组不变，非契约变更。
+- **errata 2（MS1–MS10 实测红名单修正；隔离副本逐个应用后还原复绿）**：
+  - MS1（sortLedgerCurrency 比较器用原币 amount）→ **S-A1/S-A2/S-A3/S-A4/S-A6/S-A11/S-A12/K-A2/K-A4**（拟定 S-A1/S-A2/S-A3/C4/C5；CLI C4/C5 走 render 聚合排序不经过 sortLedgerCurrency，故不红；S-A11/S-A12/K 管道为额外实际红）
+  - MS2（sortLedgerCurrency tie 反输入序）→ **S-A3/S-A4/S-A5/S-A6/K-A2/K-A4**（拟定 S-A3–A6；额外 K 管道 tie 稳定断言）
+  - MS3（desc tie 一并反转，两比较器）→ **S-A4/S-A5/S-A6/SA-A2/SA-A3/RA-A1/K-A4**（拟定 S-A4/SA-A2；额外 desc tie 全部守卫）
+  - MS4（sort 值门 MT7/MT11 移除）→ **S-R5/S-R10/SA-R2/SA-R3/C13**（拟定 S-R5/SA-R2/C13；额外 S-R10 ⑦→⑧ 门序与 SA-R3 render 值门前缀）
+  - MS5（聚合行 tie-break UTF-16 反转）→ **SA-A1/SA-A2/SA-A3/RA-A1**（拟定 SA-A1/SA-A2；额外 byCurrency tie 与 render 字节）
+  - MS6（byCurrency 不参与排序）→ **SA-A3/RA-A1/K-A4/C5/C6**（拟定 SA-A3/RA-A1；额外 K 管道与 CLI desc）
+  - MS7（CLI `--category` 静默忽略）→ **C2/C3/C6**（拟定 C2/C3/C6/K-A4；K-A4 为库管道不经 CLI，不受影响）
+  - MS8（CLI 重复 flag 采纳最后一个）→ **C10**（与拟定一致）
+  - MS9（sortLedgerCurrency 原地修改输入数组）→ **S-A1/S-A2/S-A4/S-A6/S-A7/S-A11/K-A2**（拟定 S-A11；原地修改还破坏共享向量数据与 K-A2 过滤后数组不变断言 → 下游额外红）
+  - MS10（core sort 缺省默认键序反转）→ **SA-R5/K-A1/K-A3/C1**（拟定 S-A12 + F018 RA1 + 本地默认字节；S-A12 为 sortLedgerCurrency 默认 asc，不受 core 默认键序变异影响；跨文件 F018 旧测试实测 **A9/RA1/RA3/C5/C6** 红，证明 doc/local 默认字节锚有效）
+- **errata 3（MT14 `${flag}` 实参形态钉定）**：CLI 重复 flag 消息中 `${flag}` 取带 `--`
+  前缀的 token（`ledger-currency-report: duplicate option: --category` / `--sort`），
+  与 MT12/MT13/MT14 措辞一致；C10 逐字断言。

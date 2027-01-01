@@ -251,13 +251,14 @@ filterLedger(entries, {}); // [{ category: 'b', amount: 1 }, { category: 'a', am
 
 ### `src/ledger-currency.js` — 多币种账目汇总
 
-`parseLedgerCurrencyCsv(text)` / `summarizeLedgerCurrency(entries, options)` / `renderLedgerCurrencyReport(entries, options = {})`：把带币种的账目条目 `[{ category, amount, currency }]` 按 base 币种折算汇总并渲染报表。折算逐字委托 `convertCurrency`，entries 校验复用 `summarize`，金额渲染复用 `formatMoney`。钉定契约见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)。
+`parseLedgerCurrencyCsv(text)` / `summarizeLedgerCurrency(entries, options)` / `renderLedgerCurrencyReport(entries, options = {})` / `sortLedgerCurrency(entries, options = {})`：把带币种的账目条目 `[{ category, amount, currency }]` 按 base 币种折算汇总、排序并渲染报表。折算逐字委托 `convertCurrency`，entries 校验复用 `summarize`，金额渲染复用 `formatMoney`。过滤组合复用 F015 `filterLedger`（`filterLedger(entries, { category })` → 任意 F018/F019 函数）。钉定契约见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md) 与 [docs/features/F019-multi-currency-filter-sort.md](docs/features/F019-multi-currency-filter-sort.md)（60 向量 = 12/8/10/5/5/3/4/13）。
 
 ```js
 import {
   parseLedgerCurrencyCsv,
   summarizeLedgerCurrency,
   renderLedgerCurrencyReport,
+  sortLedgerCurrency,
 } from './src/ledger-currency.js';
 
 const rates = { USD: { CNY: 7.0 } };
@@ -277,14 +278,42 @@ renderLedgerCurrencyReport([], { base: 'CNY' });
 // "Ledger Currency Report\n  Total: ¥0.00\nBy Currency\n"（空 entries 最小报表）
 renderLedgerCurrencyReport([{ category: 'a', amount: 100, currency: 'USD' }], { base: 'CNY', rates, symbol: false, digits: 0 });
 // "Ledger Currency Report\n  a: 700\n  Total: 700\nBy Currency\n  USD: 100 (700)\n"
+
+// F019：条目级稳定排序（按 base 折算额；返回新数组、同引用、不改输入）
+sortLedgerCurrency(
+  [
+    { category: 'u', amount: 1, currency: 'USD' }, // 7
+    { category: 'e', amount: 2, currency: 'EUR' }, // 16
+    { category: 'j', amount: 10, currency: 'JPY' }, // 5
+    { category: 'c', amount: 9, currency: 'CNY' }, // 9
+  ],
+  { base: 'CNY', rates: { USD: { CNY: 7 }, EUR: { CNY: 8 }, JPY: { CNY: 0.5 } } },
+); // 默认 asc → [j(5), u(7), c(9), e(16)]；tie 保持输入序（asc/desc 都不反转）
+
+const sortedRates = { USD: { CNY: 7 }, EUR: { CNY: 8 } };
+const sortedEntries = [
+  { category: 'b', amount: 1, currency: 'USD' }, // 7
+  { category: 'a', amount: 2, currency: 'USD' }, // 14
+  { category: 'c', amount: 1, currency: 'EUR' }, // 8
+  { category: 'd', amount: 8, currency: 'CNY' }, // 8
+];
+summarizeLedgerCurrency(sortedEntries, { base: 'CNY', rates: sortedRates, sort: 'desc' });
+// byCategory 键序 desc：a(14), c(8), d(8)（tie → UTF-16 升序）, b(7)；byCurrency 按 baseAmount 同规则
+// 键序：USD(21), CNY(8), EUR(8)（tie 不反转）；total 与数值不变（仅行序）
+renderLedgerCurrencyReport(sortedEntries, { base: 'CNY', rates: sortedRates, sort: 'asc' });
+// "Ledger Currency Report\n  b: ¥7.00\n  c: ¥8.00\n  d: ¥8.00\n  a: ¥14.00\n  Total: ¥37.00\nBy Currency\n  CNY: 8.00 (¥8.00)\n  EUR: 1.00 (¥8.00)\n  USD: 3.00 (¥21.00)\n"
 ```
 
 - `parseLedgerCurrencyCsv`：每行恰好 3 列 `category,amount,currency`（1-based 原文行号；列数 → category 空串 → currency 空串 → `parseMoney` 委托）；currency 不 trim、大小写敏感、空串拒绝；2 列旧 CSV 不被接受（组合路径：`summarizeLedgerCurrency(parseLedgerCsv(text), { base })`）
 - `summarizeLedgerCurrency`：`options = { base, rates? }`；`base` 必填非空 string；`rates` 为 F014 嵌套汇率表（缺省按 `{}`；缺失汇率 → `convertCurrency: missing exchange rate …` `RangeError`）；未知键严格拒绝；缺 `currency` / `undefined` 视为 `base`（Q1 = 1A）
 - 返回 `{ byCategory, total, byCurrency }`：`byCategory` / `total` 为 base 口径（逐笔委托 `convertCurrency` 后按输入序累加，无舍入；负数与 `-0` 按 IEEE）；`byCurrency[CUR] = { amount: 原币小计, baseAmount: base 口径小计 }`（Q5 = 5A）；键序 UTF-16 + `fromEntries`（`__proto__` 为 own 键）
 - `renderLedgerCurrencyReport`：输出字节钉定——`Ledger Currency Report` / `  <category>: ¥<base 口径>` / `  Total: ¥<total>` / `By Currency`（恒存在）/ `  <CUR>: <原币金额无 ¥> (¥<base 口径>)`；options 额外支持 `symbol`（仅 `=== false` 关闭 ¥）与 `digits`（0–6，透传 `formatMoney`，默认 2）
-- 错误：entries / 类型金额非法 → `summarize` `TypeError` 逐字传播；options / currency 门 → 自产 `summarizeLedgerCurrency:` 消息（SLC-MT1–MT7）；`parseLedgerCurrencyCsv` 自产 `PLC-MT1–MT4`；汇率 / 解析 / 格式化委托错误逐字传播（不 re-prefix）
-- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)
+- `sortLedgerCurrency(entries, options = {})`（F019 additive）：`options = { base, rates?, sort? }`，`sort` 缺省 `asc`、仅收 `'asc' | 'desc'`（非 string → `TypeError` MT6；其它值 → `RangeError` MT7）；按 **base 折算额**稳定排序（关系比较器，`-0`/`+0`、`-Infinity` 对 tie 均好定义）；返回新数组、命中的 entry 为同一引用、不修改输入；门序 `summarize 委托 → options 对象门 → 未知键门（允许 base/rates/sort）→ base 类型 → base 空串 → rates → sort 值门 → 逐条 currency 门 → convertCurrency 委托`（消息 MT1–MT9）
+- `summarizeLedgerCurrency` / `renderLedgerCurrencyReport` 新可选键 `sort: 'asc' | 'desc'`（F019）：byCategory 按 base 小计值序、byCurrency 按 `baseAmount` 同规则；并列 tie → UTF-16 键序升序且 **desc 不反转**；`total` 与数值不变；sort 缺省时输出/键序与 F018 逐字节一致；sort 门错误携带 `summarizeLedgerCurrency:` 前缀（MT10/MT11）
+- **整数样键（R1）**：category / currency 形如 `"123"` 时受 JS 对象枚举规则约束，恒前置且数值升序枚举（sort 无法重排）；专钉向量 SA-A5 / RA-A2
+- 错误：entries / 类型金额非法 → `summarize` `TypeError` 逐字传播；options / currency 门 → 自产 `summarizeLedgerCurrency:` 消息（SLC-MT1–MT7 + MT10/MT11）；`sortLedgerCurrency` 自产前缀消息 MT1–MT9；`parseLedgerCurrencyCsv` 自产 `PLC-MT1–MT4`；汇率 / 解析 / 格式化委托错误逐字传播（不 re-prefix）
+- **过滤组合（D8）**：`filterLedger(entries, { category })` 直接前置于 `sortLedgerCurrency` / `summarizeLedgerCurrency` / `renderLedgerCurrencyReport`（保序、同引用浅拷贝）；注意 F015 `min`/`max` 按**原币金额**比较，混币种下需先自行折算（不静默换算）
+- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md) / [docs/features/F019-multi-currency-filter-sort.md](docs/features/F019-multi-currency-filter-sort.md)
 
 ### `scripts/ledger-cli.mjs` — 财务汇总命令行
 
@@ -348,11 +377,14 @@ Ledger Report
 
 ### `scripts/ledger-currency-report.mjs` — 多币种账目报表命令行
 
-读 3 列 CSV（`category,amount,currency`）+ base 币种（+ 可选 rates.json）→ stdout 打印多币种文本报表。
+读 3 列 CSV（`category,amount,currency`）+ base 币种（+ 可选 rates.json）→ stdout 打印多币种文本报表；F019 支持尾置 flag `--category <X>` 与 `--sort <asc|desc>`。
 
 ```bash
 node scripts/ledger-currency-report.mjs data.csv CNY             # 全 base / 无外币：无需 rates
 node scripts/ledger-currency-report.mjs data.csv CNY rates.json  # 含外币：提供 F014 嵌套汇率表
+node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --category a             # 过滤 category
+node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc              # 按 base 口径金额行序
+node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --category a --sort asc  # 组合
 ```
 
 示例 `data.csv`：
@@ -381,9 +413,24 @@ By Currency
   USD: 4.00 (¥28.00)
 ```
 
-- 参数：`<file.csv> <base> [rates.json]`（恰 2 或 3 个位置参数；无 stdin 模式）
-- 退出码：`0` 成功（空 CSV → 最小报表 `Ledger Currency Report` + `  Total: ¥0.00` + `By Currency`）；`1` 读 CSV 失败（stderr `ledger-currency-report: cannot read file: …`）、读 rates 失败（`cannot read rates`）、rates JSON 非法（`invalid rates JSON`）或解析 / 渲染失败（stderr `ledger-currency-report: <委托消息逐字>`，如 `parseLedgerCurrencyCsv:` / `convertCurrency:` / `formatMoney:` 错误）；`2` 参数数非 2 且非 3（stderr 打印 usage 单行）
-- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md)
+F019 flags 示例（同一 `data2.csv` = `b,2,CNY` / `a,1,USD` / `c,3,CNY` / `a,2,USD`，`rates.json` = `{"USD":{"CNY":7.0}}`）：
+
+```bash
+node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc
+# stdout（逐字节）：
+# Ledger Currency Report
+#   a: ¥21.00
+#   c: ¥3.00
+#   b: ¥2.00
+#   Total: ¥26.00
+# By Currency
+#   USD: 3.00 (¥21.00)
+#   CNY: 5.00 (¥5.00)
+```
+
+- 参数：`<file.csv> <base> [rates.json] [--category <X>] [--sort <asc|desc>]`（位置参数恰 2 或 3 个且必须整体前置于全部 flag；无 stdin 模式；flag 值 = 下一 token 原样，可为 `--` 开头）
+- 退出码：`0` 成功（空 CSV / 空过滤 → 最小报表 `Ledger Currency Report` + `  Total: ¥0.00` + `By Currency`）；`1` 读 CSV 失败（stderr `ledger-currency-report: cannot read file: …`）、读 rates 失败（`cannot read rates`）、rates JSON 非法（`invalid rates JSON`）或解析 / 过滤 / 渲染失败（stderr `ledger-currency-report: <委托消息逐字>`，如 `parseLedgerCurrencyCsv:` / `convertCurrency:` / `formatMoney:` / `summarizeLedgerCurrency: options.sort …` 值语义错误）；`2` 参数文法错：位置参数数非 2 且非 3 / flag 区杂散 token / flag 前置（stderr 打印 usage 单行，逐字节不变）、未知 flag `--foo` 或 `--sort=desc`（`ledger-currency-report: unknown option: <token>`）、缺值（`ledger-currency-report: option --category requires a value` / `--sort`）、重复 flag（`ledger-currency-report: duplicate option: --category` / `--sort`）
+- 契约向量见 [docs/features/F018-multi-currency-ledger-summary.md](docs/features/F018-multi-currency-ledger-summary.md) / [docs/features/F019-multi-currency-filter-sort.md](docs/features/F019-multi-currency-filter-sort.md)
 
 ### 使用指南 — 百分比与金额
 
@@ -393,14 +440,14 @@ By Currency
 
 ```
 .
-├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport）
+├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport/sortLedgerCurrency）
 ├── test/                 # node:test 测试
 ├── scripts/
 │   ├── check.mjs         # 语法门脚本
 │   ├── build.mjs         # 包完整性验证脚本
 │   ├── ledger-cli.mjs    # 财务汇总 CLI（F007）
 │   ├── ledger-report.mjs # 账目报表 CLI（F012）
-│   └── ledger-currency-report.mjs # 多币种账目报表 CLI（F018）
+│   └── ledger-currency-report.mjs # 多币种账目报表 CLI（F018/F019）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束

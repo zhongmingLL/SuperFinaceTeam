@@ -23,6 +23,10 @@
  *   baseAmount base 口径小计 }；累加按输入序，首值直接写入（-0 按 IEEE 传播）；
  *   键序 = Map 累加后 UTF-16 排序 + Object.fromEntries（整数样键由 JS 枚举规则前置，
  *   "__proto__" 等成为 own 键，污染安全）。
+ *
+ * F019 additive：sortLedgerCurrency（条目级稳定排序，按 base 折算额）+ summarize/render
+ *   可选 sort: 'asc'|'desc'（聚合行/币种明细行按 base 口径小计排序，tie UTF-16 升序且
+ *   desc 不反转；默认路径逐字节不变）。契约 docs/features/F019-multi-currency-filter-sort.md。
  */
 
 import { summarize } from './ledger.js';
@@ -31,30 +35,31 @@ import { parseCsvLine } from './csv.js';
 import { parseMoney } from './money.js';
 import { formatMoney } from './money-format.js';
 
-const SUMMARIZE_OPTION_KEYS = new Set(['base', 'rates']);
-const RENDER_OPTION_KEYS = new Set(['base', 'rates', 'symbol', 'digits']);
+const SUMMARIZE_OPTION_KEYS = new Set(['base', 'rates', 'sort']);
+const RENDER_OPTION_KEYS = new Set(['base', 'rates', 'symbol', 'digits', 'sort']);
+const SORT_LEDGER_OPTION_KEYS = new Set(['base', 'rates', 'sort']);
 
-// D2 步骤 ②–⑥：options 门（summarize 与 render 共用，错误消息按 SLC-MT 逐字）
-function validateCurrencyOptions(options, allowedKeys) {
+// D2 步骤 ②–⑥：options 门（summarize / render / sortLedgerCurrency 共用；前缀按契约逐字）
+function validateCurrencyOptions(options, allowedKeys, prefix) {
   if (options === null || typeof options !== 'object') {
     throw new TypeError(
-      `summarizeLedgerCurrency: options must be an object (if provided), got ${options === null ? 'null' : typeof options}`,
+      `${prefix}: options must be an object (if provided), got ${options === null ? 'null' : typeof options}`,
     );
   }
 
   const unknownKeys = Object.keys(options).filter((key) => !allowedKeys.has(key));
   if (unknownKeys.length > 0) {
     throw new RangeError(
-      `summarizeLedgerCurrency: unknown option key(s): ${unknownKeys.map((key) => JSON.stringify(key)).join(', ')}`,
+      `${prefix}: unknown option key(s): ${unknownKeys.map((key) => JSON.stringify(key)).join(', ')}`,
     );
   }
 
   const { base } = options;
   if (typeof base !== 'string') {
-    throw new TypeError('summarizeLedgerCurrency: options.base must be a string');
+    throw new TypeError(`${prefix}: options.base must be a string`);
   }
   if (base.length === 0) {
-    throw new RangeError('summarizeLedgerCurrency: options.base must be a non-empty string');
+    throw new RangeError(`${prefix}: options.base must be a non-empty string`);
   }
 
   const { rates: rawRates } = options;
@@ -62,7 +67,7 @@ function validateCurrencyOptions(options, allowedKeys) {
   if (rawRates === undefined) {
     rates = {}; // D2-6: undefined → {}（缺失汇率由 F014 委托报错，不豁免恒等路径）
   } else if (rawRates === null || typeof rawRates !== 'object') {
-    throw new TypeError('summarizeLedgerCurrency: options.rates must be an object');
+    throw new TypeError(`${prefix}: options.rates must be an object`);
   } else {
     rates = rawRates;
   }
@@ -70,15 +75,22 @@ function validateCurrencyOptions(options, allowedKeys) {
   return { base, rates };
 }
 
-// D2 全 7 步 + D3 转换委托 + D4/D5 聚合（summarize 公开 API 与 render 共用）
-function summarizeLedgerCurrencyCore(entries, options, allowedKeys) {
-  // ① D2-1：entries 校验逐字委托 summarize（聚合结果丢弃，仅为校验与错误顺序）
-  summarize(entries);
+// F019 D2-⑦ / D4：sort 值门（undefined 合法；非 string → MT6/MT10；非 asc/desc → MT7/MT11）
+function validateSortValue(sort, prefix) {
+  if (sort === undefined) return undefined;
+  if (typeof sort !== 'string') {
+    throw new TypeError(`${prefix}: options.sort must be a string`);
+  }
+  if (sort !== 'asc' && sort !== 'desc') {
+    throw new RangeError(
+      `${prefix}: options.sort must be "asc" or "desc", got ${JSON.stringify(sort)}`,
+    );
+  }
+  return sort;
+}
 
-  // ②–⑥ D2-2..6：options 门
-  const { base, rates } = validateCurrencyOptions(options, allowedKeys);
-
-  // ⑦ D2-7：逐条 currency 门（首个非法索引即抛；缺失/undefined 视为 base —— Q1=1A）
+// F018 D2-7 / F019 D2-⑧：逐条 currency 门（首个非法索引即抛；缺失/undefined 视为 base）
+function collectFromCurrencies(entries, base, prefix) {
   const fromCurrencies = new Array(entries.length);
   for (let i = 0; i < entries.length; i += 1) {
     const currency = entries[i].currency;
@@ -88,16 +100,48 @@ function summarizeLedgerCurrencyCore(entries, options, allowedKeys) {
     }
     if (typeof currency !== 'string') {
       throw new TypeError(
-        `summarizeLedgerCurrency: entries[${i}].currency must be a string (got ${String(currency)})`,
+        `${prefix}: entries[${i}].currency must be a string (got ${String(currency)})`,
       );
     }
     if (currency.length === 0) {
       throw new RangeError(
-        `summarizeLedgerCurrency: entries[${i}].currency must be a non-empty string`,
+        `${prefix}: entries[${i}].currency must be a non-empty string`,
       );
     }
     fromCurrencies[i] = currency;
   }
+  return fromCurrencies;
+}
+
+// F019 D4：按键对应数值排序；tie 恒 UTF-16 键序升序（desc 的 tie 不反转）
+function sortKeysByValue(keys, valueOf, sort) {
+  const factor = sort === 'desc' ? -1 : 1;
+  return [...keys].sort((left, right) => {
+    const leftValue = valueOf(left);
+    const rightValue = valueOf(right);
+    if (leftValue < rightValue) return -1 * factor;
+    if (leftValue > rightValue) return 1 * factor;
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+}
+
+// D2 全 7 步（+ F019 sort 门）+ D3 转换委托 + D4/D5 聚合（summarize 公开 API 与 render 共用）
+function summarizeLedgerCurrencyCore(entries, options, allowedKeys) {
+  // ① D2-1：entries 校验逐字委托 summarize（聚合结果丢弃，仅为校验与错误顺序）
+  summarize(entries);
+
+  // ②–⑥ D2-2..6：options 门
+  const { base, rates } = validateCurrencyOptions(
+    options,
+    allowedKeys,
+    'summarizeLedgerCurrency',
+  );
+
+  // F019 D4：sort 值门（位于 rates 门之后、currency 门之前；undefined = 默认路径）
+  const sort = validateSortValue(options.sort, 'summarizeLedgerCurrency');
+
+  // ⑦ D2-7：逐条 currency 门（首个非法索引即抛；缺失/undefined 视为 base —— Q1=1A）
+  const fromCurrencies = collectFromCurrencies(entries, base, 'summarizeLedgerCurrency');
 
   // D3/D4：逐条委托 convertCurrency（逐字传播 F014 错误），按输入序累加（无舍入）
   const categoryTotals = new Map();
@@ -126,14 +170,68 @@ function summarizeLedgerCurrencyCore(entries, options, allowedKeys) {
   }
   if (total === undefined) total = 0; // D6 空输入
 
-  // D5：键序 UTF-16 排序 + Object.fromEntries（整数样键 JS 枚举前置；own "__proto__"）
+  // D5/F019 D4：sort 缺省 → UTF-16 排序（F018 逐字节不变）；有 sort → 按口径小计排序
+  let categoryKeys = [...categoryTotals.keys()];
+  let currencyKeys = [...currencyTotals.keys()];
+  if (sort === undefined) {
+    categoryKeys.sort();
+    currencyKeys.sort();
+  } else {
+    categoryKeys = sortKeysByValue(categoryKeys, (key) => categoryTotals.get(key), sort);
+    currencyKeys = sortKeysByValue(
+      currencyKeys,
+      (key) => currencyTotals.get(key).baseAmount,
+      sort,
+    );
+  }
   const byCategory = Object.fromEntries(
-    [...categoryTotals.keys()].sort().map((key) => [key, categoryTotals.get(key)]),
+    categoryKeys.map((key) => [key, categoryTotals.get(key)]),
   );
   const byCurrency = Object.fromEntries(
-    [...currencyTotals.keys()].sort().map((key) => [key, currencyTotals.get(key)]),
+    currencyKeys.map((key) => [key, currencyTotals.get(key)]),
   );
   return { byCategory, total, byCurrency };
+}
+
+export function sortLedgerCurrency(entries, options = {}) {
+  // ① F019 D2-1：entries 校验逐字委托 summarize（聚合结果丢弃，仅为校验与错误顺序）
+  summarize(entries);
+
+  // ②–⑥：options 门（MT1–MT5，前缀 sortLedgerCurrency）
+  const { base, rates } = validateCurrencyOptions(
+    options,
+    SORT_LEDGER_OPTION_KEYS,
+    'sortLedgerCurrency',
+  );
+
+  // ⑦ D2-7：sort 值门（undefined = 默认 asc；MT6/MT7）
+  const sort = validateSortValue(options.sort, 'sortLedgerCurrency') ?? 'asc';
+
+  // ⑧ D2-8：逐条 currency 门（MT8/MT9）
+  const fromCurrencies = collectFromCurrencies(entries, base, 'sortLedgerCurrency');
+
+  // ⑨ D2-9 / D3：逐条委托 convertCurrency（错误逐字传播）
+  const amounts = new Array(entries.length);
+  for (let i = 0; i < entries.length; i += 1) {
+    amounts[i] = convertCurrency(entries[i].amount, {
+      from: fromCurrencies[i],
+      to: base,
+      rates,
+    });
+  }
+
+  // D3：关系比较器（不用减法）；tie 按原索引升序（desc 不反转）
+  const indices = entries.map((_, index) => index);
+  const factor = sort === 'desc' ? -1 : 1;
+  indices.sort((leftIndex, rightIndex) => {
+    const leftAmount = amounts[leftIndex];
+    const rightAmount = amounts[rightIndex];
+    if (leftAmount < rightAmount) return -1 * factor;
+    if (leftAmount > rightAmount) return 1 * factor;
+    return leftIndex - rightIndex;
+  });
+
+  return indices.map((index) => entries[index]);
 }
 
 export function summarizeLedgerCurrency(entries, options) {
