@@ -1,0 +1,112 @@
+{
+  "environment": {
+    "node": "v24.19.0",
+    "chrome": "/home/ming/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "port": 45383,
+    "startedAt": "2027-01-01T18:19:23.432Z",
+    "finishedAt": "2027-01-01T18:19:24.934Z"
+  },
+  "checks": {
+    "filterExcluded": {
+      "filterCategory": "餐饮",
+      "hash": "#category=%E9%A4%90%E9%A5%AE",
+      "total": "140.3",
+      "entriesRows": 4,
+      "statusHidden": false,
+      "statusClass": "status-line ok",
+      "statusText": "已新增：交通 45.5 CNY（备注：打车）（不在当前过滤视图内）",
+      "form": {
+        "category": "",
+        "amount": "",
+        "currency": "",
+        "note": ""
+      },
+      "submitText": "提交",
+      "submitDisabled": false,
+      "entryCountMeta": "基准币种 CNY · 共 13 条账目 · 3 种币种"
+    },
+    "filterExcludedReset": {
+      "filterCategory": "",
+      "hash": "",
+      "total": "30,522.77",
+      "entriesRows": 13,
+      "statusHidden": false,
+      "statusClass": "status-line ok",
+      "statusText": "已新增：交通 45.5 CNY（备注：打车）（不在当前过滤视图内）",
+      "form": {
+        "category": "",
+        "amount": "",
+        "currency": "",
+        "note": ""
+      },
+      "submitText": "提交",
+      "submitDisabled": false,
+      "entryCountMeta": "基准币种 CNY · 共 13 条账目 · 3 种币种"
+    },
+    "duplicateSubmit": {
+      "inFlight": {
+        "filterCategory": "",
+        "hash": "",
+        "total": "30,522.77",
+        "entriesRows": 13,
+        "statusHidden": true,
+        "statusClass": "status-line",
+        "statusText": "",
+        "form": {
+          "category": "餐饮",
+          "amount": "20",
+          "currency": "CNY",
+          "note": ""
+        },
+        "submitText": "提交中…",
+        "submitDisabled": true,
+        "entryCountMeta": "基准币种 CNY · 共 13 条账目 · 3 种币种"
+      },
+      "pausedDuringHold": 1,
+      "postResponses": [
+        201
+      ],
+      "after": {
+        "filterCategory": "",
+        "hash": "",
+        "total": "30,542.77",
+        "entriesRows": 14,
+        "statusHidden": false,
+        "statusClass": "status-line ok",
+        "statusText": "已新增：餐饮 20 CNY",
+        "form": {
+          "category": "",
+          "amount": "",
+          "currency": "",
+          "note": ""
+        },
+        "submitText": "提交",
+        "submitDisabled": false,
+        "entryCountMeta": "基准币种 CNY · 共 14 条账目 · 3 种币种"
+      }
+    },
+    "failureFeedback": {
+      "filterCategory": "",
+      "hash": "",
+      "total": "30,542.77",
+      "entriesRows": 14,
+      "statusHidden": false,
+      "statusClass": "status-line bad",
+      "statusText": "POST /api/entries: simulated server failure",
+      "form": {
+        "category": "娱乐",
+        "amount": "9.99",
+        "currency": "CNY",
+        "note": "测试"
+      },
+      "submitText": "提交",
+      "submitDisabled": false,
+      "entryCountMeta": "基准币种 CNY · 共 14 条账目 · 3 种币种"
+    }
+  },
+  "assertions": {
+    "filterExcludedHint": true,
+    "inFlightDuplicateGuard": true,
+    "failureFeedbackVerbatim": true
+  }
+}

@@ -8,7 +8,10 @@
   --accent-soft: #e8efff;
   --danger: #b42318;
   --danger-soft: #fdecea;
+  --success: #067647;
+  --success-soft: #e6f4ea;
   --skeleton: #e4e9f2;
+  --highlight: #ecf7ee;
   --radius: 12px;
 }
 
@@ -142,6 +145,85 @@ button.primary {
 button.primary:hover {
   background: #244bb0;
   color: #fff;
+}
+
+button.primary:disabled {
+  background: #9db4e6;
+  border-color: #9db4e6;
+  color: #fff;
+  cursor: default;
+}
+
+/* F021: 新增账目常驻卡片（Q2=2A） */
+.add-entry-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  margin-bottom: 18px;
+}
+
+.add-entry-card h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.add-form .field {
+  min-width: 160px;
+}
+
+.add-form .field-note {
+  min-width: 200px;
+  flex: 1;
+}
+
+.add-form .field input.invalid {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+  min-height: 0;
+  word-break: break-all;
+}
+
+.add-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-line {
+  margin: 12px 2px 0;
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.status-line.ok {
+  color: var(--success);
+}
+
+.status-line.bad {
+  color: var(--danger);
+}
+
+.add-note-persist {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .hint {
@@ -304,6 +386,22 @@ tbody tr:hover {
   background: #f8fafd;
 }
 
+tr.row-new td {
+  background: var(--highlight);
+  font-weight: 600;
+}
+
+tr.row-new td:first-child::before {
+  content: "新";
+  font-size: 11px;
+  color: var(--success);
+  border: 1px solid var(--success);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
 td:nth-child(2),
 td:nth-child(3) {
   font-variant-numeric: tabular-nums;
@@ -316,5 +414,28 @@ td:nth-child(3) {
 @media (max-width: 900px) {
   .summary-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    padding: 20px 12px 40px;
+  }
+
+  .app-header h1 {
+    font-size: 21px;
+  }
+
+  .add-form .field,
+  .add-form .field-note {
+    min-width: 100%;
+  }
+
+  .controls .field {
+    min-width: calc(50% - 8px);
+  }
+
+  .total-value {
+    font-size: 28px;
   }
 }

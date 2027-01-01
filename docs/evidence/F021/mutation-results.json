@@ -1,0 +1,145 @@
+{
+  "feature": "F021",
+  "method": "每个变异独立施加于 worktree（未提交改动备份 sha256 校验），跑定向向量观察 RED，恢复后校验 sha256 一致并复跑 GREEN。",
+  "restoreVerified": true,
+  "baseline": {
+    "command": "node --test test/ledger-web-write.test.js",
+    "tests": 27,
+    "pass": 27,
+    "fail": 0
+  },
+  "mutations": [
+    {
+      "id": "M1",
+      "description": "服务端绕过 parseMoney（parsedAmount = Number(amount)）",
+      "target": "src/ledger-web.js",
+      "expectedRed": [
+        "H14"
+      ],
+      "command": "node --test test/ledger-web-write.test.js",
+      "result": {
+        "tests": 27,
+        "pass": 23,
+        "fail": 4,
+        "failedTests": [
+          "H3: 金额文本全语义（千分位 / 币种符号 / 括号负 / 内部 trim）",
+          "H14: 非法金额文本（\"abc\"、\"1.2.3\"、\"\"）→ 400 逐字消息",
+          "H15: 校验顺序（D3 先到先判：413 → JSON → 对象 → 未知键 → category → currency → note → amount → parseMoney）",
+          "H16: 连续多次 POST → 追加顺序保持、GET 全可见"
+        ]
+      },
+      "redObserved": true,
+      "restoredGreen": true
+    },
+    {
+      "id": "M2",
+      "description": "POST 成功但未追加 entries（注释 config.entries.push(entry)）",
+      "target": "src/ledger-web.js",
+      "expectedRed": [
+        "H4",
+        "H5"
+      ],
+      "command": "node --test test/ledger-web-write.test.js",
+      "result": {
+        "tests": 27,
+        "pass": 16,
+        "fail": 11,
+        "failedTests": [
+          "H1: happy（含 note）→ 201 精确响应体 + cfg.entries +1 + 末位条目键序",
+          "H2: happy（无 note / note 空串）→ 201，条目恰 3 键",
+          "H3: 金额文本全语义（千分位 / 币种符号 / 括号负 / 内部 trim）",
+          "H4: POST 后 GET /api/entries 含新条目（sort 管道，note 键透传保留）",
+          "H5: POST 后 GET /api/summary 数字反映新条目（与库直调组合逐字节全等）",
+          "H6: POST 后 GET /api/meta entryCount/categories/currencies 更新",
+          "H16: 连续多次 POST → 追加顺序保持、GET 全可见",
+          "H17: 既有数据零污染对照：未 POST 的同形状 config GET 与 F020 基线逐字节一致",
+          "N1: happy POST（fetch + JSON body）→ 201；随后 GET 复读一致",
+          "N2: > 64 KiB body → 413 payload_too_large（65536 边界允许）",
+          "N6: Content-Type: text/plain 发合法 JSON body → 201（不强校验头）"
+        ]
+      },
+      "redObserved": true,
+      "restoredGreen": true
+    },
+    {
+      "id": "M3",
+      "description": "前端删除内联校验（直接提交服务端，服务端 400 只落状态行）",
+      "target": "public/app.js",
+      "expectedRed": [
+        "B4"
+      ],
+      "command": "真实 chromium 探针 @127.0.0.1 随机端口（断言 B4 条件：内联错误可见 + POST 0 + 数据不变）",
+      "baseline": {
+        "b4Pass": true,
+        "inlineVisible": true,
+        "postCount": 0
+      },
+      "mutated": {
+        "b4Pass": false,
+        "inlineVisible": false,
+        "inlineText": "",
+        "statusText": "parseMoney: invalid numeric format in \"abc\"",
+        "statusClass": "status-line bad",
+        "postCount": 1,
+        "postResponses": [
+          400
+        ],
+        "entriesRows": 12
+      },
+      "restored": {
+        "b4Pass": true,
+        "inlineVisible": true,
+        "postCount": 0
+      },
+      "redObserved": true,
+      "restoredGreen": true
+    },
+    {
+      "id": "M4",
+      "description": "note 落盘丢失（不写 entry.note 第四键）",
+      "target": "src/ledger-web.js",
+      "expectedRed": [
+        "H1"
+      ],
+      "command": "node --test test/ledger-web-write.test.js",
+      "result": {
+        "tests": 27,
+        "pass": 21,
+        "fail": 6,
+        "failedTests": [
+          "H1: happy（含 note）→ 201 精确响应体 + cfg.entries +1 + 末位条目键序",
+          "H4: POST 后 GET /api/entries 含新条目（sort 管道，note 键透传保留）",
+          "H16: 连续多次 POST → 追加顺序保持、GET 全可见",
+          "N1: happy POST（fetch + JSON body）→ 201；随后 GET 复读一致",
+          "N2: > 64 KiB body → 413 payload_too_large（65536 边界允许）",
+          "N6: Content-Type: text/plain 发合法 JSON body → 201（不强校验头）"
+        ]
+      },
+      "redObserved": true,
+      "restoredGreen": true
+    },
+    {
+      "id": "M5",
+      "description": "413 上限删除（MAX_BODY_BYTES 65536 → 64 MiB）",
+      "target": "src/ledger-web.js",
+      "expectedRed": [
+        "N2"
+      ],
+      "command": "node --test test/ledger-web-write.test.js",
+      "result": {
+        "tests": 27,
+        "pass": 24,
+        "fail": 3,
+        "failedTests": [
+          "H15: 校验顺序（D3 先到先判：413 → JSON → 对象 → 未知键 → category → currency → note → amount → parseMoney）",
+          "N2: > 64 KiB body → 413 payload_too_large（65536 边界允许）",
+          "N5: 畸形 body fuzz ≥ 10 组 → 4xx、合法 JSON 响应、进程存活"
+        ]
+      },
+      "redObserved": true,
+      "restoredGreen": true
+    }
+  ],
+  "allRedObserved": true,
+  "allRestoredGreen": true
+}

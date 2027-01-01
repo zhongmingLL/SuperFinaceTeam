@@ -13,7 +13,7 @@ SuperFinaceTeam 项目仓库。当前为最小可运行骨架（F001）：零运
 npm test        # node --test —— 运行 node:test 测试（test/ 目录自动发现）
 npm run check   # 全仓 JS 语法门：遍历 src/ test/ scripts/ 逐个 node --check
 npm run build   # 包完整性验证：package.json 可解析 + main 入口文件存在
-npm run web     # 启动账目汇总 Web 面板（默认 127.0.0.1:3000；flags 见「Web 面板（F020）」）
+npm run web     # 启动账目汇总 Web 面板（默认 127.0.0.1:3000；flags 见「Web 面板（F020 / F021）」）
 ```
 
 > `npm run build` 是**完整性验证**而非产物构建：本项目是纯 JS（无编译步骤），不产出构建物。
@@ -437,9 +437,13 @@ node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
 
-## Web 面板（F020）
+## Web 面板（F020 / F021）
 
-零依赖本地只读面板：`src/ledger-web.js`（HTTP 适配层：路由 + query 解析 + 错误映射，业务全部委托 `filterLedger` → `summarizeLedgerCurrency` / `sortLedgerCurrency`；API 响应 = 库组合输出的逐字节 JSON）+ `public/`（零构建 vanilla ES module 前端，无外部资产）+ `scripts/ledger-web.mjs`（CLI）。**仅本机使用**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS / 写入端点，不读取请求体。
+零依赖本地面板：`src/ledger-web.js`（HTTP 适配层：路由 + query 解析 + 错误映射，读路径业务全部委托 `filterLedger` → `summarizeLedgerCurrency` / `sortLedgerCurrency`，写入面金额校验委托 `parseMoney`；API 响应 = 库组合输出的逐字节 JSON）+ `public/`（零构建 vanilla ES module 前端，无外部资产；浏览器端通过 `/money.js` 复用 `src/money.js` 的 parseMoney）+ `scripts/ledger-web.mjs`（CLI）。
+
+**仅本机使用（含写入）**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS，不提供 `0.0.0.0` 推荐路径；`POST /api/entries` 请求体上限 64 KiB。
+
+**持久化语义（F021 Q1=1A）**：`POST /api/entries` 仅把新条目追加到当前服务进程内存（`config.entries`），**不落盘**；CSV 与启动装载路径不变，数据真相源仍是 CSV。重启服务后内存新增条目消失，需要保留的条目请自行写回 CSV 再启动；页面「新增账目」卡片下方与成功状态行均有提示。
 
 ### 启动
 
@@ -463,7 +467,7 @@ node scripts/ledger-web.mjs --data examples/web-sample-ledger.csv --rates exampl
 
 flags 顺序任意、重复即错（exit 2）；启动失败 exit 1；`SIGINT` / `SIGTERM` 优雅退出（exit 0）。成功启动 stdout 单行：`ledger-web: serving http://127.0.0.1:3000 (entries=12, base=CNY)`。
 
-### API 端点（GET-only）
+### API 端点（GET + POST）
 
 JSON 响应统一 `JSON.stringify(body) + "\n"` + `Content-Type: application/json; charset=utf-8` + `Cache-Control: no-store`。
 
@@ -472,11 +476,61 @@ JSON 响应统一 `JSON.stringify(body) + "\n"` + `Content-Type: application/jso
 | `GET /api/meta` | `{"base","entryCount","categories","currencies"}`（categories / currencies 去重 UTF-16 升序，currencies 含 base） |
 | `GET /api/entries?category=&min=&max=&sort=` | `{"entries":[…]}` = `sortLedgerCurrency(filterLedger(entries, q), { base, rates, sort })`；无 `sort` 走库默认（asc，按 base 折算额升序） |
 | `GET /api/summary?category=&min=&max=&sort=` | `summarizeLedgerCurrency(filterLedger(entries, q), { base, rates, sort })` 的精确 JSON（数字不加工、不四舍五入） |
-| `GET /` · `GET /app.js` · `GET /styles.css` | 固定白名单静态资产（无路径穿越面），`Cache-Control: no-store` |
+| `POST /api/entries` | 新增账目（内存写入）：body = UTF-8 JSON `{"category","amount","currency","note"?}` → `201` + `{"entry":{…}}`；见「新增账目（F021）」 |
+| `GET /` · `GET /app.js` · `GET /styles.css` · `GET /money.js` | 固定白名单静态资产（无路径穿越面；`/money.js` 逐字节 serve `src/money.js`），`Cache-Control: no-store` |
 
 - query：`category` / `sort` 原样传库；`min` / `max` 为 `Number(value)`；空值视为缺省、同名键取首值；`min` / `max` 是**原币金额**语义（混币种跨币种比较无意义，页面有警示文案）。
-- 错误统一 JSON `{"error":{"message":…,"code":…}}`：query 组装触发的库校验错 → 400 `bad_request`；缺失汇率等配置错 → 500 `server_error`；未知路径 → 404 `not_found`；非 GET → 405 `method_not_allowed` + `Allow: GET`。库错误消息逐字传播，API 层零业务校验。
-- 页面：合计卡 + 按币种明细（原币/折算两列）+ 分类小计 + 明细条目；类别输入（`<datalist>` 来自 `/api/meta`）/ min / max / 排序选择 + Apply / Reset；hash 深链 `#category=<v>&min=<v>&max=<v>&sort=<asc|desc>`（Apply 后 `history.replaceState` 同步）；loading（skeleton）/ empty / error（横幅 + Retry）三态；展示层 `Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })`，API 原始值不变。
+- 错误统一 JSON `{"error":{"message":…,"code":…}}`：query 组装触发的库校验错 / POST 请求体校验错 → 400 `bad_request`；缺失汇率等配置错 → 500 `server_error`；POST body 超 64 KiB → 413 `payload_too_large`；未知路径（方法无关）→ 404 `not_found`；方法不允许 → 405 `method_not_allowed` + `Allow`（`/api/entries` 为 `GET, POST`，其余已知路径为 `GET`）。GET 路径库错误消息逐字传播、API 层零业务校验；POST 金额错误同样逐字传播 parseMoney 消息。
+- 页面（F020 读视图）：合计卡 + 按币种明细（原币/折算两列）+ 分类小计 + 明细条目；类别输入（`<datalist>` 来自 `/api/meta`）/ min / max / 排序选择 + Apply / Reset；hash 深链 `#category=<v>&min=<v>&max=<v>&sort=<asc|desc>`（Apply 后 `history.replaceState` 同步）；loading（skeleton）/ empty / error（横幅 + Retry）三态；展示层 `Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })`，API 原始值不变。
+
+### 新增账目（F021）
+
+页面上「新增账目」常驻卡片位于过滤控件与明细条目之间（Q2=2A），字段：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| 类别 | 是 | 文本 + `<datalist>` 来自 `/api/meta.categories`；提交前 trim |
+| 金额 | 是 | 金额文本（`parseMoney` 全语义：千分位 / `¥` `$` 符号 / 括号负数等）；即时内联校验 |
+| 币种 | 是 | 文本 + `<datalist>` 来自 `/api/meta.currencies`，不做枚举限制；提交前 trim |
+| 备注 | 否 | 可选文本；空串 / 缺省不落键 |
+
+表单交互：首次提交尝试后激活逐键 live 校验，错误红字显示在字段下方且消息与服务端逐字一致（复用 `/money.js` 的 parseMoney，零重复实现）；提交中按钮 disabled + 「提交中…」并忽略重复提交；成功时绿色状态行 `已新增：<category> <amount> <currency>（备注：<note>）`、表单清空、后台静默刷新 meta / summary / entries（不闪 loading skeleton，不整页刷新）；若新条目被当前过滤视图排除，状态行追加「（不在当前过滤视图内）」且保留用户过滤；服务端失败时状态行红字显示服务端逐字错误消息，页面既有 loading / empty / error 三态保持。
+
+`POST /api/entries` 契约：
+
+- 请求 body：UTF-8 JSON 对象；字段严格白名单（未知键 → 400 `POST /api/entries: unknown field(s): …`）；`category` / `currency` 必须非空 string（服务端不 trim）；`amount` 必须为非空 string 并委托 `parseMoney` 解析为 number 存储；`note` 可选 string（空串省略，不落键）。
+- 存储条目键序：`{ category, amount, currency }` + 提供 note 时第四键 `note`；响应 `201` + `{"entry":{…}}\n`。
+- 校验顺序（先到先判，端点头前缀 `POST /api/entries: `）：body 超 64 KiB → 413 `payload_too_large`；非法 JSON / 非普通对象；未知键；category；currency；note；amount；最后 `parseMoney`（库消息逐字，如 `parseMoney: invalid numeric format in "abc"`）。
+- 写入只影响当前进程内存（见上方 Q1=1A 持久化语义），随后 `GET /api/entries` / `/api/summary` / `/api/meta` 立即可见新条目。
+- 新增币种条目在缺 `--rates` 的实例上：`POST` 本身不换算、仍返回 `201`；随后的汇总刷新会走既有错误横幅（`convertCurrency: missing exchange rate …`），需要配好 rates 才能正常汇总。
+- 安全边界：仍默认只绑定 `127.0.0.1:3000`；64 KiB body 上限防失控请求；无 auth / TLS / CORS（本地面板定位，不要暴露到公网）。
+
+curl 示例（示例数据 + 汇率夹具，端口 3000）：
+
+```bash
+# 新增一条（含备注）→ 201 + {"entry":{...}}
+curl -s -X POST http://127.0.0.1:3000/api/entries \
+  -H 'content-type: application/json' \
+  -d '{"category":"交通","amount":"45.5","currency":"CNY","note":"打车"}'
+
+# 随后读路径立即可见
+curl -s http://127.0.0.1:3000/api/meta
+curl -s http://127.0.0.1:3000/api/summary
+
+# 金额非法 → 400（parseMoney 逐字消息）
+curl -s -X POST http://127.0.0.1:3000/api/entries \
+  -H 'content-type: application/json' \
+  -d '{"category":"交通","amount":"abc","currency":"CNY"}'
+# → {"error":{"message":"parseMoney: invalid numeric format in \"abc\"","code":"bad_request"}}
+
+# 未知字段 → 400
+curl -s -X POST http://127.0.0.1:3000/api/entries \
+  -H 'content-type: application/json' \
+  -d '{"category":"交通","amount":"1","currency":"CNY","x":1}'
+# → {"error":{"message":"POST /api/entries: unknown field(s): \"x\"","code":"bad_request"}}
+```
+
+E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3114`，B1–B7 全旅程 + curl 对照 + 变异 M1–M5）留档见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)。
 
 ### 手动 smoke 步骤
 
@@ -488,18 +542,24 @@ npm run web -- --rates examples/web-sample-rates.json
 curl -s http://127.0.0.1:3000/api/meta
 curl -s http://127.0.0.1:3000/api/summary
 curl -s 'http://127.0.0.1:3000/api/entries?category=%E9%A4%90%E9%A5%AE&sort=desc'
+
+# 新增账目并核对实时刷新（内存写入，重启即失）
+curl -s -X POST http://127.0.0.1:3000/api/entries \
+  -H 'content-type: application/json' \
+  -d '{"category":"交通","amount":"45.5","currency":"CNY","note":"打车"}'
+curl -s http://127.0.0.1:3000/api/summary
 ```
 
-浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
+浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。新增账目：在「新增账目」卡片填写 类别/金额/币种/备注 → 提交，观察绿色状态行、表单清空、汇总与明细实时刷新；输入金额 `abc` 可看到金额字段内联错误（数据不变）。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
 
-E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)。
+E2E 浏览器证据：F020 只读面板（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)；F021 新增账目（@ `127.0.0.1:3114`，B1–B7 + curl 对照 + 变异 M1–M5）见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)。
 
 ## 目录结构
 
 ```
 .
 ├── src/                  # 源码（index.js sum 演示；percent.js formatPercent；percent-parse.js parsePercent；money.js parseMoney；money-format.js formatMoney；currency.js convertCurrency；csv.js parseCsvLine；ledger.js summarize；ledger-csv.js parseLedgerCsv/summarizeLedgerCsv；ledger-report.js renderLedgerReport；ledger-filter.js filterLedger；ledger-currency.js parseLedgerCurrencyCsv/summarizeLedgerCurrency/renderLedgerCurrencyReport/sortLedgerCurrency；ledger-web.js createLedgerWebServer/handle）
-├── public/               # Web 面板静态前端（index.html / app.js / styles.css，零构建零外部资产）
+├── public/               # Web 面板静态前端（index.html / app.js / styles.css；零构建零外部资产；app.js 经 /money.js 复用 src/money.js parseMoney）
 ├── examples/             # Web 面板内置示例数据（web-sample-ledger.csv / web-sample-rates.json）
 ├── test/                 # node:test 测试
 ├── scripts/
@@ -508,7 +568,7 @@ E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺
 │   ├── ledger-cli.mjs    # 财务汇总 CLI（F007）
 │   ├── ledger-report.mjs # 账目报表 CLI（F012）
 │   ├── ledger-currency-report.mjs # 多币种账目报表 CLI（F018/F019）
-│   └── ledger-web.mjs    # 账目汇总 Web 面板 CLI（F020）
+│   └── ledger-web.mjs    # 账目汇总 Web 面板 CLI（F020/F021）
 ├── docs/                 # 项目文档（features / guides / plans / lessons / sop）
 ├── BACKLOG.md            # 项目 feature 索引
 ├── AGENTS.md             # 项目治理与开发约束

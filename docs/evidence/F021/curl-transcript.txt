@@ -1,0 +1,107 @@
+### POST /api/entries（交通 45.5 CNY 备注 打车）
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/api/entries -H 'content-type: application/json' -d '{"category":"交通","amount":"45.5","currency":"CNY","note":"打车"}'
+{"entry":{"category":"交通","amount":45.5,"currency":"CNY","note":"打车"}}
+
+[HTTP 201]
+
+
+### GET /api/meta（POST 后 entryCount=13）
+$ curl -s -w '\n[HTTP %{http_code}]\n' http://127.0.0.1:3114/api/meta
+{"base":"CNY","entryCount":13,"categories":["交通","娱乐","工资","餐饮"],"currencies":["CNY","JPY","USD"]}
+
+[HTTP 200]
+
+
+### GET /api/summary（POST 后实时反映）
+$ curl -s -w '\n[HTTP %{http_code}]\n' http://127.0.0.1:3114/api/summary
+{"byCategory":{"交通":190.54000000000002,"娱乐":191.928,"工资":30000,"餐饮":140.3},"total":30522.768,"byCurrency":{"CNY":{"amount":12156,"baseAmount":12156},"JPY":{"amount":4500,"baseAmount":225},"USD":{"amount":2519.6899999999996,"baseAmount":18141.768}}}
+
+[HTTP 200]
+
+
+### GET /api/entries（含新条目）
+$ curl -s -w '\n[HTTP %{http_code}]\n' http://127.0.0.1:3114/api/entries
+{"entries":[{"category":"交通","amount":12,"currency":"CNY"},{"category":"餐饮","amount":18,"currency":"CNY"},{"category":"交通","amount":3.2,"currency":"USD"},{"category":"餐饮","amount":35.5,"currency":"CNY"},{"category":"餐饮","amount":800,"currency":"JPY"},{"category":"娱乐","amount":45,"currency":"CNY"},{"category":"交通","amount":45.5,"currency":"CNY","note":"打车"},{"category":"餐饮","amount":6.5,"currency":"USD"},{"category":"娱乐","amount":9.99,"currency":"USD"},{"category":"娱乐","amount":1500,"currency":"JPY"},{"category":"交通","amount":2200,"currency":"JPY"},{"category":"工资","amount":12000,"currency":"CNY"},{"category":"工资","amount":2500,"currency":"USD"}]}
+
+[HTTP 200]
+
+
+### POST 非法金额 abc → 400 parseMoney 逐字
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/api/entries -H 'content-type: application/json' -d '{"category":"交通","amount":"abc","currency":"CNY"}'
+{"error":{"message":"parseMoney: invalid numeric format in \"abc\"","code":"bad_request"}}
+
+[HTTP 400]
+
+
+### POST 未知键 → 400 unknown field(s)
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/api/entries -H 'content-type: application/json' -d '{"category":"交通","amount":"1","currency":"CNY","x":1,"y":2}'
+{"error":{"message":"POST /api/entries: unknown field(s): \"x\", \"y\"","code":"bad_request"}}
+
+[HTTP 400]
+
+
+### POST 空 category → 400 字段门
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/api/entries -H 'content-type: application/json' -d '{"category":"","amount":"1","currency":"CNY"}'
+{"error":{"message":"POST /api/entries: category must be a non-empty string","code":"bad_request"}}
+
+[HTTP 400]
+
+
+### POST /api/summary → 405 Allow: GET
+$ curl -s -w '\n[HTTP %{http_code}]\n' -i -X POST http://127.0.0.1:3114/api/summary
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: GET
+Cache-Control: no-store
+Connection: keep-alive
+Content-Type: application/json; charset=utf-8
+Date: Fri, 01 Jan 2027 18:19:23 GMT
+Keep-Alive: timeout=60
+Proxy-Connection: keep-alive
+
+{"error":{"message":"method not allowed","code":"method_not_allowed"}}
+
+[HTTP 405]
+
+
+### PUT /api/entries → 405 Allow: GET, POST
+$ curl -s -w '\n[HTTP %{http_code}]\n' -i -X PUT http://127.0.0.1:3114/api/entries
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: GET, POST
+Cache-Control: no-store
+Connection: keep-alive
+Content-Type: application/json; charset=utf-8
+Date: Fri, 01 Jan 2027 18:19:23 GMT
+Keep-Alive: timeout=60
+Proxy-Connection: keep-alive
+
+{"error":{"message":"method not allowed","code":"method_not_allowed"}}
+
+[HTTP 405]
+
+
+### POST /nope → 404
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/nope
+{"error":{"message":"not found","code":"not_found"}}
+
+[HTTP 404]
+
+
+### POST >64KiB body → 413 payload_too_large
+$ curl -s -w '\n[HTTP %{http_code}]\n' -X POST http://127.0.0.1:3114/api/entries -H 'content-type: application/json' --data-binary @/tmp/f021-big-body.json
+{"error":{"message":"POST /api/entries: body too large (limit 65536 bytes)","code":"payload_too_large"}}
+
+[HTTP 413]
+
+
+### GET /money.js 逐字节对照
+$ byte-equal
+HTTP/1.1 200 OK
+Content-Length: 3701
+Cache-Control: no-store
+Connection: keep-alive
+Content-Type: text/javascript; charset=utf-8
+Date: Fri, 01 Jan 2027 18:19:23 GMT
+Keep-Alive: timeout=60
+Proxy-Connection: keep-alive

@@ -1,0 +1,1324 @@
+{
+  "feature": "F021",
+  "worktree": "/home/ming/agent/SuperFinaceTeam-f021",
+  "branch": "feature/F021-web-add-entry",
+  "environment": {
+    "node": "v24.19.0",
+    "chrome": "/home/ming/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "port": 3114,
+    "startedAt": "2027-01-01T18:19:20.990Z",
+    "finishedAt": "2027-01-01T18:19:23.356Z"
+  },
+  "fixtures": [
+    {
+      "id": "fixture1-rates",
+      "args": [
+        "--data",
+        "examples/web-sample-ledger.csv",
+        "--rates",
+        "examples/web-sample-rates.json",
+        "--base",
+        "CNY",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3114"
+      ],
+      "stdout": "ledger-web: serving http://127.0.0.1:3114 (entries=12, base=CNY)\n",
+      "stderr": "",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    {
+      "id": "fixture2-missing-rates",
+      "args": [
+        "--data",
+        "examples/web-sample-ledger.csv",
+        "--base",
+        "CNY",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3114"
+      ],
+      "stdout": "ledger-web: serving http://127.0.0.1:3114 (entries=12, base=CNY)\n",
+      "stderr": "",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    {
+      "id": "fixture3-curl",
+      "args": [
+        "--data",
+        "examples/web-sample-ledger.csv",
+        "--rates",
+        "examples/web-sample-rates.json",
+        "--base",
+        "CNY",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3114"
+      ],
+      "stdout": "ledger-web: serving http://127.0.0.1:3114 (entries=12, base=CNY)\n",
+      "stderr": "",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    }
+  ],
+  "api": {
+    "B1": {
+      "meta": "{\"base\":\"CNY\",\"entryCount\":12,\"categories\":[\"交通\",\"娱乐\",\"工资\",\"餐饮\"],\"currencies\":[\"CNY\",\"JPY\",\"USD\"]}\n",
+      "summary": "{\"byCategory\":{\"交通\":145.04000000000002,\"娱乐\":191.928,\"工资\":30000,\"餐饮\":140.3},\"total\":30477.268,\"byCurrency\":{\"CNY\":{\"amount\":12110.5,\"baseAmount\":12110.5},\"JPY\":{\"amount\":4500,\"baseAmount\":225},\"USD\":{\"amount\":2519.6899999999996,\"baseAmount\":18141.768}}}\n",
+      "entries": "{\"entries\":[{\"category\":\"交通\",\"amount\":12,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":18,\"currency\":\"CNY\"},{\"category\":\"交通\",\"amount\":3.2,\"currency\":\"USD\"},{\"category\":\"餐饮\",\"amount\":35.5,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":800,\"currency\":\"JPY\"},{\"category\":\"娱乐\",\"amount\":45,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":6.5,\"currency\":\"USD\"},{\"category\":\"娱乐\",\"amount\":9.99,\"currency\":\"USD\"},{\"category\":\"娱乐\",\"amount\":1500,\"currency\":\"JPY\"},{\"category\":\"交通\",\"amount\":2200,\"currency\":\"JPY\"},{\"category\":\"工资\",\"amount\":12000,\"currency\":\"CNY\"},{\"category\":\"工资\",\"amount\":2500,\"currency\":\"USD\"}]}\n"
+    },
+    "B2": {
+      "summary": "{\"byCategory\":{\"餐饮\":140.3},\"total\":140.3,\"byCurrency\":{\"CNY\":{\"amount\":53.5,\"baseAmount\":53.5},\"JPY\":{\"amount\":800,\"baseAmount\":40},\"USD\":{\"amount\":6.5,\"baseAmount\":46.800000000000004}}}\n",
+      "entries": "{\"entries\":[{\"category\":\"餐饮\",\"amount\":18,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":35.5,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":800,\"currency\":\"JPY\"},{\"category\":\"餐饮\",\"amount\":6.5,\"currency\":\"USD\"}]}\n"
+    },
+    "B4": {
+      "meta": "{\"base\":\"CNY\",\"entryCount\":12,\"categories\":[\"交通\",\"娱乐\",\"工资\",\"餐饮\"],\"currencies\":[\"CNY\",\"JPY\",\"USD\"]}\n"
+    },
+    "B5": {
+      "meta": "{\"base\":\"CNY\",\"entryCount\":13,\"categories\":[\"交通\",\"娱乐\",\"工资\",\"餐饮\"],\"currencies\":[\"CNY\",\"JPY\",\"USD\"]}\n",
+      "summary": "{\"byCategory\":{\"交通\":190.54000000000002,\"娱乐\":191.928,\"工资\":30000,\"餐饮\":140.3},\"total\":30522.768,\"byCurrency\":{\"CNY\":{\"amount\":12156,\"baseAmount\":12156},\"JPY\":{\"amount\":4500,\"baseAmount\":225},\"USD\":{\"amount\":2519.6899999999996,\"baseAmount\":18141.768}}}\n",
+      "entries": "{\"entries\":[{\"category\":\"交通\",\"amount\":12,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":18,\"currency\":\"CNY\"},{\"category\":\"交通\",\"amount\":3.2,\"currency\":\"USD\"},{\"category\":\"餐饮\",\"amount\":35.5,\"currency\":\"CNY\"},{\"category\":\"餐饮\",\"amount\":800,\"currency\":\"JPY\"},{\"category\":\"娱乐\",\"amount\":45,\"currency\":\"CNY\"},{\"category\":\"交通\",\"amount\":45.5,\"currency\":\"CNY\",\"note\":\"打车\"},{\"category\":\"餐饮\",\"amount\":6.5,\"currency\":\"USD\"},{\"category\":\"娱乐\",\"amount\":9.99,\"currency\":\"USD\"},{\"category\":\"娱乐\",\"amount\":1500,\"currency\":\"JPY\"},{\"category\":\"交通\",\"amount\":2200,\"currency\":\"JPY\"},{\"category\":\"工资\",\"amount\":12000,\"currency\":\"CNY\"},{\"category\":\"工资\",\"amount\":2500,\"currency\":\"USD\"}]}\n"
+    },
+    "B6": {
+      "meta": "{\"base\":\"CNY\",\"entryCount\":13,\"categories\":[\"交通\",\"娱乐\",\"工资\",\"餐饮\"],\"currencies\":[\"CNY\",\"EUR\",\"JPY\",\"USD\"]}\n",
+      "summary": {
+        "status": 500,
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "104",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Fri, 01 Jan 2027 18:19:23 GMT",
+          "keep-alive": "timeout=5"
+        },
+        "text": "{\"error\":{\"message\":\"convertCurrency: missing exchange rate \\\"USD\\\" -> \\\"CNY\\\"\",\"code\":\"server_error\"}}\n"
+      },
+      "entries": {
+        "status": 500,
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "104",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Fri, 01 Jan 2027 18:19:23 GMT",
+          "keep-alive": "timeout=5"
+        },
+        "text": "{\"error\":{\"message\":\"convertCurrency: missing exchange rate \\\"USD\\\" -> \\\"CNY\\\"\",\"code\":\"server_error\"}}\n"
+      }
+    },
+    "curlTranscript": "curl-transcript.txt"
+  },
+  "dom": {
+    "B1": {
+      "url": "http://127.0.0.1:3114/",
+      "hash": "",
+      "badge": "仅本机 · 可写入",
+      "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+      "total": "30,477.27",
+      "totalBase": "基准币种：CNY",
+      "byCurrency": [
+        [
+          "CNY",
+          "12,110.5",
+          "12,110.5"
+        ],
+        [
+          "JPY",
+          "4,500",
+          "225"
+        ],
+        [
+          "USD",
+          "2,519.69",
+          "18,141.77"
+        ]
+      ],
+      "byCategory": [
+        [
+          "交通",
+          "145.04"
+        ],
+        [
+          "娱乐",
+          "191.93"
+        ],
+        [
+          "工资",
+          "30,000"
+        ],
+        [
+          "餐饮",
+          "140.3"
+        ]
+      ],
+      "entries": [
+        {
+          "cells": [
+            "交通",
+            "12",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "18",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "3.2",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "35.5",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "800",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "45",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "6.5",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "9.99",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "1,500",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "2,200",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "12,000",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "2,500",
+            "USD"
+          ],
+          "className": ""
+        }
+      ],
+      "views": {
+        "loadingHidden": true,
+        "emptyHidden": true,
+        "contentHidden": false,
+        "errorHidden": true
+      },
+      "errorMessage": "",
+      "addForm": {
+        "category": "",
+        "amount": "",
+        "currency": "",
+        "note": "",
+        "submitText": "提交",
+        "submitDisabled": false,
+        "statusHidden": true,
+        "statusClass": "status-line",
+        "statusText": "",
+        "errors": {
+          "category": {
+            "hidden": true,
+            "text": ""
+          },
+          "amount": {
+            "hidden": true,
+            "text": ""
+          },
+          "currency": {
+            "hidden": true,
+            "text": ""
+          },
+          "note": {
+            "hidden": true,
+            "text": ""
+          }
+        },
+        "amountInvalid": false,
+        "datalists": {
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      }
+    },
+    "B2": {
+      "url": "http://127.0.0.1:3114/#category=%E9%A4%90%E9%A5%AE",
+      "hash": "#category=%E9%A4%90%E9%A5%AE",
+      "badge": "仅本机 · 可写入",
+      "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+      "total": "140.3",
+      "totalBase": "基准币种：CNY",
+      "byCurrency": [
+        [
+          "CNY",
+          "53.5",
+          "53.5"
+        ],
+        [
+          "JPY",
+          "800",
+          "40"
+        ],
+        [
+          "USD",
+          "6.5",
+          "46.8"
+        ]
+      ],
+      "byCategory": [
+        [
+          "餐饮",
+          "140.3"
+        ]
+      ],
+      "entries": [
+        {
+          "cells": [
+            "餐饮",
+            "18",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "35.5",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "800",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "6.5",
+            "USD"
+          ],
+          "className": ""
+        }
+      ],
+      "views": {
+        "loadingHidden": true,
+        "emptyHidden": true,
+        "contentHidden": false,
+        "errorHidden": true
+      },
+      "errorMessage": "",
+      "addForm": {
+        "category": "",
+        "amount": "",
+        "currency": "",
+        "note": "",
+        "submitText": "提交",
+        "submitDisabled": false,
+        "statusHidden": true,
+        "statusClass": "status-line",
+        "statusText": "",
+        "errors": {
+          "category": {
+            "hidden": true,
+            "text": ""
+          },
+          "amount": {
+            "hidden": true,
+            "text": ""
+          },
+          "currency": {
+            "hidden": true,
+            "text": ""
+          },
+          "note": {
+            "hidden": true,
+            "text": ""
+          }
+        },
+        "amountInvalid": false,
+        "datalists": {
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      }
+    },
+    "B3": {
+      "url": "http://127.0.0.1:3114/",
+      "hash": "",
+      "badge": "仅本机 · 可写入",
+      "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+      "total": "30,477.27",
+      "totalBase": "基准币种：CNY",
+      "byCurrency": [
+        [
+          "CNY",
+          "12,110.5",
+          "12,110.5"
+        ],
+        [
+          "JPY",
+          "4,500",
+          "225"
+        ],
+        [
+          "USD",
+          "2,519.69",
+          "18,141.77"
+        ]
+      ],
+      "byCategory": [
+        [
+          "交通",
+          "145.04"
+        ],
+        [
+          "娱乐",
+          "191.93"
+        ],
+        [
+          "工资",
+          "30,000"
+        ],
+        [
+          "餐饮",
+          "140.3"
+        ]
+      ],
+      "entries": [
+        {
+          "cells": [
+            "交通",
+            "12",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "18",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "3.2",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "35.5",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "800",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "45",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "6.5",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "9.99",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "1,500",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "2,200",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "12,000",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "2,500",
+            "USD"
+          ],
+          "className": ""
+        }
+      ],
+      "views": {
+        "loadingHidden": true,
+        "emptyHidden": true,
+        "contentHidden": false,
+        "errorHidden": true
+      },
+      "errorMessage": "",
+      "addForm": {
+        "category": "交通",
+        "amount": "45.5",
+        "currency": "CNY",
+        "note": "打车",
+        "submitText": "提交",
+        "submitDisabled": false,
+        "statusHidden": true,
+        "statusClass": "status-line",
+        "statusText": "",
+        "errors": {
+          "category": {
+            "hidden": true,
+            "text": ""
+          },
+          "amount": {
+            "hidden": true,
+            "text": ""
+          },
+          "currency": {
+            "hidden": true,
+            "text": ""
+          },
+          "note": {
+            "hidden": true,
+            "text": ""
+          }
+        },
+        "amountInvalid": false,
+        "datalists": {
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      }
+    },
+    "B4": {
+      "url": "http://127.0.0.1:3114/",
+      "hash": "",
+      "badge": "仅本机 · 可写入",
+      "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+      "total": "30,477.27",
+      "totalBase": "基准币种：CNY",
+      "byCurrency": [
+        [
+          "CNY",
+          "12,110.5",
+          "12,110.5"
+        ],
+        [
+          "JPY",
+          "4,500",
+          "225"
+        ],
+        [
+          "USD",
+          "2,519.69",
+          "18,141.77"
+        ]
+      ],
+      "byCategory": [
+        [
+          "交通",
+          "145.04"
+        ],
+        [
+          "娱乐",
+          "191.93"
+        ],
+        [
+          "工资",
+          "30,000"
+        ],
+        [
+          "餐饮",
+          "140.3"
+        ]
+      ],
+      "entries": [
+        {
+          "cells": [
+            "交通",
+            "12",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "18",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "3.2",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "35.5",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "800",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "45",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "6.5",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "9.99",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "1,500",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "2,200",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "12,000",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "2,500",
+            "USD"
+          ],
+          "className": ""
+        }
+      ],
+      "views": {
+        "loadingHidden": true,
+        "emptyHidden": true,
+        "contentHidden": false,
+        "errorHidden": true
+      },
+      "errorMessage": "",
+      "addForm": {
+        "category": "交通",
+        "amount": "abc",
+        "currency": "CNY",
+        "note": "打车",
+        "submitText": "提交",
+        "submitDisabled": false,
+        "statusHidden": true,
+        "statusClass": "status-line",
+        "statusText": "",
+        "errors": {
+          "category": {
+            "hidden": true,
+            "text": ""
+          },
+          "amount": {
+            "hidden": false,
+            "text": "parseMoney: invalid numeric format in \"abc\""
+          },
+          "currency": {
+            "hidden": true,
+            "text": ""
+          },
+          "note": {
+            "hidden": true,
+            "text": ""
+          }
+        },
+        "amountInvalid": true,
+        "datalists": {
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      },
+      "liveCheck": {
+        "afterFirstAttemptChangedTo": "1.2.3",
+        "message": "parseMoney: invalid numeric format in \"1.2.3\"",
+        "backToAbcMessage": "parseMoney: invalid numeric format in \"abc\""
+      }
+    },
+    "B5": {
+      "url": "http://127.0.0.1:3114/",
+      "hash": "",
+      "badge": "仅本机 · 可写入",
+      "metaLine": "基准币种 CNY · 共 13 条账目 · 3 种币种",
+      "total": "30,522.77",
+      "totalBase": "基准币种：CNY",
+      "byCurrency": [
+        [
+          "CNY",
+          "12,156",
+          "12,156"
+        ],
+        [
+          "JPY",
+          "4,500",
+          "225"
+        ],
+        [
+          "USD",
+          "2,519.69",
+          "18,141.77"
+        ]
+      ],
+      "byCategory": [
+        [
+          "交通",
+          "190.54"
+        ],
+        [
+          "娱乐",
+          "191.93"
+        ],
+        [
+          "工资",
+          "30,000"
+        ],
+        [
+          "餐饮",
+          "140.3"
+        ]
+      ],
+      "entries": [
+        {
+          "cells": [
+            "交通",
+            "12",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "18",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "3.2",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "35.5",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "餐饮",
+            "800",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "45",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "45.5",
+            "CNY"
+          ],
+          "className": "row-new"
+        },
+        {
+          "cells": [
+            "餐饮",
+            "6.5",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "9.99",
+            "USD"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "娱乐",
+            "1,500",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "交通",
+            "2,200",
+            "JPY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "12,000",
+            "CNY"
+          ],
+          "className": ""
+        },
+        {
+          "cells": [
+            "工资",
+            "2,500",
+            "USD"
+          ],
+          "className": ""
+        }
+      ],
+      "views": {
+        "loadingHidden": true,
+        "emptyHidden": true,
+        "contentHidden": false,
+        "errorHidden": true
+      },
+      "errorMessage": "",
+      "addForm": {
+        "category": "",
+        "amount": "",
+        "currency": "",
+        "note": "",
+        "submitText": "提交",
+        "submitDisabled": false,
+        "statusHidden": false,
+        "statusClass": "status-line ok",
+        "statusText": "已新增：交通 45.5 CNY（备注：打车）",
+        "errors": {
+          "category": {
+            "hidden": true,
+            "text": ""
+          },
+          "amount": {
+            "hidden": true,
+            "text": ""
+          },
+          "currency": {
+            "hidden": true,
+            "text": ""
+          },
+          "note": {
+            "hidden": true,
+            "text": ""
+          }
+        },
+        "amountInvalid": false,
+        "datalists": {
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      },
+      "marker": {
+        "noReload": true,
+        "timeOrigin": 1798827561270.4,
+        "savedTimeOrigin": 1798827561270.4,
+        "docId": null
+      }
+    },
+    "B7": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "statusText": "已新增：交通 45.5 CNY（备注：打车）",
+      "statusHidden": false,
+      "total": "30,522.77",
+      "entriesRows": 13,
+      "rects": {
+        "card": {
+          "x": 12,
+          "y": 545,
+          "width": 366,
+          "height": 454
+        },
+        "form": {
+          "x": 31,
+          "y": 598,
+          "width": 328,
+          "height": 324
+        },
+        "category": {
+          "x": 31,
+          "y": 620,
+          "width": 328,
+          "height": 36
+        },
+        "amount": {
+          "x": 31,
+          "y": 692,
+          "width": 328,
+          "height": 36
+        },
+        "currency": {
+          "x": 31,
+          "y": 764,
+          "width": 328,
+          "height": 36
+        },
+        "submit": {
+          "x": 31,
+          "y": 886,
+          "width": 66,
+          "height": 36
+        },
+        "content": {
+          "x": 12,
+          "y": 1017,
+          "width": 366,
+          "height": 1268
+        },
+        "entriesTable": {
+          "x": 31,
+          "y": 1772,
+          "width": 328,
+          "height": 494
+        }
+      }
+    },
+    "B6": {
+      "initial": {
+        "url": "http://127.0.0.1:3114/",
+        "hash": "",
+        "badge": "仅本机 · 可写入",
+        "metaLine": "正在读取数据概览…",
+        "total": "—",
+        "totalBase": "",
+        "byCurrency": [],
+        "byCategory": [],
+        "entries": [],
+        "views": {
+          "loadingHidden": true,
+          "emptyHidden": true,
+          "contentHidden": true,
+          "errorHidden": false
+        },
+        "errorMessage": "convertCurrency: missing exchange rate \"USD\" -> \"CNY\"",
+        "addForm": {
+          "category": "",
+          "amount": "",
+          "currency": "",
+          "note": "",
+          "submitText": "提交",
+          "submitDisabled": false,
+          "statusHidden": true,
+          "statusClass": "status-line",
+          "statusText": "",
+          "errors": {
+            "category": {
+              "hidden": true,
+              "text": ""
+            },
+            "amount": {
+              "hidden": true,
+              "text": ""
+            },
+            "currency": {
+              "hidden": true,
+              "text": ""
+            },
+            "note": {
+              "hidden": true,
+              "text": ""
+            }
+          },
+          "amountInvalid": false,
+          "datalists": {
+            "categories": [],
+            "currencies": []
+          }
+        }
+      },
+      "afterSubmit": {
+        "url": "http://127.0.0.1:3114/",
+        "hash": "",
+        "badge": "仅本机 · 可写入",
+        "metaLine": "正在读取数据概览…",
+        "total": "—",
+        "totalBase": "",
+        "byCurrency": [],
+        "byCategory": [],
+        "entries": [],
+        "views": {
+          "loadingHidden": true,
+          "emptyHidden": true,
+          "contentHidden": true,
+          "errorHidden": false
+        },
+        "errorMessage": "convertCurrency: missing exchange rate \"USD\" -> \"CNY\"",
+        "addForm": {
+          "category": "",
+          "amount": "",
+          "currency": "",
+          "note": "",
+          "submitText": "提交",
+          "submitDisabled": false,
+          "statusHidden": false,
+          "statusClass": "status-line ok",
+          "statusText": "已新增：交通 45.5 EUR（备注：出差）",
+          "errors": {
+            "category": {
+              "hidden": true,
+              "text": ""
+            },
+            "amount": {
+              "hidden": true,
+              "text": ""
+            },
+            "currency": {
+              "hidden": true,
+              "text": ""
+            },
+            "note": {
+              "hidden": true,
+              "text": ""
+            }
+          },
+          "amountInvalid": false,
+          "datalists": {
+            "categories": [],
+            "currencies": []
+          }
+        }
+      }
+    }
+  },
+  "checks": {
+    "networkSummary": {
+      "navigations": 2,
+      "postEntryRequests": 2,
+      "postEntryResponses": [
+        {
+          "url": "http://127.0.0.1:3114/api/entries",
+          "status": 201
+        },
+        {
+          "url": "http://127.0.0.1:3114/api/entries",
+          "status": 201
+        }
+      ]
+    }
+  },
+  "assertions": {
+    "B1": {
+      "badgeWritable": true,
+      "total": "30,477.27",
+      "entries": 12,
+      "byCurrencyRows": 3,
+      "byCategoryRows": 4,
+      "formPresent": true
+    },
+    "B2": {
+      "entries": 4,
+      "total": "140.3",
+      "hash": "#category=%E9%A4%90%E9%A5%AE",
+      "matchesApi": true
+    },
+    "B3": {
+      "category": "交通",
+      "amount": "45.5",
+      "currency": "CNY",
+      "note": "打车"
+    },
+    "B4": {
+      "inlineMessage": "parseMoney: invalid numeric format in \"abc\"",
+      "amountInvalid": true,
+      "statusHidden": true,
+      "entriesUnchanged": 12,
+      "totalUnchanged": "30,477.27",
+      "postRequests": 0,
+      "serverEntryCount": 12,
+      "liveValidationActive": true
+    },
+    "B5": {
+      "statusText": "已新增：交通 45.5 CNY（备注：打车）",
+      "statusClass": "status-line ok",
+      "formCleared": true,
+      "total": "30,522.77",
+      "entries": 13,
+      "newRow": [
+        "交通",
+        "45.5",
+        "CNY"
+      ],
+      "noReloadMarker": true,
+      "sameTimeOrigin": true,
+      "navigations": 0,
+      "postStatus": 201,
+      "apiMatchesUi": true,
+      "hash": ""
+    },
+    "B7": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "entriesRows": 13,
+      "statusVisible": true,
+      "formUsable": true
+    },
+    "B6": {
+      "initialError": "convertCurrency: missing exchange rate \"USD\" -> \"CNY\"",
+      "postStatus": 201,
+      "statusText": "已新增：交通 45.5 EUR（备注：出差）",
+      "errorBannerAfterRefresh": "convertCurrency: missing exchange rate \"USD\" -> \"CNY\"",
+      "entryCountAfter": 13,
+      "currenciesAfter": [
+        "CNY",
+        "EUR",
+        "JPY",
+        "USD"
+      ],
+      "summaryStatusAfter": 500,
+      "entriesStatusAfter": 500,
+      "pageAlive": true
+    },
+    "curl": {
+      "post201": true,
+      "metaEntryCount13": true,
+      "summaryTotal30522_768": true,
+      "entriesNotePreserved": true,
+      "badAmount400ParseMoneyVerbatim": true,
+      "unknownField400": true,
+      "badCategory400": true,
+      "method405Summary": true,
+      "method405Entries": true,
+      "unknownPath404": true,
+      "bodyTooLarge413": true,
+      "moneyJsByteEqual": true
+    }
+  },
+  "screenshots": {
+    "B1-default.png": {
+      "file": "B1-default.png",
+      "bytes": 158585
+    },
+    "B2-filtered.png": {
+      "file": "B2-filtered.png",
+      "bytes": 131223
+    },
+    "B3-filled.png": {
+      "file": "B3-filled.png",
+      "bytes": 156871
+    },
+    "B4-error-inline.png": {
+      "file": "B4-error-inline.png",
+      "bytes": 160352
+    },
+    "B5-success-refresh.png": {
+      "file": "B5-success-refresh.png",
+      "bytes": 158498
+    },
+    "B5-success-fullpage.png": {
+      "file": "B5-success-fullpage.png",
+      "bytes": 165529
+    },
+    "B7-narrow-success.png": {
+      "file": "B7-narrow-success.png",
+      "bytes": 152565
+    },
+    "B6-missing-rates.png": {
+      "file": "B6-missing-rates.png",
+      "bytes": 74372
+    }
+  }
+}

@@ -330,3 +330,11 @@ amount 走金额文本 + 双端 parseMoney（D2/D6）；note 可选、空串省�
 表单端 trim、服务端不 trim；成功后保持用户过滤 + 「不在当前过滤视图内」提示；
 静默刷新（不闪 skeleton）；UI 中文文案；E2E 端口 3114；`/money.js` 白名单路由；
 成功状态行含备注内容；错误消息前缀 `POST /api/entries: `。
+
+## Impl Errata
+
+- **E1（coder，2027-01-02，待 review 确认）**：H14 列表含 `""` 与 D3 #8/H13 存在措辞重叠。按
+  D3 确定性顺序 #8（amount 字段门，先于 #9 parseMoney），`amount: ""` 返回 400
+  `POST /api/entries: amount must be a non-empty string`（与 H13 一致）；H14 的 `""` 向量断言
+  400 且消息同 H13，parseMoney 逐字消息由 `"abc"` / `"1.2.3"` / `"   "`（`parseMoney: text is
+  empty or whitespace-only`）覆盖。实现与测试按 D3 顺序。
