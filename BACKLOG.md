@@ -27,3 +27,4 @@ doc_kind: note
 | F016 | 使用指南补全 F010–F014 新原语使用小节（docs fast lane） | done | architect | docs/features/F016-guide-completion.md |
 | F017 | 机械改写 F012 doc frontmatter 键序规范化（mechanical fast lane） | done | architect | docs/features/F017-f012-frontmatter-keyorder.md |
 | F018 | 多币种账目汇总 summarizeLedgerCurrency / renderLedgerCurrencyReport / parseLedgerCurrencyCsv（operator 拍板 1A–5A；review approved，PR #34 merged，acceptance 通过） | done | architect | docs/features/F018-multi-currency-ledger-summary.md |
+| F019 | 多币种账目汇总的过滤与排序（filterLedger 组合 + sortLedgerCurrency + sort 选项 + CLI --category/--sort；design_gate 开放问题 Q1–Q5 停等 operator） | kickoff | architect | docs/features/F019-multi-currency-filter-sort.md |
