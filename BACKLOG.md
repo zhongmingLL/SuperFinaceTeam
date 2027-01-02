@@ -30,3 +30,4 @@ doc_kind: note
 | F019 | 多币种账目汇总的过滤与排序（filterLedger 组合 + sortLedgerCurrency + sort 选项 + CLI --category/--sort；operator 拍板 1A–5A；review approved 无 P1/P2，PR #36 merged，acceptance 通过） | done | architect | docs/features/F019-multi-currency-filter-sort.md |
 | F020 | 账目汇总 Web 面板（零依赖 HTTP API + 静态前端；复用 F018/F019 原语；operator 拍板 1A–5A；review approved 无 P1/P2，PR #38 merged，acceptance 通过） | done | architect | docs/features/F020-web-panel.md |
 | F021 | 账目 Web 面板 · 新增账目（表单 + parseMoney 校验 + 实时刷新；POST /api/entries + /money.js 前端复用；operator 拍板 Q1=1A 内存写入 / Q2=2A 常驻卡片；review approved 无 P1/P2，PR #40 merged，acceptance 通过） | done | architect | docs/features/F021-web-panel-add-entry.md |
+| F022 | 账目 Web 面板 · 编辑与删除账目（PATCH/DELETE /api/entries/:id + canonical index 寻址 + expect 并发守卫 + 行内删除确认 + 实时刷新；operator 拍板 Q1=1A 内存语义 / Q2=2A 行内确认 / Q3=3A 复用表单卡片；impl 完成待 review/merge/acceptance） | in-progress | architect | docs/features/F022-web-panel-edit-delete.md |

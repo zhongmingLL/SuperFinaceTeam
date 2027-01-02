@@ -73,10 +73,11 @@
         </div>
         <div class="add-actions">
           <button type="submit" id="add-submit" class="primary">提交</button>
+          <button type="button" id="add-cancel" hidden>取消</button>
         </div>
       </form>
       <p id="add-status" class="status-line" role="status" hidden></p>
-      <p class="add-note-persist">新增仅保存在当前服务进程内，重启后需从 CSV 重新录入。</p>
+      <p class="add-note-persist">新增 / 编辑 / 删除仅保存在当前服务进程内，重启后需从 CSV 重新录入。</p>
     </section>
 
     <div id="error-banner" class="banner error" role="alert" hidden>
@@ -127,12 +128,15 @@
       </section>
       <section class="card entries-card">
         <h2>明细条目</h2>
-        <table>
-          <thead>
-            <tr><th>类别</th><th>金额</th><th>币种</th></tr>
-          </thead>
-          <tbody id="entries-body"></tbody>
-        </table>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>类别</th><th>金额</th><th>币种</th><th>备注</th><th class="td-actions">操作</th></tr>
+            </thead>
+            <tbody id="entries-body"></tbody>
+          </table>
+        </div>
+        <p id="entries-action-status" class="action-status" role="status" hidden></p>
       </section>
     </main>
   </div>

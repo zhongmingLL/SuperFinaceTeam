@@ -1,0 +1,1970 @@
+{
+  "feature": "F022",
+  "worktree": "/home/ming/agent/SuperFinaceTeam-f022",
+  "branch": "feature/F022-web-edit-delete",
+  "environment": {
+    "node": "v24.19.0",
+    "chrome": "/home/ming/.cat-cafe/codex-api-execution/298fe04c6da8ec72100cad8840da9a13c52403cea4ee62d907f66606319c8a54/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "port": 3115,
+    "startedAt": "2027-01-02T14:00:17.214Z",
+    "finishedAt": "2027-01-02T14:00:21.086Z"
+  },
+  "fixture": {
+    "args": [
+      "scripts/ledger-web.mjs",
+      "--data",
+      "examples/web-sample-ledger.csv",
+      "--rates",
+      "examples/web-sample-rates.json",
+      "--base",
+      "CNY",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "3115"
+    ],
+    "stdout": "ledger-web: serving http://127.0.0.1:3115 (entries=12, base=CNY)\n",
+    "stderr": "",
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "steps": {
+    "B1": {
+      "assertions": [
+        "B1 明细表 5 列（新增 备注/操作）",
+        "B1 卡片默认新增模式",
+        "B1 提交/取消按钮默认态",
+        "B1 明细 12 行",
+        "B1 meta 行",
+        "B1 合计展示 30,477.27",
+        "B1 汇总表行数",
+        "B1 每行含 编辑/删除 按钮与备注列 —",
+        "B1 行携带 canonical index（首行 index=1）",
+        "B1 行 dataset 携带 index/内容快照",
+        "B1 API 对照一致"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+        "total": "30,477.27",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "12,110.5",
+            "12,110.5"
+          ],
+          [
+            "JPY",
+            "4,500",
+            "225"
+          ],
+          [
+            "USD",
+            "2,519.69",
+            "18,141.77"
+          ]
+        ],
+        "byCategory": [
+          [
+            "交通",
+            "145.04"
+          ],
+          [
+            "娱乐",
+            "191.93"
+          ],
+          [
+            "工资",
+            "30,000"
+          ],
+          [
+            "餐饮",
+            "140.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "1",
+            "category": "交通",
+            "amount": "12",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "交通",
+              "12",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "10",
+            "category": "餐饮",
+            "amount": "18",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "18",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "5",
+            "category": "交通",
+            "amount": "3.2",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "交通",
+              "3.2",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "35.5",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "35.5",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "7",
+            "category": "娱乐",
+            "amount": "45",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "娱乐",
+              "45",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "11",
+            "category": "娱乐",
+            "amount": "9.99",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "娱乐",
+              "9.99",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "3",
+            "category": "娱乐",
+            "amount": "1500",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "娱乐",
+              "1,500",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "9",
+            "category": "交通",
+            "amount": "2200",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "交通",
+              "2,200",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "4",
+            "category": "工资",
+            "amount": "12000",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "工资",
+              "12,000",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "8",
+            "category": "工资",
+            "amount": "2500",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "工资",
+              "2,500",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": true,
+          "cls": "status-line",
+          "text": ""
+        },
+        "entriesStatus": {
+          "hidden": true,
+          "cls": "action-status",
+          "text": ""
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": ""
+      },
+      "api": {
+        "meta": {
+          "base": "CNY",
+          "entryCount": 12,
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        },
+        "summary": {
+          "byCategory": {
+            "交通": 145.04000000000002,
+            "娱乐": 191.928,
+            "工资": 30000,
+            "餐饮": 140.3
+          },
+          "total": 30477.268,
+          "byCurrency": {
+            "CNY": {
+              "amount": 12110.5,
+              "baseAmount": 12110.5
+            },
+            "JPY": {
+              "amount": 4500,
+              "baseAmount": 225
+            },
+            "USD": {
+              "amount": 2519.6899999999996,
+              "baseAmount": 18141.768
+            }
+          }
+        }
+      }
+    },
+    "B2": {
+      "assertions": [
+        "B2 过滤后 4 行",
+        "B2 过滤合计 140.3",
+        "B2 过滤行携带正确 canonical index 序列 [10,0,6,2]",
+        "B2 hash 深链同步",
+        "B2 /api/summary 对照 140.3",
+        "B2 /api/entries?index=1 对照 index 顺序"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+        "total": "140.3",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "53.5",
+            "53.5"
+          ],
+          [
+            "JPY",
+            "800",
+            "40"
+          ],
+          [
+            "USD",
+            "6.5",
+            "46.8"
+          ]
+        ],
+        "byCategory": [
+          [
+            "餐饮",
+            "140.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "10",
+            "category": "餐饮",
+            "amount": "18",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "18",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "35.5",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "35.5",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": true,
+          "cls": "status-line",
+          "text": ""
+        },
+        "entriesStatus": {
+          "hidden": true,
+          "cls": "action-status",
+          "text": ""
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": "#category=%E9%A4%90%E9%A5%AE"
+      },
+      "api": {
+        "summary": {
+          "byCategory": {
+            "餐饮": 140.3
+          },
+          "total": 140.3,
+          "byCurrency": {
+            "CNY": {
+              "amount": 53.5,
+              "baseAmount": 53.5
+            },
+            "JPY": {
+              "amount": 800,
+              "baseAmount": 40
+            },
+            "USD": {
+              "amount": 6.5,
+              "baseAmount": 46.800000000000004
+            }
+          }
+        },
+        "entries": {
+          "entries": [
+            {
+              "index": 10,
+              "category": "餐饮",
+              "amount": 18,
+              "currency": "CNY"
+            },
+            {
+              "index": 0,
+              "category": "餐饮",
+              "amount": 35.5,
+              "currency": "CNY"
+            },
+            {
+              "index": 6,
+              "category": "餐饮",
+              "amount": 800,
+              "currency": "JPY"
+            },
+            {
+              "index": 2,
+              "category": "餐饮",
+              "amount": 6.5,
+              "currency": "USD"
+            }
+          ]
+        }
+      }
+    },
+    "B3": {
+      "assertions": [
+        "B3 卡片切编辑模式",
+        "B3 按钮变保存修改/取消",
+        "B3 四字段预填当前值",
+        "B3 聚焦类别输入框"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+        "total": "140.3",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "53.5",
+            "53.5"
+          ],
+          [
+            "JPY",
+            "800",
+            "40"
+          ],
+          [
+            "USD",
+            "6.5",
+            "46.8"
+          ]
+        ],
+        "byCategory": [
+          [
+            "餐饮",
+            "140.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "10",
+            "category": "餐饮",
+            "amount": "18",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "18",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "35.5",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "35.5",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "编辑账目（#0）",
+        "submitText": "保存修改",
+        "cancelHidden": false,
+        "cardEditing": true,
+        "addStatus": {
+          "hidden": true,
+          "cls": "status-line",
+          "text": ""
+        },
+        "entriesStatus": {
+          "hidden": true,
+          "cls": "action-status",
+          "text": ""
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": "#category=%E9%A4%90%E9%A5%AE",
+        "fields": {
+          "category": "餐饮",
+          "amount": "35.5",
+          "currency": "CNY",
+          "note": "",
+          "activeId": "add-category"
+        }
+      }
+    },
+    "B4": {
+      "assertions": [
+        "B4 内联错误逐字 parseMoney 消息",
+        "B4 金额字段 invalid 高亮",
+        "B4 状态行保持隐藏",
+        "B4 未发出 PATCH 请求（客户端校验阻断）",
+        "B4 明细仍 4 行",
+        "B4 服务端条目数仍 12",
+        "B4 live 校验：改 1.2.3 即时显示对应消息，改回 abc 恢复"
+      ],
+      "dom": {
+        "err": "parseMoney: invalid numeric format in \"abc\"",
+        "errHidden": false,
+        "invalid": true,
+        "ariaInvalid": "true",
+        "addStatusHidden": true,
+        "rows": 4,
+        "cardEditing": true
+      }
+    },
+    "B5": {
+      "assertions": [
+        "B5 绿色状态行已更新摘要",
+        "B5 状态行 ok",
+        "B5 成功后退出编辑模式回新增",
+        "B5 成功后表单清空",
+        "B5 过滤视图合计 140.3 → 150.3",
+        "B5 按币种明细 CNY 53.5 → 63.5",
+        "B5 分类小计同步 150.3",
+        "B5 明细行更新 45.5 + 备注 午餐",
+        "B5 行高亮 row-new",
+        "B5 无整页刷新（window 标记与 timeOrigin 存活）",
+        "B5 Page.frameNavigated 增量 0",
+        "B5 PATCH /api/entries/0 恰一次",
+        "B5 PATCH 200",
+        "B5 /api/summary?category=餐饮 对照 150.3",
+        "B5 全量 /api/summary 对照 30487.268 (+10)",
+        "B5 /api/entries?index=1 对照含 note=午餐"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+        "total": "150.3",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "63.5",
+            "63.5"
+          ],
+          [
+            "JPY",
+            "800",
+            "40"
+          ],
+          [
+            "USD",
+            "6.5",
+            "46.8"
+          ]
+        ],
+        "byCategory": [
+          [
+            "餐饮",
+            "150.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "10",
+            "category": "餐饮",
+            "amount": "18",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "18",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "45.5",
+            "currency": "CNY",
+            "note": "午餐",
+            "cells": [
+              "餐饮",
+              "45.5",
+              "CNY",
+              "午餐",
+              "编辑删除"
+            ],
+            "classes": [
+              "row-new"
+            ],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": false,
+          "cls": "status-line ok",
+          "text": "已更新：餐饮 45.5 CNY（备注：午餐）"
+        },
+        "entriesStatus": {
+          "hidden": true,
+          "cls": "action-status",
+          "text": ""
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": "#category=%E9%A4%90%E9%A5%AE"
+      },
+      "api": {
+        "filteredSummary": {
+          "byCategory": {
+            "餐饮": 150.3
+          },
+          "total": 150.3,
+          "byCurrency": {
+            "CNY": {
+              "amount": 63.5,
+              "baseAmount": 63.5
+            },
+            "JPY": {
+              "amount": 800,
+              "baseAmount": 40
+            },
+            "USD": {
+              "amount": 6.5,
+              "baseAmount": 46.800000000000004
+            }
+          }
+        },
+        "allSummary": {
+          "byCategory": {
+            "交通": 145.04000000000002,
+            "娱乐": 191.928,
+            "工资": 30000,
+            "餐饮": 150.3
+          },
+          "total": 30487.268,
+          "byCurrency": {
+            "CNY": {
+              "amount": 12120.5,
+              "baseAmount": 12120.5
+            },
+            "JPY": {
+              "amount": 4500,
+              "baseAmount": 225
+            },
+            "USD": {
+              "amount": 2519.6899999999996,
+              "baseAmount": 18141.768
+            }
+          }
+        },
+        "entries": {
+          "entries": [
+            {
+              "index": 10,
+              "category": "餐饮",
+              "amount": 18,
+              "currency": "CNY"
+            },
+            {
+              "index": 6,
+              "category": "餐饮",
+              "amount": 800,
+              "currency": "JPY"
+            },
+            {
+              "index": 0,
+              "category": "餐饮",
+              "amount": 45.5,
+              "currency": "CNY",
+              "note": "午餐"
+            },
+            {
+              "index": 2,
+              "category": "餐饮",
+              "amount": 6.5,
+              "currency": "USD"
+            }
+          ]
+        }
+      }
+    },
+    "B6": {
+      "assertions": [
+        "B6 状态行无备注后缀",
+        "B6 行备注列显示 —",
+        "B6 金额保持 45.5",
+        "B6 GET 复读无 note 键"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+        "total": "150.3",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "63.5",
+            "63.5"
+          ],
+          [
+            "JPY",
+            "800",
+            "40"
+          ],
+          [
+            "USD",
+            "6.5",
+            "46.8"
+          ]
+        ],
+        "byCategory": [
+          [
+            "餐饮",
+            "150.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "10",
+            "category": "餐饮",
+            "amount": "18",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "18",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "45.5",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "45.5",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [
+              "row-new"
+            ],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": false,
+          "cls": "status-line ok",
+          "text": "已更新：餐饮 45.5 CNY"
+        },
+        "entriesStatus": {
+          "hidden": true,
+          "cls": "action-status",
+          "text": ""
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": "#category=%E9%A4%90%E9%A5%AE"
+      },
+      "api": {
+        "entries": {
+          "entries": [
+            {
+              "index": 10,
+              "category": "餐饮",
+              "amount": 18,
+              "currency": "CNY"
+            },
+            {
+              "index": 6,
+              "category": "餐饮",
+              "amount": 800,
+              "currency": "JPY"
+            },
+            {
+              "index": 0,
+              "category": "餐饮",
+              "amount": 45.5,
+              "currency": "CNY"
+            },
+            {
+              "index": 2,
+              "category": "餐饮",
+              "amount": 6.5,
+              "currency": "USD"
+            }
+          ]
+        }
+      }
+    },
+    "B7": {
+      "assertions": [
+        "B7 行内 [确认删除][取消] 确认态",
+        "B7 全页同时至多一行确认态",
+        "B7 行危险色 class",
+        "B7 取消后 4 行不变",
+        "B7 取消零 DELETE 请求",
+        "B7 取消服务端条目数不变",
+        "B7 操作状态行绿色 已删除：餐饮 18 CNY",
+        "B7 操作状态行 ok",
+        "B7 行消失",
+        "B7 合计 150.3 → 132.3",
+        "B7 /api/meta entryCount 12 → 11",
+        "B7 /api/summary?category=餐饮 对照 132.3",
+        "B7 /api/entries 对照 3 行"
+      ],
+      "dom": {
+        "confirm": {
+          "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+          "total": "150.3",
+          "totalBase": "基准币种：CNY",
+          "byCurrency": [
+            [
+              "CNY",
+              "63.5",
+              "63.5"
+            ],
+            [
+              "JPY",
+              "800",
+              "40"
+            ],
+            [
+              "USD",
+              "6.5",
+              "46.8"
+            ]
+          ],
+          "byCategory": [
+            [
+              "餐饮",
+              "150.3"
+            ]
+          ],
+          "entries": [
+            {
+              "index": "10",
+              "category": "餐饮",
+              "amount": "18",
+              "currency": "CNY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "18",
+                "CNY",
+                "—",
+                "确认删除取消"
+              ],
+              "classes": [
+                "row-confirm"
+              ],
+              "buttons": [
+                "确认删除",
+                "取消"
+              ]
+            },
+            {
+              "index": "6",
+              "category": "餐饮",
+              "amount": "800",
+              "currency": "JPY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "800",
+                "JPY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "0",
+              "category": "餐饮",
+              "amount": "45.5",
+              "currency": "CNY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "45.5",
+                "CNY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [
+                "row-new"
+              ],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "2",
+              "category": "餐饮",
+              "amount": "6.5",
+              "currency": "USD",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "6.5",
+                "USD",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            }
+          ],
+          "cardTitle": "新增账目",
+          "submitText": "提交",
+          "cancelHidden": true,
+          "cardEditing": false,
+          "addStatus": {
+            "hidden": false,
+            "cls": "status-line ok",
+            "text": "已更新：餐饮 45.5 CNY"
+          },
+          "entriesStatus": {
+            "hidden": true,
+            "cls": "action-status",
+            "text": ""
+          },
+          "emptyHidden": true,
+          "emptyText": "没有可显示的账目条目。",
+          "contentHidden": false,
+          "hash": "#category=%E9%A4%90%E9%A5%AE"
+        },
+        "afterCancel": {
+          "metaLine": "基准币种 CNY · 共 12 条账目 · 3 种币种",
+          "total": "150.3",
+          "totalBase": "基准币种：CNY",
+          "byCurrency": [
+            [
+              "CNY",
+              "63.5",
+              "63.5"
+            ],
+            [
+              "JPY",
+              "800",
+              "40"
+            ],
+            [
+              "USD",
+              "6.5",
+              "46.8"
+            ]
+          ],
+          "byCategory": [
+            [
+              "餐饮",
+              "150.3"
+            ]
+          ],
+          "entries": [
+            {
+              "index": "10",
+              "category": "餐饮",
+              "amount": "18",
+              "currency": "CNY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "18",
+                "CNY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "6",
+              "category": "餐饮",
+              "amount": "800",
+              "currency": "JPY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "800",
+                "JPY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "0",
+              "category": "餐饮",
+              "amount": "45.5",
+              "currency": "CNY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "45.5",
+                "CNY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [
+                "row-new"
+              ],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "2",
+              "category": "餐饮",
+              "amount": "6.5",
+              "currency": "USD",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "6.5",
+                "USD",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            }
+          ],
+          "cardTitle": "新增账目",
+          "submitText": "提交",
+          "cancelHidden": true,
+          "cardEditing": false,
+          "addStatus": {
+            "hidden": false,
+            "cls": "status-line ok",
+            "text": "已更新：餐饮 45.5 CNY"
+          },
+          "entriesStatus": {
+            "hidden": true,
+            "cls": "action-status",
+            "text": ""
+          },
+          "emptyHidden": true,
+          "emptyText": "没有可显示的账目条目。",
+          "contentHidden": false,
+          "hash": "#category=%E9%A4%90%E9%A5%AE"
+        },
+        "afterDelete": {
+          "metaLine": "基准币种 CNY · 共 11 条账目 · 3 种币种",
+          "total": "132.3",
+          "totalBase": "基准币种：CNY",
+          "byCurrency": [
+            [
+              "CNY",
+              "45.5",
+              "45.5"
+            ],
+            [
+              "JPY",
+              "800",
+              "40"
+            ],
+            [
+              "USD",
+              "6.5",
+              "46.8"
+            ]
+          ],
+          "byCategory": [
+            [
+              "餐饮",
+              "132.3"
+            ]
+          ],
+          "entries": [
+            {
+              "index": "6",
+              "category": "餐饮",
+              "amount": "800",
+              "currency": "JPY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "800",
+                "JPY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "0",
+              "category": "餐饮",
+              "amount": "45.5",
+              "currency": "CNY",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "45.5",
+                "CNY",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            },
+            {
+              "index": "2",
+              "category": "餐饮",
+              "amount": "6.5",
+              "currency": "USD",
+              "note": "",
+              "cells": [
+                "餐饮",
+                "6.5",
+                "USD",
+                "—",
+                "编辑删除"
+              ],
+              "classes": [],
+              "buttons": [
+                "编辑",
+                "删除"
+              ]
+            }
+          ],
+          "cardTitle": "新增账目",
+          "submitText": "提交",
+          "cancelHidden": true,
+          "cardEditing": false,
+          "addStatus": {
+            "hidden": false,
+            "cls": "status-line ok",
+            "text": "已更新：餐饮 45.5 CNY"
+          },
+          "entriesStatus": {
+            "hidden": false,
+            "cls": "action-status ok",
+            "text": "已删除：餐饮 18 CNY"
+          },
+          "emptyHidden": true,
+          "emptyText": "没有可显示的账目条目。",
+          "contentHidden": false,
+          "hash": "#category=%E9%A4%90%E9%A5%AE"
+        }
+      },
+      "api": {
+        "metaAfterDelete": {
+          "base": "CNY",
+          "entryCount": 11,
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        },
+        "summaryAfterDelete": {
+          "byCategory": {
+            "餐饮": 132.3
+          },
+          "total": 132.3,
+          "byCurrency": {
+            "CNY": {
+              "amount": 45.5,
+              "baseAmount": 45.5
+            },
+            "JPY": {
+              "amount": 800,
+              "baseAmount": 40
+            },
+            "USD": {
+              "amount": 6.5,
+              "baseAmount": 46.800000000000004
+            }
+          }
+        },
+        "entriesAfterDelete": {
+          "entries": [
+            {
+              "index": 6,
+              "category": "餐饮",
+              "amount": 800,
+              "currency": "JPY"
+            },
+            {
+              "index": 0,
+              "category": "餐饮",
+              "amount": 45.5,
+              "currency": "CNY"
+            },
+            {
+              "index": 2,
+              "category": "餐饮",
+              "amount": 6.5,
+              "currency": "USD"
+            }
+          ]
+        }
+      }
+    },
+    "B10": {
+      "assertions": [
+        "B10 innerWidth=390",
+        "B10 document.scrollWidth<=390 无横向溢出",
+        "B10 body.scrollWidth<=390",
+        "B10 操作列按钮存在",
+        "B10 操作列滚动后可达且不超出视口",
+        "B10 确认态无横向溢出",
+        "B10 确认态按钮"
+      ],
+      "metrics": {
+        "innerWidth": 390,
+        "docScrollWidth": 375,
+        "bodyScrollWidth": 375,
+        "scrollClientWidth": 313,
+        "scrollScrollWidth": 329,
+        "offenders": [],
+        "rows": 11,
+        "hash": "",
+        "addStatus": "已更新：餐饮 45.5 CNY",
+        "scrollX": 0,
+        "reach": {
+          "scrollLeft": 16,
+          "maxScroll": 16,
+          "left": 287.921875,
+          "right": 333.921875,
+          "viewport": 390,
+          "text": "删除"
+        },
+        "confirm": {
+          "innerWidth": 390,
+          "docScrollWidth": 375,
+          "bodyScrollWidth": 375,
+          "buttons": [
+            "确认删除",
+            "取消"
+          ]
+        }
+      }
+    },
+    "B9": {
+      "assertions": [
+        "B9 基线 11 条",
+        "B9 B 删除后服务端 10 条",
+        "B9 B 删除目标已移除",
+        "B9 A 视图仍为陈旧 11 行",
+        "B9 A 状态行红字逐字 409 消息",
+        "B9 A 状态行 bad",
+        "B9 A 自动静默刷新对齐 10 行",
+        "B9 A 刷新后 index 3 为当前真实条目",
+        "B9 无错删：服务端仍 10 条（仅 B 删 1 条）",
+        "B9 服务端 index 3 = 工资 12000"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 10 条账目 · 3 种币种",
+        "total": "30,394.27",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "CNY",
+            "12,102.5",
+            "12,102.5"
+          ],
+          [
+            "JPY",
+            "3,000",
+            "150"
+          ],
+          [
+            "USD",
+            "2,519.69",
+            "18,141.77"
+          ]
+        ],
+        "byCategory": [
+          [
+            "交通",
+            "145.04"
+          ],
+          [
+            "娱乐",
+            "116.93"
+          ],
+          [
+            "工资",
+            "30,000"
+          ],
+          [
+            "餐饮",
+            "132.3"
+          ]
+        ],
+        "entries": [
+          {
+            "index": "1",
+            "category": "交通",
+            "amount": "12",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "交通",
+              "12",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "4",
+            "category": "交通",
+            "amount": "3.2",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "交通",
+              "3.2",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "5",
+            "category": "餐饮",
+            "amount": "800",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "800",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "6",
+            "category": "娱乐",
+            "amount": "45",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "娱乐",
+              "45",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "0",
+            "category": "餐饮",
+            "amount": "45.5",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "45.5",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "2",
+            "category": "餐饮",
+            "amount": "6.5",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "餐饮",
+              "6.5",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "9",
+            "category": "娱乐",
+            "amount": "9.99",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "娱乐",
+              "9.99",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "8",
+            "category": "交通",
+            "amount": "2200",
+            "currency": "JPY",
+            "note": "",
+            "cells": [
+              "交通",
+              "2,200",
+              "JPY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "3",
+            "category": "工资",
+            "amount": "12000",
+            "currency": "CNY",
+            "note": "",
+            "cells": [
+              "工资",
+              "12,000",
+              "CNY",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          },
+          {
+            "index": "7",
+            "category": "工资",
+            "amount": "2500",
+            "currency": "USD",
+            "note": "",
+            "cells": [
+              "工资",
+              "2,500",
+              "USD",
+              "—",
+              "编辑删除"
+            ],
+            "classes": [],
+            "buttons": [
+              "编辑",
+              "删除"
+            ]
+          }
+        ],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": true,
+          "cls": "status-line",
+          "text": ""
+        },
+        "entriesStatus": {
+          "hidden": false,
+          "cls": "action-status bad",
+          "text": "entry changed since last read"
+        },
+        "emptyHidden": true,
+        "emptyText": "没有可显示的账目条目。",
+        "contentHidden": false,
+        "hash": ""
+      },
+      "api": {
+        "baselineMeta": {
+          "base": "CNY",
+          "entryCount": 11,
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        },
+        "midMeta": {
+          "base": "CNY",
+          "entryCount": 10,
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        },
+        "finalMeta": {
+          "base": "CNY",
+          "entryCount": 10,
+          "categories": [
+            "交通",
+            "娱乐",
+            "工资",
+            "餐饮"
+          ],
+          "currencies": [
+            "CNY",
+            "JPY",
+            "USD"
+          ]
+        }
+      }
+    },
+    "B8": {
+      "assertions": [
+        "B8 空态可见",
+        "B8 content 隐藏",
+        "B8 空态文案逐字含「可通过下方表单新增」",
+        "B8 /api/meta entryCount=0",
+        "B8 /api/summary total=0"
+      ],
+      "dom": {
+        "metaLine": "基准币种 CNY · 共 0 条账目 · 1 种币种",
+        "total": "18,000",
+        "totalBase": "基准币种：CNY",
+        "byCurrency": [
+          [
+            "USD",
+            "2,500",
+            "18,000"
+          ]
+        ],
+        "byCategory": [
+          [
+            "工资",
+            "18,000"
+          ]
+        ],
+        "entries": [],
+        "cardTitle": "新增账目",
+        "submitText": "提交",
+        "cancelHidden": true,
+        "cardEditing": false,
+        "addStatus": {
+          "hidden": true,
+          "cls": "status-line",
+          "text": ""
+        },
+        "entriesStatus": {
+          "hidden": false,
+          "cls": "action-status ok",
+          "text": "已删除：工资 2500 USD"
+        },
+        "emptyHidden": false,
+        "emptyText": "数据集为空（0 条账目）。可通过下方表单新增，或用 --data 提供账目 CSV 后重启服务。",
+        "contentHidden": true,
+        "hash": ""
+      },
+      "api": {
+        "meta": {
+          "base": "CNY",
+          "entryCount": 0,
+          "categories": [],
+          "currencies": [
+            "CNY"
+          ]
+        },
+        "summary": {
+          "byCategory": {},
+          "total": 0,
+          "byCurrency": {}
+        }
+      }
+    }
+  },
+  "api": {},
+  "dom": {},
+  "screenshots": [
+    "B1-default.png",
+    "B2-filtered.png",
+    "B3-edit-mode.png",
+    "B4-edit-invalid.png",
+    "B5-after-edit.png",
+    "B6-note-cleared.png",
+    "B7-delete-confirm.png",
+    "B7-after-delete.png",
+    "B10-narrow-default.png",
+    "B10-narrow-confirm.png",
+    "B9-stale-conflict.png",
+    "B8-empty-state.png"
+  ]
+}

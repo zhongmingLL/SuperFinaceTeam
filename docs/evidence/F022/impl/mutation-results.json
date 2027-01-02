@@ -1,0 +1,221 @@
+{
+  "feature": "F022",
+  "generatedAt": "2027-01-02T14:01:45.229Z",
+  "command": "node --test（全量）；M5/M6 用真实 chromium probe（端口 3115）",
+  "mutations": {
+    "M1": {
+      "id": "M1",
+      "target": "src/ledger-web.js",
+      "description": "PATCH 绕过 parseMoney（直接 Number(amount)）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ HP — handler 直测 PATCH /api/entries/:id",
+          "✖ failing tests:",
+          "✖ HP6: 金额文本全语义（千分位 / 币种符号 / 括号负）→ 存储数正确",
+          "✖ HP9: parseMoney 非法（\"abc\" / \"1.2.3\" / \"   \"）→ 400 库逐字（无前缀）"
+        ],
+        "tail": [
+          "ℹ tests 630",
+          "ℹ pass 628",
+          "ℹ fail 2"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M2": {
+      "id": "M2",
+      "target": "src/ledger-web.js",
+      "description": "expect 守卫删除（不比对直接应用，PATCH + DELETE）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ HP — handler 直测 PATCH /api/entries/:id",
+          "✖ HD — handler 直测 DELETE /api/entries/:id",
+          "✖ N — 真 HTTP PATCH / DELETE",
+          "✖ failing tests:",
+          "✖ HP14: expect 单键不匹配（amount 差 0.01 等）→ 409 entry changed since last read，条目零变化",
+          "✖ HD2: expect 匹配 → 200；expect 不匹配 → 409、条目仍在",
+          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409"
+        ],
+        "tail": [
+          "ℹ tests 630",
+          "ℹ pass 627",
+          "ℹ fail 3"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M3": {
+      "id": "M3",
+      "target": "src/ledger-web.js",
+      "description": "DELETE 不 splice（标记删除 / 数组不变）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ HD — handler 直测 DELETE /api/entries/:id",
+          "✖ HI — GET /api/entries?index=1 与零破坏",
+          "✖ N — 真 HTTP PATCH / DELETE",
+          "✖ failing tests:",
+          "✖ HD1: happy 无 expect → 200 removed + length-1 + 后续条目前移（原末位 = length-1）",
+          "✖ HD2: expect 匹配 → 200；expect 不匹配 → 409、条目仍在",
+          "✖ HD5: 空 body（undefined / \"\"）→ 200（无守卫）；{} 亦无守卫",
+          "✖ HD6: 删首 / 中 / 末 + 其后 POST → 组合索引确定性（?index=1 核对）",
+          "✖ HI6: DELETE 后 ?index=1 重新编号",
+          "✖ N1: PATCH / DELETE happy（fetch + JSON body）→ 200；GET 复读一致",
+          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409"
+        ],
+        "tail": [
+          "ℹ tests 630",
+          "ℹ pass 623",
+          "ℹ fail 7"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M4": {
+      "id": "M4",
+      "target": "src/ledger-web.js",
+      "description": "缺省 GET 泄漏 index 键（移除 opt-in 门）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ HI — GET /api/entries?index=1 与零破坏",
+          "✖ H — handler 直测 POST /api/entries",
+          "✖ W — API 行为",
+          "✖ failing tests:",
+          "✖ HI1: ?index=1 → 每条目首键 index = canonical 下标（排序视图顺序不变、零变异）",
+          "✖ HI2: 缺省 GET 输出与 F021 基线逐字节一致（零破坏门）",
+          "✖ HI4: ?index=（空值）→ 缺省行为（非空才启用）",
+          "✖ HI7: ?index=1&sort=desc → 降序视图 + 正确 canonical index",
+          "✖ H4: POST 后 GET /api/entries 含新条目（sort 管道，note 键透传保留）",
+          "✖ H16: 连续多次 POST → 追加顺序保持、GET 全可见",
+          "✖ H17: 既有数据零污染对照：未 POST 的同形状 config GET 与 F020 基线逐字节一致",
+          "✖ W6: GET /api/entries（无参）→ 库默认路径 sortLedgerCurrency（默认 asc）逐字节",
+          "✖ W7: GET /api/entries?sort=desc → sortLedgerCurrency 组合",
+          "✖ W8: GET /api/entries?category=交通&sort=asc → filter+sort 组合"
+        ],
+        "tail": [
+          "ℹ tests 630",
+          "ℹ pass 620",
+          "ℹ fail 10"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M5": {
+      "id": "M5",
+      "target": "public/app.js",
+      "description": "前端删除跳过确认态（首击直接 DELETE）",
+      "applied": true,
+      "red": {
+        "probe": "B7 首击必须进入确认态且零 DELETE（[确认删除][取消]）",
+        "observed": {
+          "rows": 11,
+          "rowPresent": true,
+          "rowButtons": [
+            "编辑",
+            "删除"
+          ],
+          "entriesStatus": "已删除：交通 12 CNY",
+          "entriesStatusHidden": false
+        },
+        "deleteRequests": [
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:3115/api/entries/1"
+          }
+        ],
+        "caught": true,
+        "failure": "首击「删除」直接发出 1 个 DELETE 请求，行数 12 → 11，未停留在确认态"
+      },
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M6": {
+      "id": "M6",
+      "target": "public/app.js",
+      "description": "前端编辑跳过客户端 parseMoney 校验直提",
+      "applied": true,
+      "red": {
+        "probe": "B4 非法金额 abc 必须内联红字且零 PATCH",
+        "observed": {
+          "errAmountHidden": true,
+          "errAmountText": "",
+          "amountInvalid": false,
+          "addStatusHidden": false,
+          "addStatusClass": "status-line bad",
+          "addStatusText": "parseMoney: invalid numeric format in \"abc\"",
+          "cardEditing": true
+        },
+        "patchRequests": [
+          {
+            "method": "PATCH",
+            "url": "http://127.0.0.1:3115/api/entries/0"
+          }
+        ],
+        "caught": true,
+        "failure": "未显示内联字段错误（err-amount hidden=true），直接发出 1 个 PATCH；服务端 400 落入状态行：parseMoney: invalid numeric format in \"abc\""
+      },
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 630",
+          "ℹ pass 630",
+          "ℹ fail 0"
+        ]
+      }
+    }
+  },
+  "baseline": {
+    "status": 0,
+    "failing": [],
+    "tail": [
+      "ℹ tests 630",
+      "ℹ pass 630",
+      "ℹ fail 0"
+    ]
+  }
+}
