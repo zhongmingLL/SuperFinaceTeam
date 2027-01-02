@@ -1,0 +1,202 @@
+# F022 curl 对照记录（真实 curl 对 127.0.0.1:3115 夹具：examples/web-sample-ledger.csv + web-sample-rates.json，base CNY）
+# generated: 2027-01-02T14:00:41Z
+# server: ledger-web: serving http://127.0.0.1:3115 (entries=12, base=CNY)
+
+===== baseline GET /api/meta =====
+$ curl http://127.0.0.1:3115/api/meta
+{"base":"CNY","entryCount":12,"categories":["交通","娱乐","工资","餐饮"],"currencies":["CNY","JPY","USD"]}
+
+[status=200]
+
+===== baseline GET /api/summary =====
+$ curl http://127.0.0.1:3115/api/summary
+{"byCategory":{"交通":145.04000000000002,"娱乐":191.928,"工资":30000,"餐饮":140.3},"total":30477.268,"byCurrency":{"CNY":{"amount":12110.5,"baseAmount":12110.5},"JPY":{"amount":4500,"baseAmount":225},"USD":{"amount":2519.6899999999996,"baseAmount":18141.768}}}
+
+[status=200]
+
+===== GET /api/entries?index=1（首键 index = canonical 下标；排序视图顺序不变） =====
+$ curl -s http://127.0.0.1:3115/api/entries?index=1
+{
+  "count": 12,
+  "first": {
+    "index": 1,
+    "category": "交通",
+    "amount": 12,
+    "currency": "CNY"
+  },
+  "keys": [
+    "index",
+    "category",
+    "amount",
+    "currency"
+  ],
+  "indices": [
+    1,
+    10,
+    5,
+    0,
+    6,
+    7,
+    2,
+    11,
+    3,
+    9,
+    4,
+    8
+  ]
+}
+
+===== 缺省 GET /api/entries 零破坏（无 index 键） =====
+$ curl -s http://127.0.0.1:3115/api/entries | grep -c "\"index\"" → 0
+index key count: 0
+$ curl -s http://127.0.0.1:3115/api/entries?index= （空值 → 缺省行为）
+index key count with index=: 0
+
+===== PATCH /api/entries/0 happy（全字段含 note） =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"category":"餐饮","amount":"45.5","currency":"CNY","note":"午餐"}
+{"entry":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
+
+[status=200]
+
+===== PATCH 后 GET /api/entries?index=1 一致性（index 0 新值） =====
+$ curl -s http://127.0.0.1:3115/api/entries?index=1
+{"index":0,"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}
+
+===== PATCH 后 GET /api/summary?category=餐饮（140.3 → 150.3） =====
+$ curl http://127.0.0.1:3115/api/summary?category=%E9%A4%90%E9%A5%AE
+{"byCategory":{"餐饮":150.3},"total":150.3,"byCurrency":{"CNY":{"amount":63.5,"baseAmount":63.5},"JPY":{"amount":800,"baseAmount":40},"USD":{"amount":6.5,"baseAmount":46.800000000000004}}}
+
+[status=200]
+
+===== PATCH 后 GET /api/summary（30477.268 → 30487.268） =====
+$ curl http://127.0.0.1:3115/api/summary
+{"byCategory":{"交通":145.04000000000002,"娱乐":191.928,"工资":30000,"餐饮":150.3},"total":30487.268,"byCurrency":{"CNY":{"amount":12120.5,"baseAmount":12120.5},"JPY":{"amount":4500,"baseAmount":225},"USD":{"amount":2519.6899999999996,"baseAmount":18141.768}}}
+
+[status=200]
+
+===== PATCH 陈旧 expect（note 空串 vs 实际 午餐）→ 409 conflict =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"amount":"50","expect":{"category":"餐饮","amount":35.5,"currency":"CNY","note":""}}
+{"error":{"message":"entry changed since last read","code":"conflict"}}
+
+[status=409]
+
+===== 409 后条目零变化 GET /api/entries?index=1 index 0 =====
+$ curl http://127.0.0.1:3115/api/entries?index=1
+{"entries":[{"index":1,"category":"交通","amount":12,"currency":"CNY"},{"index":10,"category":"餐饮","amount":18,"currency":"CNY"},{"index":5,"category":"交通","amount":3.2,"currency":"USD"},{"index":6,"category":"餐饮","amount":800,"currency":"JPY"},{"index":7,"category":"娱乐","amount":45,"currency":"CNY"},{"index":0,"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"},{"index":2,"category":"餐饮","amount":6.5,"currency":"USD"},{"index":11,"category":"娱乐","amount":9.99,"currency":"USD"},{"index":3,"category":"娱乐","amount":1500,"currency":"JPY"},{"index":9,"category":"交通","amount":2200,"currency":"JPY"},{"index":4,"category":"工资","amount":12000,"currency":"CNY"},{"index":8,"category":"工资","amount":2500,"currency":"USD"}]}
+
+[status=200]
+
+===== PATCH 非法金额 abc → 400 parseMoney 逐字（无前缀） =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"amount":"abc"}
+{"error":{"message":"parseMoney: invalid numeric format in \"abc\"","code":"bad_request"}}
+
+[status=400]
+
+===== PATCH 未知键 → 400 前缀 PATCH =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"amount":"1","x":1}
+{"error":{"message":"PATCH /api/entries: unknown field(s): \"x\"","code":"bad_request"}}
+
+[status=400]
+
+===== PATCH id 门 abc → 400 =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/abc -H content-type: application/json -d {"amount":"1"}
+{"error":{"message":"PATCH /api/entries: entry id must be a non-negative integer","code":"bad_request"}}
+
+[status=400]
+
+===== PATCH id 越界 99 → 404 entry not found =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/99 -H content-type: application/json -d {"amount":"1"}
+{"error":{"message":"entry not found","code":"not_found"}}
+
+[status=404]
+
+===== 405 矩阵（含 Allow 头） =====
+$ curl -s -i -X GET http://127.0.0.1:3115/api/entries/0 | head -n 4
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: PATCH, DELETE
+Cache-Control: no-store
+$ curl -s -i -X PATCH http://127.0.0.1:3115/api/entries | head -n 4
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: GET, POST
+Cache-Control: no-store
+$ curl -s -i -X DELETE http://127.0.0.1:3115/api/entries | head -n 4
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: GET, POST
+Cache-Control: no-store
+$ curl -s -i -X PATCH http://127.0.0.1:3115/api/summary | head -n 4
+HTTP/1.1 405 Method Not Allowed
+Content-Length: 71
+Allow: GET
+Cache-Control: no-store
+
+===== PATCH /api/entries/0/extra → 404（更深子路径） =====
+$ curl -X PATCH http://127.0.0.1:3115/api/entries/0/extra -H content-type: application/json -d {"amount":"1"}
+{"error":{"message":"not found","code":"not_found"}}
+
+[status=404]
+
+===== 413 PATCH > 64 KiB body =====
+$ curl -s -X PATCH http://127.0.0.1:3115/api/entries/0 -H "content-type: application/json" --data-binary @/tmp/f022-over.json
+{"error":{"message":"PATCH /api/entries: body too large (limit 65536 bytes)","code":"payload_too_large"}}
+
+[status=413]
+
+===== DELETE expect 不匹配 → 409，条目仍在 =====
+$ curl -X DELETE http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"expect":{"amount":35.51}}
+{"error":{"message":"entry changed since last read","code":"conflict"}}
+
+[status=409]
+
+===== DELETE expect 匹配 → 200 removed =====
+$ curl -X DELETE http://127.0.0.1:3115/api/entries/0 -H content-type: application/json -d {"expect":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
+{"removed":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
+
+[status=200]
+
+===== DELETE 后 GET /api/meta（entryCount 12 → 11） =====
+$ curl http://127.0.0.1:3115/api/meta
+{"base":"CNY","entryCount":11,"categories":["交通","娱乐","工资","餐饮"],"currencies":["CNY","JPY","USD"]}
+
+[status=200]
+
+===== DELETE 无 body（最后一条 index 10 = 娱乐 9.99 USD）→ 200 removed =====
+$ curl -X DELETE http://127.0.0.1:3115/api/entries/10
+{"removed":{"category":"娱乐","amount":9.99,"currency":"USD"}}
+
+[status=200]
+
+===== DELETE 后 GET /api/meta（entryCount 11 → 10） =====
+$ curl http://127.0.0.1:3115/api/meta
+{"base":"CNY","entryCount":10,"categories":["交通","娱乐","工资","餐饮"],"currencies":["CNY","JPY","USD"]}
+
+[status=200]
+
+===== DELETE 后 GET /api/entries?index=1（索引重排 max=9） =====
+$ curl -s http://127.0.0.1:3115/api/entries?index=1
+{
+  "count": 10,
+  "indices": [
+    0,
+    9,
+    4,
+    5,
+    6,
+    1,
+    2,
+    8,
+    3,
+    7
+  ],
+  "maxIndex": 9
+}
+
+===== DELETE /api/entries/0/extra → 404 =====
+$ curl -X DELETE http://127.0.0.1:3115/api/entries/0/extra
+{"error":{"message":"not found","code":"not_found"}}
+
+[status=404]
+
+# done

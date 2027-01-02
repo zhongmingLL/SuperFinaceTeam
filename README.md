@@ -437,13 +437,13 @@ node scripts/ledger-currency-report.mjs data2.csv CNY rates.json --sort desc
 
 `formatPercent` 与 `parseMoney` 的输入→输出示例、抛错规则与边界注记见 [docs/guides/percent-and-money.md](docs/guides/percent-and-money.md)。
 
-## Web 面板（F020 / F021）
+## Web 面板（F020 / F021 / F022）
 
 零依赖本地面板：`src/ledger-web.js`（HTTP 适配层：路由 + query 解析 + 错误映射，读路径业务全部委托 `filterLedger` → `summarizeLedgerCurrency` / `sortLedgerCurrency`，写入面金额校验委托 `parseMoney`；API 响应 = 库组合输出的逐字节 JSON）+ `public/`（零构建 vanilla ES module 前端，无外部资产；浏览器端通过 `/money.js` 复用 `src/money.js` 的 parseMoney）+ `scripts/ledger-web.mjs`（CLI）。
 
-**仅本机使用（含写入）**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS，不提供 `0.0.0.0` 推荐路径；`POST /api/entries` 请求体上限 64 KiB。
+**仅本机使用（含写入）**：默认绑定 `127.0.0.1:3000`，无 auth / TLS / CORS，不提供 `0.0.0.0` 推荐路径；`POST` / `PATCH` / `DELETE` 请求体上限均为 64 KiB。
 
-**持久化语义（F021 Q1=1A）**：`POST /api/entries` 仅把新条目追加到当前服务进程内存（`config.entries`），**不落盘**；CSV 与启动装载路径不变，数据真相源仍是 CSV。重启服务后内存新增条目消失，需要保留的条目请自行写回 CSV 再启动；页面「新增账目」卡片下方有常驻提示（成功状态行仅显示「已新增：…」条目摘要）。
+**持久化语义（F021 / F022 Q1=1A）**：`POST /api/entries`（新增）、`PATCH /api/entries/:id`（编辑）、`DELETE /api/entries/:id`（删除）仅改变当前服务进程内存（`config.entries`），**不落盘**；CSV 与启动装载路径不变，数据真相源仍是 CSV。重启服务后内存新增 / 编辑 / 删除结果消失（回到 CSV 装载态），需要保留的修改请自行写回 CSV 再启动；页面表单卡片下方常驻提示为「新增 / 编辑 / 删除仅保存在当前服务进程内，重启后需从 CSV 重新录入。」。
 
 ### 启动
 
@@ -467,21 +467,23 @@ node scripts/ledger-web.mjs --data examples/web-sample-ledger.csv --rates exampl
 
 flags 顺序任意、重复即错（exit 2）；启动失败 exit 1；`SIGINT` / `SIGTERM` 优雅退出（exit 0）。成功启动 stdout 单行：`ledger-web: serving http://127.0.0.1:3000 (entries=12, base=CNY)`。
 
-### API 端点（GET + POST）
+### API 端点（GET + POST + PATCH + DELETE）
 
 JSON 响应统一 `JSON.stringify(body) + "\n"` + `Content-Type: application/json; charset=utf-8` + `Cache-Control: no-store`。
 
 | 端点 | 说明 |
 |---|---|
 | `GET /api/meta` | `{"base","entryCount","categories","currencies"}`（categories / currencies 去重 UTF-16 升序，currencies 含 base） |
-| `GET /api/entries?category=&min=&max=&sort=` | `{"entries":[…]}` = `sortLedgerCurrency(filterLedger(entries, q), { base, rates, sort })`；无 `sort` 走库默认（asc，按 base 折算额升序） |
+| `GET /api/entries?category=&min=&max=&sort=&index=` | `{"entries":[…]}` = `sortLedgerCurrency(filterLedger(entries, q), { base, rates, sort })`；无 `sort` 走库默认（asc，按 base 折算额升序）；`index` 非空（如 `index=1`）时每条目附加首键 `index` = canonical 下标（`config.entries` 0 基下标），缺省 / 空值输出逐字节不变 |
 | `GET /api/summary?category=&min=&max=&sort=` | `summarizeLedgerCurrency(filterLedger(entries, q), { base, rates, sort })` 的精确 JSON（数字不加工、不四舍五入） |
 | `POST /api/entries` | 新增账目（内存写入）：body = UTF-8 JSON `{"category","amount","currency","note"?}` → `201` + `{"entry":{…}}`；见「新增账目（F021）」 |
+| `PATCH /api/entries/:id` | 编辑账目（内存原地替换）：`:id` = canonical index；body 白名单 `{category, amount, currency, note, expect}`（部分更新，省略保留；`note: ""` 清除备注）；`expect` 快照不匹配 → `409`；`200` + `{"entry":{…}}`；见「编辑 / 删除账目（F022）」 |
+| `DELETE /api/entries/:id` | 删除账目（内存 `splice`，后续索引前移）：`:id` = canonical index；body 可选 `{expect?}`；`expect` 不匹配 → `409`；`200` + `{"removed":{…}}`；见「编辑 / 删除账目（F022）」 |
 | `GET /` · `GET /app.js` · `GET /styles.css` · `GET /money.js` | 固定白名单静态资产（无路径穿越面；`/money.js` 逐字节 serve `src/money.js`），`Cache-Control: no-store` |
 
 - query：`category` / `sort` 原样传库；`min` / `max` 为 `Number(value)`；空值视为缺省、同名键取首值；`min` / `max` 是**原币金额**语义（混币种跨币种比较无意义，页面有警示文案）。
-- 错误统一 JSON `{"error":{"message":…,"code":…}}`：query 组装触发的库校验错 / POST 请求体校验错 → 400 `bad_request`；缺失汇率等配置错 → 500 `server_error`；POST body 超 64 KiB → 413 `payload_too_large`；未知路径（方法无关）→ 404 `not_found`；方法不允许 → 405 `method_not_allowed` + `Allow`（`/api/entries` 为 `GET, POST`，其余已知路径为 `GET`）。GET 路径库错误消息逐字传播、API 层零业务校验；POST 金额错误同样逐字传播 parseMoney 消息。
-- 页面（F020 读视图）：合计卡 + 按币种明细（原币/折算两列）+ 分类小计 + 明细条目；类别输入（`<datalist>` 来自 `/api/meta`）/ min / max / 排序选择 + Apply / Reset；hash 深链 `#category=<v>&min=<v>&max=<v>&sort=<asc|desc>`（Apply 后 `history.replaceState` 同步）；loading（skeleton）/ empty / error（横幅 + Retry）三态；展示层 `Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })`，API 原始值不变。
+- 错误统一 JSON `{"error":{"message":…,"code":…}}`：query 组装触发的库校验错 / 写入请求体校验错 → 400 `bad_request`；缺失汇率等配置错 → 500 `server_error`；POST / PATCH / DELETE body 超 64 KiB → 413 `payload_too_large`；id 越界 → 404 `entry not found`；未知路径（方法无关）→ 404 `not_found`；expect 不匹配 → 409 `conflict`（`entry changed since last read`）；方法不允许 → 405 `method_not_allowed` + `Allow`（`/api/entries` 为 `GET, POST`，`/api/entries/:id` 为 `PATCH, DELETE`，其余已知路径为 `GET`）。GET 路径库错误消息逐字传播、API 层零业务校验；写入请求字段门错误带端点前缀（`POST|PATCH|DELETE /api/entries: `），`parseMoney` 库消息无前缀逐字传播，404 / 409 无前缀。
+- 页面（F020 读视图 + F021 新增 + F022 编辑/删除）：合计卡 + 按币种明细（原币/折算两列）+ 分类小计 + 明细条目（类别 / 金额 / 币种 / 备注 / 操作，表格在窄屏卡片内横向滚动）；类别输入（`<datalist>` 来自 `/api/meta`）/ min / max / 排序选择 + Apply / Reset；hash 深链 `#category=<v>&min=<v>&max=<v>&sort=<asc|desc>`（Apply 后 `history.replaceState` 同步）；loading（skeleton）/ empty / error（横幅 + Retry）三态；展示层 `Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })`，API 原始值不变。
 
 ### 新增账目（F021）
 
@@ -532,6 +534,56 @@ curl -s -X POST http://127.0.0.1:3000/api/entries \
 
 E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3114`，B1–B7 全旅程 + curl 对照 + 变异 M1–M5）留档见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)。
 
+### 编辑 / 删除账目（F022）
+
+明细表每行新增「备注」与「操作」（编辑 / 删除）列，行携带 canonical index + 内容快照（`data-index` / `data-category` / `data-amount` / `data-currency` / `data-note`）；前端一律通过 `GET /api/entries?index=1` 取数，并在提交时回传读取时的 `expect` 快照。编辑 / 删除是动作不是视图状态，不写入 hash 深链。
+
+**编辑（Q3=3A 复用表单卡片编辑模式）**：点击行内「编辑」→ 既有表单卡片切为编辑模式（标题 `编辑账目（#<id>）`，四字段预填当前值，按钮变为 [保存修改] [取消]，卡片滚动 + 聚焦类别输入框）；校验完整复用 F021 表单机器（首次提交尝试后逐键 live 校验；字段门错误前缀为 `PATCH /api/entries: `，金额非法复用 `/money.js` 的 `parseMoney` 逐字消息）；提交发 `PATCH /api/entries/:id`（body 携带四字段 + `expect` 快照）；成功后绿色状态行 `已更新：<category> <amount> <currency>[（备注：<note>）]`（若不在当前过滤视图内追加提示）+ 退出编辑模式回新增 + 静默刷新全部汇总并高亮该行；「取消」回新增模式并清错误与状态行；编辑模式下过滤 / hash 变化不退出编辑（`expect` 兜底）。
+
+**删除（Q2=2A 页面内行内确认）**：点击行内「删除」→ 该行操作区原位切换为 [确认删除] [取消] 并加危险色确认态（全页同时至多一行处于确认态，不使用原生 `confirm()`）；「取消」或点击另一行「编辑 / 删除」→ 回常态；「确认删除」发 `DELETE /api/entries/:id`（携带 `expect` 快照）→ 绿色操作状态行 `已删除：<category> <amount> <currency>` + 静默刷新全部汇总。
+
+**并发与陈旧视图**：`expect` 对象键 ⊆ `category/amount/currency/note`（提供即比对；`note` 缺省视为 `""`），任一不匹配 → `409` `entry changed since last read`（code=`conflict`）且状态零变化。前端收到 409 / 404 时在状态行红字显示服务端逐字消息，并自动静默刷新以对齐 index 与内容；`expect` 守卫把多标签页陈旧下标从静默写错转为显式 409（README 说明：多标签页请刷新后再操作）。
+
+**空态文案**：数据集为空（0 条）时显示「数据集为空（0 条账目）。可通过下方表单新增，或用 --data 提供账目 CSV 后重启服务。」（删除至空集亦适用）。
+
+`PATCH /api/entries/:id` 契约：
+
+- 请求 body：UTF-8 JSON 对象（**必填**；缺省 / 非法 JSON → 400 `PATCH /api/entries: body must be valid JSON`）；键白名单 `{category, amount, currency, note, expect}`；**部分更新**（省略保留）；`category` / `currency` 提供时必须非空 string；`note` 提供时必须 string，**空串 = 清除备注键**；`amount` 提供时必须非空 string 并委托 `parseMoney`（库消息无前缀逐字传播）；`expect` 键门独立（`expect must be an object when provided` / `unknown field(s) in expect: …` / `expect.amount must be a number` / `expect.category|currency must be a non-empty string` / `expect.note must be a string`，均带 PATCH 前缀）。
+- `:id` 必须匹配 `^\d+$`（前导零允许，`Number(id)` 取值；否则 400 `PATCH /api/entries: entry id must be a non-negative integer`）；越界 / 非安全整数 → 404 `entry not found`；id 门先于 body 校验。
+- 校验顺序（先到先判）：413 超 64 KiB → id 门 → 非法 JSON → 非对象 → 未知键 → expect 键门 → category → currency → note → amount 字段门 → `parseMoney` → expect 比对（409 `entry changed since last read`）→ 原地替换字段（对象引用与 canonical index 不变，键序 `category, amount, currency[, note]`）→ `200` + `{"entry":{…}}`。
+
+`DELETE /api/entries/:id` 契约：
+
+- 请求 body **可选**（缺省 / 0 字节 = 无守卫）；提供时必须为 JSON 对象且键 ⊆ `{expect}`；`expect` 键门与 409 语义同 PATCH（消息前缀 `DELETE /api/entries: `）。
+- `:id` 门同 PATCH（400 前缀 DELETE）；成功 `200` + `{"removed":{…}}`，`config.entries.splice(id, 1)` 后后续条目 canonical index 前移（前端每次操作后全量重取含 index）。
+
+curl 示例（编辑 / 删除，示例数据 + 汇率夹具）：
+
+```bash
+# 读带 canonical index 的条目
+curl -s 'http://127.0.0.1:3000/api/entries?index=1'
+
+# 编辑条目 0（部分更新 + expect 快照守卫）
+curl -s -X PATCH http://127.0.0.1:3000/api/entries/0 \
+  -H 'content-type: application/json' \
+  -d '{"amount":"45.5","note":"午餐","expect":{"category":"餐饮","amount":35.5,"currency":"CNY","note":""}}'
+# → {"entry":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
+
+# 陈旧快照 → 409 conflict（状态零变化）
+curl -s -X PATCH http://127.0.0.1:3000/api/entries/0 \
+  -H 'content-type: application/json' \
+  -d '{"amount":"50","expect":{"amount":35.5}}'
+# → {"error":{"message":"entry changed since last read","code":"conflict"}}
+
+# 删除条目 0（携带 expect 快照）
+curl -s -X DELETE http://127.0.0.1:3000/api/entries/0 \
+  -H 'content-type: application/json' \
+  -d '{"expect":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}'
+# → {"removed":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
+```
+
+E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3115`，B1–B13 全旅程 + 双浏览器陈旧守卫 + 409/404 恢复路径 + 窄屏 + curl 对照 + 变异 M1–M8）留档见 [docs/evidence/F022/impl/README.md](docs/evidence/F022/impl/README.md)。
+
 ### 手动 smoke 步骤
 
 ```bash
@@ -548,11 +600,21 @@ curl -s -X POST http://127.0.0.1:3000/api/entries \
   -H 'content-type: application/json' \
   -d '{"category":"交通","amount":"45.5","currency":"CNY","note":"打车"}'
 curl -s http://127.0.0.1:3000/api/summary
+
+# 编辑 / 删除账目（canonical index 寻址 + expect 守卫）
+curl -s 'http://127.0.0.1:3000/api/entries?index=1'
+curl -s -X PATCH http://127.0.0.1:3000/api/entries/0 \
+  -H 'content-type: application/json' \
+  -d '{"amount":"45.5","note":"午餐","expect":{"category":"餐饮","amount":35.5,"currency":"CNY","note":""}}'
+curl -s -X DELETE http://127.0.0.1:3000/api/entries/0 \
+  -H 'content-type: application/json' \
+  -d '{"expect":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}'
+curl -s http://127.0.0.1:3000/api/meta
 ```
 
-浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。新增账目：在「新增账目」卡片填写 类别/金额/币种/备注 → 提交，观察绿色状态行、表单清空、汇总与明细实时刷新；输入金额 `abc` 可看到金额字段内联错误（数据不变）。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
+浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。新增账目：在「新增账目」卡片填写 类别/金额/币种/备注 → 提交，观察绿色状态行、表单清空、汇总与明细实时刷新；输入金额 `abc` 可看到金额字段内联错误（数据不变）。编辑 / 删除：点击明细行「编辑」进入卡片编辑模式（预填、保存修改 / 取消），点击「删除」进入行内 [确认删除] [取消] 确认态；保存 / 确认删除后汇总与明细静默刷新、相关行高亮，删除至空集显示含「可通过下方表单新增」的空态文案。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
 
-E2E 浏览器证据：F020 只读面板（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)；F021 新增账目（@ `127.0.0.1:3114`，B1–B7 + curl 对照 + 变异 M1–M5）见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)。
+E2E 浏览器证据：F020 只读面板（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)；F021 新增账目（@ `127.0.0.1:3114`，B1–B7 + curl 对照 + 变异 M1–M5）见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)；F022 编辑 / 删除账目（@ `127.0.0.1:3115`，B1–B13 + 双上下文陈旧守卫 + 409/404 恢复路径 + 窄屏 + curl 对照 + 变异 M1–M8）见 [docs/evidence/F022/impl/README.md](docs/evidence/F022/impl/README.md)。
 
 ## 目录结构
 

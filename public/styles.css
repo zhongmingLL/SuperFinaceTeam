@@ -439,3 +439,89 @@ td:nth-child(3) {
     font-size: 28px;
   }
 }
+
+/* F022: 新增/编辑双模式卡片（Q3=3A）+ 明细表 备注/操作 列 + 行内删除确认（Q2=2A） */
+.add-entry-card.editing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.add-entry-card.editing h2 {
+  color: var(--accent);
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.danger:hover {
+  background: #93190f;
+  border-color: #93190f;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.entries-card table th,
+.entries-card table td {
+  white-space: nowrap;
+}
+
+.td-note {
+  color: var(--muted);
+}
+
+.td-actions {
+  text-align: right;
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.row-actions button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.row-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+tr.row-confirm td {
+  background: var(--danger-soft);
+}
+
+tr.row-confirm .td-note {
+  color: var(--danger);
+}
+
+.action-status {
+  margin: 12px 2px 0;
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.action-status.ok {
+  color: var(--success);
+}
+
+.action-status.bad {
+  color: var(--danger);
+}

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账目汇总面板 · F022 编辑与删除账目 原型</title>
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --border: #d9e0ec; --text: #1c2434;
+  --muted: #5c6880; --accent: #2f5fd0; --accent-soft: #e8efff;
+  --danger: #b42318; --danger-soft: #fdecea; --success: #067647; --success-soft: #e6f4ea;
+  --skeleton: #e4e9f2; --radius: 12px; --highlight: #ecf7ee;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.5; }
+.app-shell { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+.app-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.app-header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.01em; }
+.meta-line { margin: 0; color: var(--muted); font-size: 14px; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft);
+  color: var(--accent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+input, select, button { font: inherit; }
+input, select { height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; color: var(--text); }
+input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.actions { display: flex; gap: 8px; }
+button { height: 36px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff; color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: #244bb0; color: #fff; }
+button.primary:disabled { background: #9db4e6; border-color: #9db4e6; color: #fff; cursor: default; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+button.danger:hover { background: #93190f; color: #fff; }
+.hint { margin: 12px 2px 18px; color: var(--muted); font-size: 13px; }
+
+/* F022：新增/编辑双模式卡片（Q3=3A） */
+.entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04); margin-bottom: 18px; }
+.entry-card.editing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.entry-card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+.entry-card.editing h2 { color: var(--accent); }
+.entry-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.entry-form .field { min-width: 160px; }
+.entry-form .field-note { min-width: 200px; flex: 1; }
+.entry-form .field input.invalid { border-color: var(--danger); }
+.field-error { margin: 0; color: var(--danger); font-size: 12px; min-height: 0; word-break: break-all; }
+.entry-actions { display: flex; align-items: center; gap: 10px; }
+.status-line { margin: 12px 2px 0; font-size: 13px; font-weight: 600; word-break: break-word; }
+.status-line.ok { color: var(--success); }
+.status-line.bad { color: var(--danger); }
+.add-note-persist { margin: 8px 2px 0; color: var(--muted); font-size: 12px; }
+
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px;
+  border-radius: var(--radius); margin-bottom: 18px; }
+.banner.error { background: var(--danger-soft); border: 1px solid #f5c2bd; color: var(--danger); }
+.banner-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; word-break: break-word; }
+.content { }
+.summary-grid { display: grid; grid-template-columns: minmax(200px,1fr) minmax(300px,1.4fr) minmax(260px,1.2fr);
+  gap: 16px; margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.card h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+.total-card { display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(160deg,#2f5fd0 0%,#2447a8 100%); border-color: transparent; color: #fff; }
+.total-card h2 { color: rgba(255,255,255,.85); }
+.total-value { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: 0.01em; }
+.total-card .muted { margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.8); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-size: 12px; font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; }
+
+/* F022：明细表（备注 + 操作列）与行内删除确认（Q2=2A） */
+.entries-card h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.table-scroll { overflow-x: auto; }
+.entries-card td.num { text-align: right; }
+.entries-card th.num { text-align: right; }
+.td-note { color: var(--muted); }
+.td-actions { text-align: right; }
+.row-actions { display: inline-flex; gap: 6px; }
+.row-actions button { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+tr.row-confirm td { background: var(--danger-soft); }
+tr.row-confirm .td-note { color: var(--danger); }
+tr.row-new td { background: var(--highlight); }
+tr.row-new td:first-child::before { content: "● "; color: var(--success); font-size: 10px; vertical-align: 2px; }
+.action-status { margin: 12px 2px 0; font-size: 13px; font-weight: 600; word-break: break-word; }
+.action-status.ok { color: var(--success); }
+.action-status.bad { color: var(--danger); }
+@media (max-width: 900px) { .summary-grid { grid-template-columns: 1fr 1fr; } .total-card { grid-column: span 2; } }
+@media (max-width: 480px) { .app-shell { padding: 20px 14px 40px; } .summary-grid { grid-template-columns: 1fr; }
+  .total-card { grid-column: span 1; } .controls { align-items: stretch; } .field { min-width: 100%; } }
+</style>
+</head>
+<body>
+<div id="app" class="app-shell">
+  <header class="app-header">
+    <div>
+      <h1>账目汇总面板</h1>
+      <p id="meta-line" class="meta-line">基准币种 CNY · 共 8 条账目 · 3 种币种</p>
+    </div>
+    <span class="badge">仅本机 · 可写入</span>
+  </header>
+
+  <form id="filter-form" class="controls" autocomplete="off" onsubmit="return false;">
+    <div class="field">
+      <label for="category-input">类别</label>
+      <input id="category-input" list="category-list" placeholder="全部类别">
+      <datalist id="category-list">
+        <option value="餐饮"></option><option value="交通"></option><option value="工资"></option>
+        <option value="娱乐"></option><option value="日用"></option>
+      </datalist>
+    </div>
+    <div class="field"><label for="min-input">最小金额（原币）</label><input id="min-input" type="number" placeholder="不限"></div>
+    <div class="field"><label for="max-input">最大金额（原币）</label><input id="max-input" type="number" placeholder="不限"></div>
+    <div class="field"><label for="sort-select">排序</label>
+      <select id="sort-select"><option value="">默认键序</option><option value="asc">金额升序</option><option value="desc">金额降序</option></select>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="apply-button">Apply</button>
+      <button type="button" id="reset-button">Reset</button>
+    </div>
+  </form>
+
+  <p class="hint">金额过滤（min / max）按<b>原币金额</b>比较，混币种时请谨慎使用。页面展示最多 2 位小数，API 始终返回库原始数值。</p>
+
+  <!-- F022 Q3=3A：新增/编辑双模式卡片 -->
+  <section class="entry-card" id="entry-card" aria-labelledby="entry-card-title">
+    <h2 id="entry-card-title">新增账目</h2>
+    <form id="entry-form" class="entry-form" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="entry-category">类别 *</label>
+        <input id="entry-category" list="entry-category-list" placeholder="如：餐饮">
+        <datalist id="entry-category-list">
+          <option value="餐饮"></option><option value="交通"></option><option value="工资"></option>
+          <option value="娱乐"></option><option value="日用"></option>
+        </datalist>
+        <p class="field-error" id="err-category" hidden></p>
+      </div>
+      <div class="field">
+        <label for="entry-amount">金额 *</label>
+        <input id="entry-amount" placeholder="如：35.5 / ¥35 / 1,234.56">
+        <p class="field-error" id="err-amount" hidden></p>
+      </div>
+      <div class="field">
+        <label for="entry-currency">币种 *</label>
+        <input id="entry-currency" list="entry-currency-list" placeholder="如：CNY">
+        <datalist id="entry-currency-list">
+          <option value="CNY"></option><option value="USD"></option><option value="JPY"></option>
+        </datalist>
+        <p class="field-error" id="err-currency" hidden></p>
+      </div>
+      <div class="field field-note">
+        <label for="entry-note">备注（可选）</label>
+        <input id="entry-note" placeholder="如：打车">
+        <p class="field-error" id="err-note" hidden></p>
+      </div>
+      <div class="entry-actions">
+        <button type="submit" id="entry-submit" class="primary">提交</button>
+        <button type="button" id="entry-cancel" hidden>取消</button>
+      </div>
+    </form>
+    <p id="entry-status" class="status-line" role="status" hidden></p>
+    <p class="add-note-persist">新增 / 编辑 / 删除仅保存在当前服务进程内，重启后需从 CSV 重新录入。</p>
+  </section>
+
+  <main class="content">
+    <section class="summary-grid">
+      <article class="card total-card">
+        <h2>合计</h2>
+        <p id="total-value" class="total-value">—</p>
+        <p class="muted">基准币种：CNY</p>
+      </article>
+      <article class="card">
+        <h2>按币种明细</h2>
+        <table>
+          <thead><tr><th>币种</th><th>原币小计</th><th>折算小计</th></tr></thead>
+          <tbody id="by-currency-body"></tbody>
+        </table>
+      </article>
+      <article class="card">
+        <h2>分类小计</h2>
+        <table>
+          <thead><tr><th>类别</th><th>小计</th></tr></thead>
+          <tbody id="by-category-body"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- F022：明细表新增 备注 / 操作 列；Q2=2A 行内删除确认 -->
+    <section class="card entries-card">
+      <h2>明细条目</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>#</th><th>类别</th><th class="num">金额</th><th>币种</th><th>备注</th><th class="td-actions">操作</th></tr>
+          </thead>
+          <tbody id="entries-body"></tbody>
+        </table>
+      </div>
+      <p id="action-status" class="action-status" role="status" hidden></p>
+    </section>
+  </main>
+</div>
+
+<script>
+// F022 design prototype：自包含 mock，无 fetch、无网络。演示按推荐案制作：
+//   Q3=3A 复用表单卡片编辑模式（预填 + 取消 + 同一套内联校验）
+//   Q2=2A 行内删除确认（[确认删除][取消] 原位切换，无原生对话框）
+//   Q1=1A 措辞（常驻提示覆盖 新增/编辑/删除）
+// 错误消息与服务端契约逐字一致：字段门带 `PATCH|POST /api/entries: ` 前缀，parseMoney 库消息无前缀。
+
+const RATES = { CNY: 1, USD: 7.2, JPY: 0.05 };
+let entries = [
+  { category: '餐饮', amount: 32.5, currency: 'CNY', note: '午餐' },
+  { category: '交通', amount: 145.04, currency: 'USD' },
+  { category: '餐饮', amount: 107.8, currency: 'CNY', note: '晚餐' },
+  { category: '工资', amount: 5000, currency: 'CNY', note: '十月薪水' },
+  { category: '娱乐', amount: 60, currency: 'JPY', note: '电影票' },
+  { category: '日用', amount: 88.2, currency: 'CNY' },
+  { category: '餐饮', amount: 20, currency: 'CNY', note: '咖啡' },
+  { category: '交通', amount: 45.5, currency: 'CNY', note: '打车' },
+];
+let mode = 'add';            // 'add' | 'edit'
+let editId = -1;             // 编辑目标的 canonical index
+let confirmId = -1;          // 处于删除确认态的 canonical index
+let highlightId = -1;
+let attempted = false;       // 首次提交尝试后激活 live 校验
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
+
+// mock parseMoney（原型演示用；实现复用 /money.js 单一真相）
+function parseMoney(text) {
+  if (typeof text !== 'string') throw new TypeError('parseMoney: expected a string');
+  const trimmed = text.trim();
+  if (trimmed === '') throw new Error('parseMoney: text is empty or whitespace-only');
+  const cleaned = trimmed.replace(/,/g, '').replace(/^[¥$]/, '').replace(/^\((.*)\)$/, '-$1');
+  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) throw new Error(`parseMoney: invalid numeric format in "${text}"`);
+  const value = Number(cleaned);
+  if (!Number.isFinite(value)) throw new Error(`parseMoney: invalid numeric format in "${text}"`);
+  return value;
+}
+
+function setStatus(kind, text) {
+  const el = $('entry-status');
+  el.hidden = false;
+  el.className = `status-line ${kind === 'ok' ? 'ok' : 'bad'}`;
+  el.textContent = text;
+}
+function setActionStatus(kind, text) {
+  const el = $('action-status');
+  el.hidden = false;
+  el.className = `action-status ${kind === 'ok' ? 'ok' : 'bad'}`;
+  el.textContent = text;
+}
+function clearStatus() { const el = $('entry-status'); el.hidden = true; el.textContent = ''; }
+function clearActionStatus() { const el = $('action-status'); el.hidden = true; el.textContent = ''; }
+
+function setFieldError(field, message) {
+  const map = { category: 'entry-category', amount: 'entry-amount', currency: 'entry-currency', note: 'entry-note' };
+  const input = $(map[field]); const err = $('err-' + field);
+  if (message !== '') {
+    input.classList.add('invalid'); input.setAttribute('aria-invalid', 'true');
+    err.textContent = message; err.hidden = false;
+  } else {
+    input.classList.remove('invalid'); input.removeAttribute('aria-invalid');
+    err.textContent = ''; err.hidden = true;
+  }
+}
+function clearAllFieldErrors() { for (const f of ['category', 'amount', 'currency', 'note']) setFieldError(f, ''); }
+
+// 与服务端逐字一致（编辑模式 PATCH 前缀 / 新增模式 POST 前缀）
+function validateForm(values) {
+  const prefix = mode === 'edit' ? 'PATCH /api/entries: ' : 'POST /api/entries: ';
+  const errors = { category: '', amount: '', currency: '', note: '' };
+  if (values.category === '') errors.category = `${prefix}category must be a non-empty string`;
+  if (values.currency === '') errors.currency = `${prefix}currency must be a non-empty string`;
+  if (values.amount === '') errors.amount = `${prefix}amount must be a non-empty string`;
+  else {
+    try { parseMoney(values.amount); } catch (e) { errors.amount = e.message; }
+  }
+  return errors;
+}
+
+function readForm() {
+  return {
+    category: $('entry-category').value.trim(),
+    amount: $('entry-amount').value.trim(),
+    currency: $('entry-currency').value.trim(),
+    note: $('entry-note').value.trim(),
+  };
+}
+
+function summarize(list) {
+  const byCurrency = {}; const byCategory = {}; let total = 0;
+  for (const e of list) {
+    const b = e.amount * (RATES[e.currency] ?? 1);
+    const c = byCurrency[e.currency] ?? (byCurrency[e.currency] = { amount: 0, baseAmount: 0 });
+    c.amount += e.amount; c.baseAmount += b;
+    byCategory[e.category] = (byCategory[e.category] ?? 0) + b;
+    total += b;
+  }
+  const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+  return { byCurrency: sorted(byCurrency), byCategory: sorted(byCategory), total };
+}
+
+function rowOf(cells, cls, dataset) {
+  const tr = document.createElement('tr');
+  if (cls) tr.className = cls;
+  if (dataset) for (const [k, v] of Object.entries(dataset)) tr.dataset[k] = v;
+  for (const spec of cells) {
+    const td = document.createElement('td');
+    if (typeof spec === 'object') {
+      if (spec.cls) td.className = spec.cls;
+      td.textContent = spec.text;
+    } else td.textContent = spec;
+    tr.appendChild(td);
+  }
+  return tr;
+}
+
+function actionButtons(id, entry) {
+  const td = document.createElement('td');
+  td.className = 'td-actions';
+  const wrap = document.createElement('div');
+  wrap.className = 'row-actions';
+  if (id === confirmId) {
+    const yes = document.createElement('button');
+    yes.type = 'button'; yes.className = 'danger'; yes.textContent = '确认删除';
+    yes.addEventListener('click', () => doDelete(id));
+    const no = document.createElement('button');
+    no.type = 'button'; no.textContent = '取消';
+    no.addEventListener('click', () => { confirmId = -1; render(); });
+    wrap.append(yes, no);
+  } else {
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.textContent = '编辑';
+    edit.addEventListener('click', () => startEdit(id));
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '删除';
+    del.addEventListener('click', () => { confirmId = id; render(); });
+    wrap.append(edit, del);
+  }
+  td.appendChild(wrap);
+  return td;
+}
+
+function render() {
+  const { byCurrency, byCategory, total } = summarize(entries);
+  $('meta-line').textContent = `基准币种 CNY · 共 ${entries.length} 条账目 · ${Object.keys(byCurrency).length} 种币种`;
+  $('total-value').textContent = fmt(total);
+  const curBody = $('by-currency-body'); curBody.textContent = '';
+  for (const [currency, bucket] of Object.entries(byCurrency)) {
+    curBody.appendChild(rowOf([currency, { cls: 'num', text: fmt(bucket.amount) }, { cls: 'num', text: fmt(bucket.baseAmount) }]));
+  }
+  const catBody = $('by-category-body'); catBody.textContent = '';
+  for (const [category, subtotal] of Object.entries(byCategory)) {
+    catBody.appendChild(rowOf([category, { cls: 'num', text: fmt(subtotal) }]));
+  }
+  const body = $('entries-body'); body.textContent = '';
+  entries.forEach((entry, id) => {
+    const cls = [];
+    if (id === confirmId) cls.push('row-confirm');
+    if (id === highlightId) cls.push('row-new');
+    const tr = rowOf(
+      [
+        String(id),
+        entry.category,
+        { cls: 'num', text: fmt(entry.amount) },
+        entry.currency,
+        { cls: 'td-note', text: entry.note ?? '—' },
+      ],
+      cls.join(' ') || null,
+      { index: String(id), category: entry.category, currency: entry.currency },
+    );
+    tr.appendChild(actionButtons(id, entry));
+    body.appendChild(tr);
+  });
+}
+
+function enterAddMode() {
+  mode = 'add'; editId = -1;
+  $('entry-card').classList.remove('editing');
+  $('entry-card-title').textContent = '新增账目';
+  $('entry-submit').textContent = '提交';
+  $('entry-cancel').hidden = true;
+  $('entry-form').reset();
+  attempted = false;
+  clearAllFieldErrors(); clearStatus();
+}
+
+function startEdit(id) {
+  mode = 'edit'; editId = id; confirmId = -1;
+  const entry = entries[id];
+  $('entry-card').classList.add('editing');
+  $('entry-card-title').textContent = `编辑账目（#${id}）`;
+  $('entry-category').value = entry.category;
+  $('entry-amount').value = String(entry.amount);
+  $('entry-currency').value = entry.currency;
+  $('entry-note').value = entry.note ?? '';
+  $('entry-submit').textContent = '保存修改';
+  $('entry-cancel').hidden = false;
+  attempted = false;
+  clearAllFieldErrors(); clearStatus();
+  $('entry-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('entry-category').focus();
+}
+
+function doDelete(id) {
+  const entry = entries[id];
+  entries.splice(id, 1);
+  confirmId = -1; highlightId = -1;
+  if (mode === 'edit' && editId === id) enterAddMode();
+  else if (mode === 'edit' && editId > id) { editId -= 1; /* index 前移；实现中 expect 守卫兜底 */ }
+  setActionStatus('ok', `已删除：${entry.category} ${entry.amount} ${entry.currency}${entry.note ? `（备注：${entry.note}）` : ''}`);
+  render();
+}
+
+$('entry-cancel').addEventListener('click', enterAddMode);
+
+$('entry-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  clearStatus();
+  attempted = true;
+  const values = readForm();
+  const errors = validateForm(values);
+  for (const [field, message] of Object.entries(errors)) setFieldError(field, message);
+  if (Object.values(errors).some((m) => m !== '')) return;
+
+  if (mode === 'add') {
+    const entry = { category: values.category, amount: parseMoney(values.amount), currency: values.currency };
+    if (values.note !== '') entry.note = values.note;
+    entries.push(entry);
+    highlightId = entries.length - 1;
+    setStatus('ok', `已新增：${entry.category} ${entry.amount} ${entry.currency}${entry.note ? `（备注：${entry.note}）` : ''}`);
+    $('entry-form').reset(); attempted = false; clearAllFieldErrors();
+  } else {
+    const entry = entries[editId];
+    entry.category = values.category;
+    entry.amount = parseMoney(values.amount);
+    entry.currency = values.currency;
+    if (values.note === '') delete entry.note; else entry.note = values.note;
+    highlightId = editId;
+    const noteSuffix = entry.note ? `（备注：${entry.note}）` : '';
+    const okText = `已更新：${entry.category} ${entry.amount} ${entry.currency}${noteSuffix}`;
+    enterAddMode();
+    setStatus('ok', okText);
+  }
+  render();
+});
+
+// live 校验（首次提交尝试后）
+for (const id of ['entry-category', 'entry-amount', 'entry-currency', 'entry-note']) {
+  $(id).addEventListener('input', () => {
+    if (!attempted) return;
+    const errors = validateForm(readForm());
+    for (const [field, message] of Object.entries(errors)) setFieldError(field, message);
+  });
+}
+
+$('apply-button').addEventListener('click', () => {
+  const category = $('category-input').value.trim();
+  highlightId = -1;
+  render();
+  setActionStatus('ok', category === '' ? '已显示全部条目（原型演示：过滤即时生效）' : `已按类别过滤：${category}（原型演示）`);
+});
+$('reset-button').addEventListener('click', () => {
+  $('category-input').value = ''; $('min-input').value = ''; $('max-input').value = ''; $('sort-select').value = '';
+  highlightId = -1; confirmId = -1;
+  clearActionStatus();
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
