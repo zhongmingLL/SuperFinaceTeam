@@ -3,7 +3,7 @@ feature_ids: [F022]
 related_features: [F003, F015, F018, F019, F020, F021]
 topics: [web, http-api, frontend, edit, delete, validation, zero-dependency]
 doc_kind: spec
-status: in-progress
+status: done
 ---
 
 # F022: 账目 Web 面板 · 编辑与删除账目（PATCH/DELETE + 行内确认 + 实时刷新）
@@ -352,27 +352,27 @@ src/scripts/examples/test 变更；`package.json` diff 非空；缺省 `GET /api
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `PATCH /api/entries/:id` 按 D3/D5 工作：部分更新（省略保留）、note 空串清除、
+- [x] AC-1: `PATCH /api/entries/:id` 按 D3/D5 工作：部分更新（省略保留）、note 空串清除、
   未知键拒绝、parseMoney 唯一真相、错误逐字（含库消息无前缀）、200 `{"entry":...}` 形状
-- [ ] AC-2: `DELETE /api/entries/:id` 按 D4/D5 工作：splice、200 `{"removed":...}`、body 可选、
+- [x] AC-2: `DELETE /api/entries/:id` 按 D4/D5 工作：splice、200 `{"removed":...}`、body 可选、
   删除后索引前移
-- [ ] AC-3: 条目身份 = canonical index：`?index=1` opt-in 暴露（首键）；缺省 GET 逐字节不变；
+- [x] AC-3: 条目身份 = canonical index：`?index=1` opt-in 暴露（首键）；缺省 GET 逐字节不变；
   排序 / 过滤视图携带正确 canonical index
-- [ ] AC-4: expect 乐观并发守卫：匹配通过、不匹配 409 `entry changed since last read` 且状态
+- [x] AC-4: expect 乐观并发守卫：匹配通过、不匹配 409 `entry changed since last read` 且状态
   零变化；前端提交必带 expect；陈旧场景 E2E 覆盖
-- [ ] AC-5: HTTP 面完备：`/api/entries/:id` 方法矩阵（405 + `Allow: PATCH, DELETE`）、更深层
+- [x] AC-5: HTTP 面完备：`/api/entries/:id` 方法矩阵（405 + `Allow: PATCH, DELETE`）、更深层
   404、413 上限覆盖 PATCH/DELETE、400 系逐字、500 兜底；畸形请求不崩服务
-- [ ] AC-6: 零破坏：既有全部测试零 diff 绿；缺省 GET/POST 字节契约不变；CLI /
+- [x] AC-6: 零破坏：既有全部测试零 diff 绿；缺省 GET/POST 字节契约不变；CLI /
   package.json / examples 零 diff
-- [ ] AC-7: 前端编辑旅程：卡片编辑模式预填 + 聚焦、首次提交后 live 内联校验（逐字消息）、
+- [x] AC-7: 前端编辑旅程：卡片编辑模式预填 + 聚焦、首次提交后 live 内联校验（逐字消息）、
   保存成功无整页刷新更新全部汇总 + 视图外提示、可取消
-- [ ] AC-8: 前端删除旅程：强制两步行内确认、取消零变化、确认后无整页刷新更新全部汇总、
+- [x] AC-8: 前端删除旅程：强制两步行内确认、取消零变化、确认后无整页刷新更新全部汇总、
   操作状态行反馈明确
-- [ ] AC-9: 编辑 / 删除后 `GET /api/entries?index=1`、`/api/summary`、`/api/meta` 与库组合
+- [x] AC-9: 编辑 / 删除后 `GET /api/entries?index=1`、`/api/summary`、`/api/meta` 与库组合
   输出一致（含 categories/currencies 变化）
-- [ ] AC-10: 持久化语义按 Q1 决议在 UI 常驻提示与 README 双面可核验；空态文案覆盖「删至
+- [x] AC-10: 持久化语义按 Q1 决议在 UI 常驻提示与 README 双面可核验；空态文案覆盖「删至
   空集」场景
-- [ ] AC-11: `npm test` / `npm run check` / `npm run build` 全绿；E2E 全旅程截图 + curl 对照
+- [x] AC-11: `npm test` / `npm run check` / `npm run build` 全绿；E2E 全旅程截图 + curl 对照
   留档 docs/evidence/F022/
 
 ## AC-E2E
@@ -438,3 +438,35 @@ id 门 `^\d+$` + 非安全整数 404（D2/D5）；明细表加备注/操作列 +
   直接保存可再次通过双端 parseMoney 校验。自动化覆盖：BF3 + 真实 chromium B13；变异 M8
   退回 `String()` 抓红 BF3。展示层表格仍按 F020 契约 `Intl.NumberFormat` 最多 2 位小数
   （故 `1e-7` 在表格显示为 `0`），API / 存储值仍为原始 1e-7。
+
+## Acceptance Record（completion）
+
+结果：**通过**。环境：隔离 fresh clone `/home/ming/agent/SuperFinaceTeam-accept-f022`
+（HEAD `4cb67abb71f51d83c2f9bcceeb35abff6215ea43` = origin/main = PR #42 merge commit，工作树干净），
+acceptor 独立于实现 coder-agent 执行；全部命令与浏览器旅程 fresh 实测（2027-01-02）。
+隔离实例：`node scripts/ledger-web.mjs --data examples/web-sample-ledger.csv --rates examples/web-sample-rates.json --base CNY --host 127.0.0.1 --port 3121`
+（独立端口 3121，避开 runtime 3005/3014、Alpha 3007/3016 及 coder/reviewer 工位端口）。
+
+| 验证面 | 命令 / 操作 | 结果 |
+|---|---|---|
+| 全量回归 | 隔离环境 `npm test` / `npm run check` / `npm run build` @ `4cb67ab` | exit 0：**634/634**（50 suites：既有 590 零 diff + F022 44；0 fail）、check OK、build OK |
+| 契约面 curl 对照（AC-1/2/3/4/5） | `docs/evidence/F022/accept/contract-transcript.sh` → `curl-transcript.txt` | 部分更新省略保留、note 置「验收备注」后空串清除（GET 无 note 键）、parseMoney 逐字 400、未知键逐字 400、expect 不匹配 409 `entry changed since last read` 且状态零变化、`?index=1` 首键 canonical 下标、缺省/空值 GET 逐字节一致（cmp IDENTICAL）、405+`Allow: PATCH, DELETE`、POST→405、深/越界 404、413 双方法（PATCH 逐字 `body too large (limit 65536 bytes)`）、DELETE 无 body 200 + 二次 404、splice 后 max index 11→10 |
+| 库一致性（AC-9） | `lib-consistency-check.mjs`：变更后状态用库管道复算 | `GET /api/entries`、`GET /api/entries?index=1`、`GET /api/summary`、`GET /api/meta` 四项与 `filterLedger → sortLedgerCurrency / summarizeLedgerCurrency` 组合输出**逐字节一致**（含 canonical index 映射） |
+| 真实入口 + 浏览器全旅程（Playwright MCP + chromium，隔离端口 **3121**） | 打开 `http://127.0.0.1:3121/`：默认态（12 行、合计 30,477.27、备注/操作列、常驻持久化提示）→ 过滤餐饮（4 行、hash 同步）→ 编辑 #0（预填 35.5/CNY）→ 非法 `abc`（内联红字逐字、服务端零 PATCH，meta 仍 12）→ 保存 46（`已更新：餐饮 46 CNY`，window 标记存活=无整页刷新，合计 150.8 与 API 一致，`tr.row-new` 高亮）→ 再编辑 18→19（行高亮、过滤视图保持）→ 删除确认态（仅该行 [确认删除][取消]，其余行正常，服务端仍 12）→ 取消（零变化）→ 确认删除（`已删除：餐饮 19 CNY`、12→11、餐饮小计 132.8 一致） | 全部符合 D8/Q2=2A/Q3=3A；截图 A1–A6 |
+| 409/404 恢复（round-1 P2 修复独立复现） | 浏览器编辑草稿 → 外部 curl PATCH 同下标（expect 快照）→ 页面提交 | 409：红字 `entry changed since last read`、草稿保留、停留编辑态、列表刷新到外部值 → 直接重试成功（服务端 60）；404（外部删除最大下标）：红字 `entry not found` + 退出编辑态回新增 + 列表刷新。另观察：外部删除编辑目标下标时因 splice 同下标指向新条目 → 409 + 重对齐，与 Impl Notes N6 语义一致（非缺陷） | 截图 A7–A9 |
+| 窄屏 390px | viewport 390×844 | body scrollWidth=390 无横向溢出；`.table-scroll` 内滚动（359>328）承载操作列，按钮可达 | 截图 A10 |
+| Q1=1A 重启语义（AC-10） | 内存态 8 条 → 进程重启 → meta + 页面 reload | 回 CSV 装载态：12 条、合计 30,477.27、index0=餐饮 35.5，会话内全部编辑/删除零残留；UI 常驻提示与 README「持久化语义（F021/F022 Q1=1A）」双面可核验 | 截图 A11 |
+| 空集状态（AC-10 / R3 / B8） | API 连续 DELETE 至 entryCount=0 → 页面 reload | 空态文案含「可通过下方表单新增」；meta `entryCount=0` | 截图 A12 |
+
+Gap：无阻断 gap。观察项（非缺陷）：① N6 canonical index 位移语义（外部删除目标下标 → 409 重对齐而非 404）
+为 D2 身份模型固有取舍，已文档化（reviewer round-2 P3 stance=accept），留作后续 UX 观察；② 缺汇率
+编辑币种 → 汇总刷新 500 走既有错误横幅（F020 既有语义 R2，本验收未另行触发，既有测试覆盖）。
+
+愿景守护（acceptor 独立核验）：① 真实入口全旅程（加载 → 过滤 → 编辑含非法态 → 409/404 冲突恢复重试 →
+删除两步确认/取消 → 汇总/明细实时刷新 → 窄屏 → 重启回归 → 空集）亲测通过，operator 原始诉求
+「编辑（类别/金额/币种/备注）+ 删除二次确认 + 提交后列表与全部汇总实时刷新 + parseMoney 双端同源 +
+既有 GET/POST 零破坏」逐项成立；② Q1=1A（重启即失）期望管理在 UI 与 README 双面到位；③
+operator 拍板 Q1=1A / Q2=2A / Q3=3A 全部按钉定实现，无愿景分叉。证据：本目录 + `docs/evidence/F022/{design,impl}/`。
+
+状态链：implemented → verified locally（`5bd7af7d`）→ merged（PR #42 → `4cb67ab`）→ **accepted**（本记录）。
+truth sync：feature doc status=done、AC 全勾、BACKLOG F022 done（保留行）。runtime 未激活（main ≠ live）。

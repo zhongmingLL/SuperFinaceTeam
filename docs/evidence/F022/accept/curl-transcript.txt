@@ -1,0 +1,59 @@
+== F022 acceptance contract transcript ==
+instance: http://127.0.0.1:3121  (isolated acceptance, port 3121; runtime 3005/3014 and alpha 3007/3016 untouched)
+
+### AC-3: default GET vs ?index= opt-in
+-- default GET (first 200B):
+{"entries":[{"category":"交通","amount":12,"currency":"CNY"},{"category":"餐饮","amount":18,"currency":"CNY"},{"category":"交通","amount":3.2,"currency":"USD"},{"category":"餐饮","amount":35.5
+-- ?index=1 (first 260B, index is first key):
+{"entries":[{"index":1,"category":"交通","amount":12,"currency":"CNY"},{"index":10,"category":"餐饮","amount":18,"currency":"CNY"},{"index":5,"category":"交通","amount":3.2,"currency":"USD"},{"index":0,"category":"餐饮","amount":35.5,"currency":"CNY"},
+-- ?index= (empty value) byte-identical to default:
+IDENTICAL
+
+### AC-1: PATCH partial update (amount only) on index 0
+{"entry":{"category":"餐饮","amount":50,"currency":"CNY"}}
+
+entry0: {"index": 0, "category": "餐饮", "amount": 50, "currency": "CNY"}
+
+### AC-1: note set then empty-string clears (note key absent after clear)
+{"entry":{"category":"餐饮","amount":50,"currency":"CNY","note":"验收备注"}}
+
+after set, note = '验收备注'
+{"entry":{"category":"餐饮","amount":50,"currency":"CNY"}}
+
+note key present after clear: False
+
+### AC-1: parseMoney verbatim error (amount 'abc')
+http=400 
+{"error":{"message":"parseMoney: invalid numeric format in \"abc\"","code":"bad_request"}}
+
+
+### AC-1: unknown field reject (foo)
+http=400 
+{"error":{"message":"PATCH /api/entries: unknown field(s): \"foo\"","code":"bad_request"}}
+
+
+### AC-4: expect mismatch -> 409 verbatim + zero state change
+http=409 
+{"error":{"message":"entry changed since last read","code":"conflict"}}
+
+entry0: {"index": 0, "category": "餐饮", "amount": 50, "currency": "CNY"}
+
+### AC-5: method matrix / deep 404 / 404 out-of-range / 413
+GET /api/entries/0 -> 405 allow: PATCH, DELETE
+
+POST /api/entries/0 -> 405
+GET /api/entries/0/deep -> 404
+PATCH /api/entries/999 -> 404 {"error":{"message":"entry not found","code":"not_found"}}
+
+PATCH 70000B body -> http=413 {"error":{"message":"PATCH /api/entries: body too large (limit 65536 bytes)","code":"payload_too_large"}}
+
+DELETE 70000B body -> http=413
+
+### AC-2: DELETE body-optional + splice
+max canonical index before: 11
+1st DELETE /api/entries/11 (no body) -> http=200
+2nd DELETE (same id) -> {"error":{"message":"entry not found","code":"not_found"}}
+
+max canonical index after: 10 (splice: -1)
+{"base":"CNY","entryCount":11,"categories":["交通","娱乐","工资","餐饮"],"currencies":["CNY","JPY","USD"]}
+

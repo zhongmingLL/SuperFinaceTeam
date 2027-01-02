@@ -1,0 +1,4 @@
+GET /api/entries          == lib filter->sort: true
+GET /api/entries?index=1  == lib sorted + canonical index: true
+GET /api/summary          == lib summarizeLedgerCurrency: true
+GET /api/meta             == lib-derived meta: true (entryCount=11, lib=11)
