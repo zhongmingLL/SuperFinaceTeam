@@ -208,6 +208,30 @@ function snapshotOf(entry) {
   };
 }
 
+// F022: 编辑预填金额文本必须是 parseMoney 可接受的纯十进制（如 0.0000001），
+// 不能是 String(1e-7) 的科学计数法 `1e-7`（parseMoney 拒绝指数格式）。
+function amountInputText(amount) {
+  const text = String(amount);
+  if (!/e/i.test(text)) return text;
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(text);
+  if (match === null) return text;
+  const sign = match[1];
+  const intPart = match[2];
+  const fracPart = match[3] ?? '';
+  const exponent = Number(match[4]);
+  const digits = intPart + fracPart;
+  const pointPos = intPart.length + exponent;
+  let plain;
+  if (pointPos <= 0) {
+    plain = `0.${'0'.repeat(-pointPos)}${digits}`;
+  } else if (pointPos >= digits.length) {
+    plain = `${digits}${'0'.repeat(pointPos - digits.length)}`;
+  } else {
+    plain = `${digits.slice(0, pointPos)}.${digits.slice(pointPos)}`;
+  }
+  return `${sign}${plain}`;
+}
+
 function makeButton(text, className = '') {
   const button = document.createElement('button');
   button.type = 'button';
@@ -497,7 +521,7 @@ function onStartEdit(entry) {
   els.entryCard.classList.add('editing');
   els.addTitle.textContent = `编辑账目（#${entry.index}）`;
   els.addCategory.value = entry.category;
-  els.addAmount.value = String(entry.amount);
+  els.addAmount.value = amountInputText(entry.amount);
   els.addCurrency.value = entry.currency;
   els.addNote.value = entry.note ?? '';
   els.addSubmit.textContent = '保存修改';
@@ -574,6 +598,7 @@ els.addForm.addEventListener('submit', async (event) => {
       // F022 D8: 409 / 404 自动静默刷新（重新对齐 index 与内容，用户重试即可）。
       if (isEdit && (response.status === 409 || response.status === 404)) {
         await load({ silent: true });
+        await realignEditTargetAfterConflict();
       }
       return;
     }
@@ -610,6 +635,28 @@ els.addForm.addEventListener('submit', async (event) => {
     setRowButtonsDisabled(false);
   }
 });
+
+// F022 D8: 编辑 409 / 404 静默刷新后按最新 canonical 条目重对齐 editTarget.expect
+// （取全量 ?index=1，不受当前过滤视图影响）；保留用户表单草稿以便直接重试。
+// 若目标下标已不存在（被他处删除 / 越界）则退出编辑态，红色状态行消息保留。
+// 取数失败时保持现状（下次重试再次触发刷新与重对齐）。
+async function realignEditTargetAfterConflict() {
+  if (editTarget === null) return;
+  const targetIndex = editTarget.index;
+  let entries;
+  try {
+    const payload = await fetchJson('/api/entries?index=1');
+    entries = Array.isArray(payload.entries) ? payload.entries : [];
+  } catch {
+    return;
+  }
+  const refreshed = entries.find((entry) => entry.index === targetIndex);
+  if (refreshed === undefined) {
+    enterAddMode({ preserveStatus: true });
+    return;
+  }
+  editTarget = { index: refreshed.index, expect: snapshotOf(refreshed) };
+}
 
 // ===== F022 行内删除确认（Q2=2A：全页至多一行确认态，无原生对话框） =====
 
@@ -648,6 +695,7 @@ async function onConfirmDelete(entry) {
       confirmIndex = null;
       if (response.status === 409 || response.status === 404) {
         await load({ silent: true });
+        await realignEditTargetAfterConflict();
       } else {
         renderCurrentEntries();
       }

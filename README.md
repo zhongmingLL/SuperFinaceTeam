@@ -582,7 +582,7 @@ curl -s -X DELETE http://127.0.0.1:3000/api/entries/0 \
 # → {"removed":{"category":"餐饮","amount":45.5,"currency":"CNY","note":"午餐"}}
 ```
 
-E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3115`，B1–B10 全旅程 + 双浏览器陈旧守卫 + 窄屏 + curl 对照 + 变异 M1–M6）留档见 [docs/evidence/F022/README.md](docs/evidence/F022/README.md)。
+E2E 浏览器证据（真实 chromium headless @ `127.0.0.1:3115`，B1–B13 全旅程 + 双浏览器陈旧守卫 + 409/404 恢复路径 + 窄屏 + curl 对照 + 变异 M1–M8）留档见 [docs/evidence/F022/impl/README.md](docs/evidence/F022/impl/README.md)。
 
 ### 手动 smoke 步骤
 
@@ -614,7 +614,7 @@ curl -s http://127.0.0.1:3000/api/meta
 
 浏览器打开 `http://127.0.0.1:3000/`（正常总览）；hash 深链直达各态：`#category=餐饮`（类别过滤；空态示例 `#category=不存在`）、`#sort=desc`（金额降序，切 asc 对比行序翻转）。新增账目：在「新增账目」卡片填写 类别/金额/币种/备注 → 提交，观察绿色状态行、表单清空、汇总与明细实时刷新；输入金额 `abc` 可看到金额字段内联错误（数据不变）。编辑 / 删除：点击明细行「编辑」进入卡片编辑模式（预填、保存修改 / 取消），点击「删除」进入行内 [确认删除] [取消] 确认态；保存 / 确认删除后汇总与明细静默刷新、相关行高亮，删除至空集显示含「可通过下方表单新增」的空态文案。缺汇率错态：`npm run web -- --port 3000`（不带 `--rates`）→ 错误横幅 + Retry；空数据态：`node scripts/ledger-web.mjs --data <空 CSV> --port 3000` → 「数据集为空（0 条账目）」。
 
-E2E 浏览器证据：F020 只读面板（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)；F021 新增账目（@ `127.0.0.1:3114`，B1–B7 + curl 对照 + 变异 M1–M5）见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)；F022 编辑 / 删除账目（@ `127.0.0.1:3115`，B1–B10 + 双上下文陈旧守卫 + 窄屏 + curl 对照 + 变异 M1–M6）见 [docs/evidence/F022/README.md](docs/evidence/F022/README.md)。
+E2E 浏览器证据：F020 只读面板（真实 chromium headless @ `127.0.0.1:3113`，正常 / 缺汇率 / 空数据三夹具，截图 + URL / 操作 / 结果 + `e2e-results.json`）留档见 [docs/evidence/F020/README.md](docs/evidence/F020/README.md)；F021 新增账目（@ `127.0.0.1:3114`，B1–B7 + curl 对照 + 变异 M1–M5）见 [docs/evidence/F021/README.md](docs/evidence/F021/README.md)；F022 编辑 / 删除账目（@ `127.0.0.1:3115`，B1–B13 + 双上下文陈旧守卫 + 409/404 恢复路径 + 窄屏 + curl 对照 + 变异 M1–M8）见 [docs/evidence/F022/impl/README.md](docs/evidence/F022/impl/README.md)。
 
 ## 目录结构
 

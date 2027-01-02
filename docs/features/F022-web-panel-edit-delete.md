@@ -421,3 +421,20 @@ id 门 `^\d+$` + 非安全整数 404（D2/D5）；明细表加备注/操作列 +
 - **N5（前端 id 零破坏）**：F021 既有 S4 断言依赖 `id="add-entry-card"` / `add-entry-title` /
   `add-form` / `add-*` / `err-*` 等标记；F022 保持这些 id 不变（卡片改双模式），新增
   `id="add-cancel"`、`id="entries-action-status"`、`.table-scroll`、`th` 备注 / 操作列。
+- **N6（409/404 后 editTarget 重对齐，review round 1 P2 修复）**：D8「409 / 404 … 自动静默
+  刷新（重新对齐 index 与内容，用户重试即可）」实现为：静默刷新 `load({silent:true})` 后
+  `realignEditTargetAfterConflict()` 取全量 `GET /api/entries?index=1`（不受当前过滤视图影响），
+  找到同 canonical index 的最新条目即重写 `editTarget = {index, expect: snapshotOf(refreshed)}`
+  ——保留用户表单草稿与编辑态，用户直接重试即可成功（409 场景）；若该下标已不存在（被外部
+  删除 / 越界）则 `enterAddMode({preserveStatus:true})` 退出编辑态、保留红色状态行消息并重置
+  表单（404 场景）；取数失败保持现状等下次重试。删除路径的 409/404 刷新也复用同一对齐，
+  避免删除冲突连带留下陈旧编辑目标。注意 index 身份语义：外部删除导致下标前移时，刷新后
+  的同一下标指向当前真实条目，expect 按其内容重对齐（用户看到刷新后的行再决定重试 / 取消）。
+  自动化覆盖：`test/ledger-web-edit-delete.test.js` BF1（409 重试成功）/ BF2（404 退出编辑）
+  + 真实 chromium B11/B12；变异 M7 退回旧行为抓红 BF1/BF2。
+- **N7（极小金额预填文本，review round 1 P3 修复）**：编辑预填原为 `String(entry.amount)`，
+  对 parseMoney 合法的极小金额（如 `0.0000001`）得到科学计数法 `1e-7`（parseMoney 拒绝）；
+  改为 `amountInputText(amount)`（指数形式展开为纯十进制，非指数形式原样返回），确保未修改
+  直接保存可再次通过双端 parseMoney 校验。自动化覆盖：BF3 + 真实 chromium B13；变异 M8
+  退回 `String()` 抓红 BF3。展示层表格仍按 F020 契约 `Intl.NumberFormat` 最多 2 位小数
+  （故 `1e-7` 在表格显示为 `0`），API / 存储值仍为原始 1e-7。

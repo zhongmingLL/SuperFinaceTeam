@@ -1,7 +1,7 @@
 {
   "feature": "F022",
-  "generatedAt": "2027-01-02T14:01:45.229Z",
-  "command": "node --test（全量）；M5/M6 用真实 chromium probe（端口 3115）",
+  "generatedAt": "2027-01-02T14:13:04.165Z",
+  "command": "node --test（全量，含 BF1–BF3）；M5/M6 用真实 chromium probe（端口 3115）",
   "mutations": {
     "M1": {
       "id": "M1",
@@ -17,8 +17,8 @@
           "✖ HP9: parseMoney 非法（\"abc\" / \"1.2.3\" / \"   \"）→ 400 库逐字（无前缀）"
         ],
         "tail": [
-          "ℹ tests 630",
-          "ℹ pass 628",
+          "ℹ tests 634",
+          "ℹ pass 632",
           "ℹ fail 2"
         ]
       },
@@ -26,8 +26,8 @@
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -43,23 +43,25 @@
           "✖ HP — handler 直测 PATCH /api/entries/:id",
           "✖ HD — handler 直测 DELETE /api/entries/:id",
           "✖ N — 真 HTTP PATCH / DELETE",
+          "✖ BF — app.js 恢复路径与预填（真实 HTTP + 最小 DOM shim）",
           "✖ failing tests:",
           "✖ HP14: expect 单键不匹配（amount 差 0.01 等）→ 409 entry changed since last read，条目零变化",
           "✖ HD2: expect 匹配 → 200；expect 不匹配 → 409、条目仍在",
-          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409"
+          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409",
+          "✖ BF1: 编辑 409 → 静默刷新重对齐 expect、保留表单草稿 → 重试成功（P2 恢复路径）"
         ],
         "tail": [
-          "ℹ tests 630",
-          "ℹ pass 627",
-          "ℹ fail 3"
+          "ℹ tests 634",
+          "ℹ pass 630",
+          "ℹ fail 4"
         ]
       },
       "caught": true,
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -75,6 +77,7 @@
           "✖ HD — handler 直测 DELETE /api/entries/:id",
           "✖ HI — GET /api/entries?index=1 与零破坏",
           "✖ N — 真 HTTP PATCH / DELETE",
+          "✖ BF — app.js 恢复路径与预填（真实 HTTP + 最小 DOM shim）",
           "✖ failing tests:",
           "✖ HD1: happy 无 expect → 200 removed + length-1 + 后续条目前移（原末位 = length-1）",
           "✖ HD2: expect 匹配 → 200；expect 不匹配 → 409、条目仍在",
@@ -82,20 +85,21 @@
           "✖ HD6: 删首 / 中 / 末 + 其后 POST → 组合索引确定性（?index=1 核对）",
           "✖ HI6: DELETE 后 ?index=1 重新编号",
           "✖ N1: PATCH / DELETE happy（fetch + JSON body）→ 200；GET 复读一致",
-          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409"
+          "✖ N6: fetch DELETE + JSON body → 200（DELETE body 通道可用）；不匹配 → 409",
+          "✖ BF2: 编辑 404（目标越界/被外部删除）→ 红色消息保留 + 退出编辑态回新增模式"
         ],
         "tail": [
-          "ℹ tests 630",
-          "ℹ pass 623",
-          "ℹ fail 7"
+          "ℹ tests 634",
+          "ℹ pass 626",
+          "ℹ fail 8"
         ]
       },
       "caught": true,
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -124,8 +128,8 @@
           "✖ W8: GET /api/entries?category=交通&sort=asc → filter+sort 组合"
         ],
         "tail": [
-          "ℹ tests 630",
-          "ℹ pass 620",
+          "ℹ tests 634",
+          "ℹ pass 624",
           "ℹ fail 10"
         ]
       },
@@ -133,8 +137,8 @@
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -168,8 +172,8 @@
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -202,8 +206,65 @@
       "restored": {
         "testsGreen": true,
         "summary": [
-          "ℹ tests 630",
-          "ℹ pass 630",
+          "ℹ tests 634",
+          "ℹ pass 634",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M7": {
+      "id": "M7",
+      "target": "public/app.js",
+      "description": "编辑 409/404 后不重对齐 editTarget.expect（退回 53092ae 旧行为）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ BF — app.js 恢复路径与预填（真实 HTTP + 最小 DOM shim）",
+          "✖ failing tests:",
+          "✖ BF1: 编辑 409 → 静默刷新重对齐 expect、保留表单草稿 → 重试成功（P2 恢复路径）",
+          "✖ BF2: 编辑 404（目标越界/被外部删除）→ 红色消息保留 + 退出编辑态回新增模式"
+        ],
+        "tail": [
+          "ℹ tests 634",
+          "ℹ pass 632",
+          "ℹ fail 2"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 634",
+          "ℹ pass 634",
+          "ℹ fail 0"
+        ]
+      }
+    },
+    "M8": {
+      "id": "M8",
+      "target": "public/app.js",
+      "description": "编辑预填金额退回 String(entry.amount)（极小金额出现 1e-7 科学计数法）",
+      "applied": true,
+      "red": {
+        "status": 1,
+        "failing": [
+          "✖ BF — app.js 恢复路径与预填（真实 HTTP + 最小 DOM shim）",
+          "✖ failing tests:",
+          "✖ BF3: 极小金额编辑预填为纯十进制 0.0000001（非 1e-7），未修改直接保存成功（P3）"
+        ],
+        "tail": [
+          "ℹ tests 634",
+          "ℹ pass 633",
+          "ℹ fail 1"
+        ]
+      },
+      "caught": true,
+      "restored": {
+        "testsGreen": true,
+        "summary": [
+          "ℹ tests 634",
+          "ℹ pass 634",
           "ℹ fail 0"
         ]
       }
@@ -213,8 +274,8 @@
     "status": 0,
     "failing": [],
     "tail": [
-      "ℹ tests 630",
-      "ℹ pass 630",
+      "ℹ tests 634",
+      "ℹ pass 634",
       "ℹ fail 0"
     ]
   }

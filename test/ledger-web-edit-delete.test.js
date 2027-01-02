@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { handle, createLedgerWebServer } from '../src/ledger-web.js';
 import {
@@ -14,6 +14,7 @@ import { filterLedger } from '../src/ledger-filter.js';
 // HP1–HP17（PATCH handler 直测）/ HD1–HD6（DELETE handler 直测）/
 // HI1–HI7（index opt-in 与零破坏）/ N1–N6（真 HTTP listen(0) + fetch）/
 // S1–S3（静态与守卫）/ B 支撑（前端静态守卫）。
+// BF1–BF3（app.js + 真实 HTTP，最小 DOM shim：409 重对齐重试 / 404 退出编辑 / 极小金额预填）。
 // 唯一对表基准 = doc 测试设计向量清单；夹具 = F021 示例数据 + R rates，base=CNY。
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -1025,6 +1026,18 @@ describe('S — 静态与守卫（F022）', () => {
     assert.ok(!/\brequire\s*\(/.test(source));
     assert.ok(get('/app.js').body.includes("from '/money.js'"), 'app.js 必须经 /money.js 复用 parseMoney');
   });
+
+  it('S4: README 的 F022 证据链接均指向真实存在的文件', () => {
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+    const links = [...readme.matchAll(/\]\((docs\/evidence\/F022\/[^)]+)\)/g)].map((m) => m[1]);
+    assert.ok(links.length >= 2, 'README 应包含 F022 证据链接');
+    for (const link of links) {
+      assert.ok(
+        statSync(new URL(`../${link}`, import.meta.url)).isFile(),
+        `README 链接目标必须存在：${link}`,
+      );
+    }
+  });
 });
 
 // ===== B 支撑 — E2E 前端静态守卫 =====
@@ -1044,5 +1057,292 @@ describe('B 支撑 — 前端静态守卫', () => {
     assert.ok(!/\bconfirm\s*\(/.test(js), '不得使用原生 confirm()（Q2=2A）');
     const html = get('/').body;
     assert.ok(html.includes('新增 / 编辑 / 删除仅保存在当前服务进程内'), 'Q1=1A 常驻提示');
+  });
+});
+
+// ===== BF 系列 — app.js 真实行为（真实 HTTP + 最小 DOM shim） =====
+
+const NATIVE_FETCH = globalThis.fetch;
+let appModuleSeq = 0;
+
+class FakeClassList {
+  constructor() {
+    this.set = new Set();
+  }
+  add(...names) {
+    for (const name of names) this.set.add(name);
+  }
+  remove(...names) {
+    for (const name of names) this.set.delete(name);
+  }
+  contains(name) {
+    return this.set.has(name);
+  }
+}
+
+class FakeElement {
+  constructor(tagName, id = '') {
+    this.tagName = tagName.toUpperCase();
+    this.id = id;
+    this.children = [];
+    this.parentNode = null;
+    this.dataset = {};
+    this.attributes = {};
+    this.listeners = new Map();
+    this.classList = new FakeClassList();
+    this._className = '';
+    this.textContent = '';
+    this.hidden = false;
+    this.disabled = false;
+    this.value = '';
+    this.type = '';
+  }
+  get className() {
+    return this._className;
+  }
+  set className(value) {
+    this._className = String(value);
+    this.classList.set = new Set(this._className.split(/\s+/).filter(Boolean));
+  }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+  append(...nodes) {
+    for (const node of nodes) this.appendChild(node);
+  }
+  removeChild(child) {
+    const position = this.children.indexOf(child);
+    if (position >= 0) this.children.splice(position, 1);
+    child.parentNode = null;
+    return child;
+  }
+  get firstChild() {
+    return this.children[0] ?? null;
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+  addEventListener(type, listener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(listener);
+  }
+  async dispatch(type, event = {}) {
+    const payload = { preventDefault() {}, target: this, currentTarget: this, ...event };
+    for (const listener of this.listeners.get(type) ?? []) {
+      await listener(payload);
+    }
+  }
+  click() {
+    return this.dispatch('click');
+  }
+  querySelectorAll(selector) {
+    const wanted = selector.toUpperCase();
+    const found = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (child.tagName === wanted) found.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return found;
+  }
+  scrollIntoView() {}
+  focus() {}
+  reset() {}
+}
+
+function createAppHarness(baseUrl) {
+  const byId = new Map();
+  const document = {
+    getElementById(id) {
+      if (!byId.has(id)) byId.set(id, new FakeElement('div', id));
+      return byId.get(id);
+    },
+    createElement(tagName) {
+      return new FakeElement(tagName);
+    },
+  };
+  const addForm = document.getElementById('add-form');
+  addForm.reset = () => {
+    for (const id of ['add-category', 'add-amount', 'add-currency', 'add-note']) {
+      document.getElementById(id).value = '';
+    }
+  };
+  const location = { hash: '', pathname: '/', search: '' };
+  const windowListeners = new Map();
+  const window = {
+    location,
+    history: {
+      replaceState(_state, _title, url) {
+        const text = String(url);
+        const hashIndex = text.indexOf('#');
+        location.hash = hashIndex >= 0 ? text.slice(hashIndex) : '';
+      },
+    },
+    addEventListener(type, listener) {
+      if (!windowListeners.has(type)) windowListeners.set(type, []);
+      windowListeners.get(type).push(listener);
+    },
+  };
+  const calls = [];
+  const fetchImpl = async (input, init) => {
+    const raw = typeof input === 'string' ? input : String(input);
+    const absolute = raw.startsWith('/') ? `${baseUrl}${raw}` : raw;
+    calls.push({ url: raw, method: (init && init.method) || 'GET', body: init && init.body });
+    return NATIVE_FETCH(absolute, init);
+  };
+  return { document, window, location, calls, fetchImpl };
+}
+
+async function withAppHarness(baseUrl, fn) {
+  const harness = createAppHarness(baseUrl);
+  const savedDocument = globalThis.document;
+  const savedWindow = globalThis.window;
+  const savedFetch = globalThis.fetch;
+  globalThis.document = harness.document;
+  globalThis.window = harness.window;
+  globalThis.fetch = harness.fetchImpl;
+  try {
+    const appSource = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+    const moneySource = readFileSync(new URL('../src/money.js', import.meta.url), 'utf8');
+    const inlineMoney = moneySource.replace(/^export\s+function\s+parseMoney/m, 'function parseMoney');
+    assert.notEqual(inlineMoney, moneySource, 'money.js 应含 `export function parseMoney` 供内联');
+    const importLine = "import { parseMoney } from '/money.js';";
+    assert.ok(appSource.includes(importLine), 'app.js 应经 /money.js 导入 parseMoney');
+    const rewritten = `${appSource.replace(importLine, inlineMoney)}\n// harness-instance-${(appModuleSeq += 1)}\n`;
+    const dataUrl = `data:text/javascript;base64,${Buffer.from(rewritten, 'utf8').toString('base64')}`;
+    await import(dataUrl);
+    return await fn(harness);
+  } finally {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+    if (savedWindow === undefined) delete globalThis.window;
+    else globalThis.window = savedWindow;
+    globalThis.fetch = savedFetch;
+  }
+}
+
+async function waitFor(predicate, label, timeoutMs = 3000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`waitFor timeout: ${label}`);
+}
+
+function harnessRows(document) {
+  return document.getElementById('entries-body').children;
+}
+
+function rowByIndex(document, index) {
+  return harnessRows(document).find((row) => row.dataset.index === String(index));
+}
+
+function rowButton(row, text) {
+  return row.querySelectorAll('button').find((button) => button.textContent === text);
+}
+
+describe('BF — app.js 恢复路径与预填（真实 HTTP + 最小 DOM shim）', () => {
+  it('BF1: 编辑 409 → 静默刷新重对齐 expect、保留表单草稿 → 重试成功（P2 恢复路径）', async () => {
+    const cfg = makeConfig();
+    await withServer(cfg, async (base) => {
+      await withAppHarness(base, async (harness) => {
+        const { document } = harness;
+        await waitFor(() => harnessRows(document).length === 12, 'BF1 initial rows');
+        await rowButton(rowByIndex(document, 0), '编辑').click();
+        assert.equal(document.getElementById('add-amount').value, '35.5');
+
+        // 外部并发修改 index 0：35.5 → 40（模拟另一标签页）
+        const external = await NATIVE_FETCH(`${base}/api/entries/0`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ amount: '40' }),
+        });
+        assert.equal(external.status, 200);
+
+        // 页面草稿改 46 提交 → 409，自动刷新对齐 + 保留草稿 + 停留编辑态
+        document.getElementById('add-amount').value = '46';
+        await document.getElementById('add-form').dispatch('submit');
+        assert.equal(document.getElementById('add-status').textContent, 'entry changed since last read');
+        assert.equal(document.getElementById('add-status').className, 'status-line bad');
+        assert.equal(rowByIndex(document, 0).dataset.amount, '40', '刷新后行显示最新值 40');
+        assert.equal(document.getElementById('add-entry-title').textContent, '编辑账目（#0）');
+        assert.equal(document.getElementById('add-entry-card').classList.contains('editing'), true);
+        assert.equal(document.getElementById('add-amount').value, '46', '409 后保留用户表单草稿');
+        assert.equal(cfg.entries[0].amount, 40, '409 状态下服务端零变化');
+
+        // 直接重试 → 使用重对齐后的 expect，本次成功
+        await document.getElementById('add-form').dispatch('submit');
+        assert.equal(document.getElementById('add-status').textContent, '已更新：餐饮 46 CNY');
+        assert.equal(document.getElementById('add-status').className, 'status-line ok');
+        assert.equal(cfg.entries[0].amount, 46);
+        assert.equal(rowByIndex(document, 0).dataset.amount, '46');
+        assert.equal(document.getElementById('add-entry-title').textContent, '新增账目');
+        assert.equal(document.getElementById('add-amount').value, '');
+        assert.equal(
+          harness.calls.filter((call) => call.method === 'PATCH').length,
+          2,
+          '恰好两次 PATCH：首次 409 + 重试 200',
+        );
+      });
+    });
+  });
+
+  it('BF2: 编辑 404（目标越界/被外部删除）→ 红色消息保留 + 退出编辑态回新增模式', async () => {
+    const cfg = makeConfig();
+    await withServer(cfg, async (base) => {
+      await withAppHarness(base, async (harness) => {
+        const { document } = harness;
+        await waitFor(() => harnessRows(document).length === 12, 'BF2 initial rows');
+        await rowButton(rowByIndex(document, 11), '编辑').click();
+        assert.equal(document.getElementById('add-entry-title').textContent, '编辑账目（#11）');
+
+        // 外部删除 canonical index 11（末位）→ 页面陈旧下标 11 指向越界
+        const external = await NATIVE_FETCH(`${base}/api/entries/11`, { method: 'DELETE' });
+        assert.equal(external.status, 200);
+        assert.equal(cfg.entries.length, 11);
+
+        document.getElementById('add-amount').value = '12.5';
+        await document.getElementById('add-form').dispatch('submit');
+        assert.equal(document.getElementById('add-status').textContent, 'entry not found');
+        assert.equal(document.getElementById('add-status').className, 'status-line bad');
+        assert.equal(document.getElementById('add-status').hidden, false);
+        assert.equal(document.getElementById('add-entry-title').textContent, '新增账目');
+        assert.equal(document.getElementById('add-submit').textContent, '提交');
+        assert.equal(document.getElementById('add-cancel').hidden, true);
+        assert.equal(document.getElementById('add-entry-card').classList.contains('editing'), false);
+        assert.equal(document.getElementById('add-amount').value, '', '目标不存在时退出编辑态并重置表单');
+        assert.equal(harnessRows(document).length, 11);
+        assert.equal(rowByIndex(document, 11), undefined);
+        assert.equal(cfg.entries.length, 11);
+      });
+    });
+  });
+
+  it('BF3: 极小金额编辑预填为纯十进制 0.0000001（非 1e-7），未修改直接保存成功（P3）', async () => {
+    const cfg = makeConfig();
+    assert.equal(patch(cfg, 0, JSON.stringify({ amount: '0.0000001' })).status, 200);
+    assert.equal(cfg.entries[0].amount, 1e-7);
+    await withServer(cfg, async (base) => {
+      await withAppHarness(base, async (harness) => {
+        const { document } = harness;
+        await waitFor(() => harnessRows(document).length === 12, 'BF3 initial rows');
+        await rowButton(rowByIndex(document, 0), '编辑').click();
+        assert.equal(document.getElementById('add-amount').value, '0.0000001');
+        assert.notEqual(document.getElementById('add-amount').value, '1e-7');
+        await document.getElementById('add-form').dispatch('submit');
+        assert.ok(document.getElementById('add-status').textContent.startsWith('已更新：餐饮'));
+        assert.equal(document.getElementById('add-status').className, 'status-line ok');
+        assert.equal(cfg.entries[0].amount, 1e-7);
+        assert.equal(document.getElementById('add-entry-title').textContent, '新增账目');
+      });
+    });
   });
 });

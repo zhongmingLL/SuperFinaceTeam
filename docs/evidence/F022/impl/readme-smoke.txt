@@ -1,5 +1,5 @@
 # F022 README smoke（默认端口 3000：npm run web -- --rates examples/web-sample-rates.json）
-# generated: 2027-01-02T14:02:54Z
+# generated: 2027-01-02T14:14:06Z
 stdout: ledger-web: serving http://127.0.0.1:3000 (entries=12, base=CNY)
 
 ===== README API: GET /api/meta =====
